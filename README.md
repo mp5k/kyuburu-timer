@@ -2,7 +2,7 @@
 
 3D で手順が動く、キューブのタイマーと練習帳です。ブラウザで動き、ホーム画面に追加するとアプリのように使えます。
 
-**開く: https://mp5k.github.io/kyuburu-timer/**
+**開く: https://kyuburu.amanolab.jp/**
 
 - 計測: 15 秒のインスペクション、スクランブルの展開図と 3D 表示、+2 / DNF
 - 記録とグラフ: ao5 / ao12、自己ベスト、毎日の回数
@@ -12,6 +12,6 @@
 
 A speedcubing timer and trainer that runs in the browser: inspection, 3D scrambles, stats, and a practice tab for cross, F2L, OLL and PLL with animated algorithms you can replace with your own. Everything stays on your device.
 
-フレームワークもビルドもありません。`index.html` を静的に配信するだけで動きます。
+フレームワークもビルドもありません。`index.html` を静的に配信するだけで動きます。公開は Cloudflare Workers の静的アセット(`wrangler.jsonc`、`npx wrangler@4 deploy`)。
 
 MIT License

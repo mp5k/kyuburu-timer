@@ -1,0 +1,10 @@
+// Cloudflare Workers(静的アセット)で kyuburu.amanolab.jp に公開する設定。
+// 出し方: npx wrangler@4 deploy(Cloudflare のトークンは環境変数 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID)
+{
+  "name": "kyuburu",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "kyuburu.amanolab.jp", "custom_domain": true }]
+}
