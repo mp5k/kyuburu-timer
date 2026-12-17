@@ -131,7 +131,7 @@
   // opts: yaw, pitch (度), yellowTop (黄色を上に持った色にする), anim {m, k, t: 0〜1} (回している途中の 1 手)
   function draw(ctx, cube, w, h, opts = {}) {
     const view = mat((opts.yaw ?? -32) * Math.PI / 180, (opts.pitch ?? 28) * Math.PI / 180);
-    const pal = opts.yellowTop ? [PALETTE[3], PALETTE[4], PALETTE[2], PALETTE[0], PALETTE[1], PALETTE[5]] : PALETTE;
+    const base = opts.palette || PALETTE, pal = opts.yellowTop ? [base[3], base[4], base[2], base[0], base[1], base[5]] : base;
     const size = Math.min(w, h) / 5.1, cx = w / 2, cy = h / 2;
     const anim = opts.anim && MOVES[opts.anim.m] ? opts.anim : null;
     const [aAxis, aLayers, aDir] = anim ? MOVES[anim.m] : [0, [], 0];
@@ -167,11 +167,11 @@
   }
 
   // 展開図
-  function drawNet(ctx, cube, cell, x0 = 0, y0 = 0) {
+  function drawNet(ctx, cube, cell, x0 = 0, y0 = 0, palette = PALETTE) {
     const fl = facelets(cube), at = [[3, 0], [6, 3], [3, 3], [3, 6], [0, 3], [9, 3]];
     fl.forEach((face, f) => face.forEach((c, i) => {
       const x = x0 + (at[f][0] + i % 3) * cell, y = y0 + (at[f][1] + Math.floor(i / 3)) * cell;
-      ctx.fillStyle = PALETTE[c];
+      ctx.fillStyle = palette[c];
       ctx.beginPath(); ctx.roundRect(x + 0.6, y + 0.6, cell - 1.2, cell - 1.2, cell * 0.2); ctx.fill();
       ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 0.6; ctx.stroke();
     }));

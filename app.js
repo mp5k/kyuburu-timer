@@ -32,6 +32,9 @@
       rndFromKnown: k => `From your ${k} learned cases`, rndThis: (t, a, n) => `This ${t} ・ mean ${a} (${n})`, rightAns: t => `Right  ${t} s`, wrongAns: n => `Wrong → ${n}`, secs: t => `${t} s` }
   };
   const THEMES = [['sumi', '墨', 'Sumi'], ['hai', '灰', 'Grey'], ['kami', '紙', 'Paper'], ['umi', '海', 'Sea'], ['mori', '森', 'Forest'], ['sakura', '桜', 'Sakura']];
+  // テーマごとのキューブの色 (白, 赤, 緑, 黄, 橙, 青)
+  const STICKERS = {sumi: ["#dcd7ba", "#c34043", "#76946a", "#c0a36e", "#d27e5a", "#7e9cd8"], hai: ["#f4f4f5", "#e5383b", "#2fbf5b", "#ffd60a", "#ff8a1f", "#2f7bf6"], kami: ["#ffffff", "#c8382f", "#3f8f4a", "#e6b422", "#e07b28", "#2e5fa8"], umi: ["#f2fbff", "#ff6b5e", "#2fc49a", "#ffd166", "#ff9f43", "#3fb2ff"], mori: ["#f1eedc", "#c9443d", "#6fbf4a", "#e9c53b", "#e2853a", "#4f8fc9"], sakura: ["#fffafa", "#e0527a", "#8fbf7a", "#f5d76e", "#f6a56b", "#7fa8e0"]};
+  const stickers = () => STICKERS[S.theme] || STICKERS.sumi;
   const desk = matchMedia('(hover: hover) and (pointer: fine)');
   function applyTheme() {
     document.documentElement.dataset.theme = THEMES.some(t => t[0] === S.theme) ? S.theme : 'sumi';
@@ -350,17 +353,17 @@
     if (net) {
       const cell = Math.min(15, (net.parentElement.clientWidth - 20) / 12);
       net.style.width = cell * 12 + 'px'; net.style.height = cell * 9 + 'px';
-      const [ctx] = fit(net); C.drawNet(ctx, C.make(scr), cell);
+      const [ctx] = fit(net); C.drawNet(ctx, C.make(scr), cell, 0, 0, stickers());
     }
     const cv = $('#cv');
     if (cv && P) {
       const [ctx, w, h] = fit(cv), v = P.fixed || VW.cv;
-      C.draw(ctx, P.cur, w, h, { yaw: v.yaw, pitch: v.pitch, yellowTop: P.yellowTop, anim: P.playing && P.i < P.toks.length ? { ...P.toks[P.i], t: ease(P.t) } : null });
+      C.draw(ctx, P.cur, w, h, { yaw: v.yaw, pitch: v.pitch, palette: stickers(), yellowTop: P.yellowTop, anim: P.playing && P.i < P.toks.length ? { ...P.toks[P.i], t: ease(P.t) } : null });
       const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
       document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && P.playing ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
     }
     const mcv = $('#mcv');
-    if (mcv && U.modal) { const [ctx, w, h] = fit(mcv); C.draw(ctx, U.modal.cube, w, h, VW.mcv); }
+    if (mcv && U.modal) { const [ctx, w, h] = fit(mcv); C.draw(ctx, U.modal.cube, w, h, { ...VW.mcv, palette: stickers() }); }
     const ch = $('#chart'); if (ch) drawChart(ch);
     const bars = $('#bars'); if (bars) drawBars(bars);
   }
