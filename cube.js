@@ -173,6 +173,7 @@
       const x = x0 + (at[f][0] + i % 3) * cell, y = y0 + (at[f][1] + Math.floor(i / 3)) * cell;
       ctx.fillStyle = PALETTE[c];
       ctx.beginPath(); ctx.roundRect(x + 0.6, y + 0.6, cell - 1.2, cell - 1.2, cell * 0.2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 0.6; ctx.stroke();
     }));
   }
 

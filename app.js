@@ -8,7 +8,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // ---- 保存するもの ----
-  const S = Object.assign({ times: [], insp: true, known: [], ptimes: [], cres: [], crossN: 0, myAlgs: [], qlog: [], lang: '' }, load());
+  const S = Object.assign({ times: [], insp: true, known: [], ptimes: [], cres: [], crossN: 0, myAlgs: [], qlog: [], lang: '', theme: 'sumi' }, load());
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 保存できなくても動かし続ける */ } }
 
@@ -18,12 +18,12 @@
       loadBtn: '読み込む', loaded: '読み込みました', badData: '読み込めませんでした', exportHint: '下の文字をコピーして、メモなどに残しておけます。機種を変えるときは、新しい端末でここに貼り付けて「読み込む」を押します。',
       importWarn: '読み込むと、いまの記録は置き換わります。', paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中だけに保存されます。',
       count: '回数', best: '最速', mean: '平均', ok: 'OK', dnf: 'DNF', scramble: 'スクランブル', last100: '直近 100', all: '全部', step: '手目', aufNote: '上の面の向きは毎回変わります',
-      delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5' },
+      theme: 'いろ', recent: '最近の記録', spaceStart: 'スペースキーでスタート', spaceHold: 'スペースキーを長押し', anyStop: 'どのキーでもストップ', delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5' },
     en: { app: 'Kyuburu Timer', settings: 'Settings', language: 'Language', auto: 'Auto', close: 'Close', exportT: 'Export your data', importT: 'Import data', copy: 'Copy', copied: 'Copied',
       loadBtn: 'Import', loaded: 'Imported', badData: 'Could not read that', exportHint: 'Copy the text below and keep it somewhere. On a new device, paste it here and press Import.',
       importWarn: 'Importing replaces what is stored now.', paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored only on this device.',
       count: 'Solves', best: 'Best', mean: 'Mean', ok: 'OK', dnf: 'DNF', scramble: 'Scramble', last100: 'Last 100', all: 'All', step: '', aufNote: 'The top layer is turned differently each time',
-      delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5' }
+      theme: 'Colours', recent: 'Recent', spaceStart: 'press space to start', spaceHold: 'hold space', anyStop: 'any key stops', delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5' }
   };
   const FN = {
     ja: { solves: k => `${k} 回`, days: k => `${k} 日`, drilled: k => `${k} 問`, timed: (n, a, k) => `${n} 回 ・ 平均 ${a}（直近 ${k} 回）`, inARow: k => `${k} 連続成功`, problem: k => `問題 ${k}`, shortest: k => `最短 ${k} 手`,
@@ -31,6 +31,12 @@
     en: { solves: k => `${k} solves`, days: k => `${k} d`, drilled: k => `${k} done`, timed: (n, a, k) => `${n} timed ・ mean ${a} (last ${k})`, inARow: k => `${k} in a row`, problem: k => `Problem ${k}`, shortest: k => `Best: ${k} moves`,
       rndFromKnown: k => `From your ${k} learned cases`, rndThis: (t, a, n) => `This ${t} ・ mean ${a} (${n})`, rightAns: t => `Right  ${t} s`, wrongAns: n => `Wrong → ${n}`, secs: t => `${t} s` }
   };
+  const THEMES = [['sumi', '墨', 'Sumi'], ['kami', '紙', 'Paper'], ['umi', '海', 'Sea'], ['mori', '森', 'Forest'], ['sakura', '桜', 'Sakura']];
+  const desk = matchMedia('(hover: hover) and (pointer: fine)');
+  function applyTheme() {
+    document.documentElement.dataset.theme = THEMES.some(t => t[0] === S.theme) ? S.theme : 'sumi';
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  }
   const lang = () => S.lang || ((navigator.language || 'en').toLowerCase().startsWith('ja') ? 'ja' : 'en');
   const T = k => X[lang()][k] ?? D[lang()][k] ?? D.en[k] ?? k;
   const F = (k, ...a) => FN[lang()][k](...a);
@@ -87,7 +93,7 @@
 
   // ---- 描く ----
   function render() {
-    document.documentElement.lang = lang();
+    document.documentElement.lang = lang(); applyTheme();
     $('#title').textContent = T('app');
     $('#cancel').textContent = T('stopInsp');
     $('#tabs').innerHTML = [T('timer'), T('times'), T('stats'), T('practice')].map((t, i) => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${t}</button>`).join('');
@@ -99,7 +105,7 @@
   function renderModal() {
     const m = $('#modal');
     m.classList.toggle('on', !!U.modal);
-    m.innerHTML = U.modal ? { scr: mScr, time: mTime, settings: mSettings }[U.modal.type]() : '';
+    m.innerHTML = U.modal ? `<div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings }[U.modal.type]()}</div>` : '';
   }
 
   function vTimer() {
@@ -115,7 +121,8 @@
           <div class="note" style="--c:var(--accent)"><b>${T('best').toUpperCase()}</b><span>${fmt(b)}</span></div>
         </div>
         <button class="btn" data-a="insp" style="margin-top:10px;font-size:12px;padding:8px 0;background:none">${S.insp ? T('inspOn') : T('inspOff')}</button>
-      </div></div>`;
+      </div>
+      <div class="side"><div class="label" style="padding:0 10px 4px">${T('recent')}</div>${S.times.slice(0, 14).map((x, i) => `<button data-a="time" data-i="${i}"><span>${S.times.length - i}</span><b style="font-weight:500;color:${eff(x) === b ? 'var(--accent)' : x.pen === 2 ? 'var(--red)' : ''}">${show(x)}</b></button>`).join('')}</div></div>`;
   }
 
   function vTimes() {
@@ -185,7 +192,7 @@
     const cs = cases(), i = U.pcase[U.pstep], c = cs[i], a = algOf(i), known = S.known.includes(cid(i));
     const nk = cs.filter((_, k) => S.known.includes(cid(k))).length;
     let h = `<div><div class="row small"><span class="grow" style="color:var(--c)">${T('learned')}</span><span class="mono">${nk} / ${cs.length}</span></div><div class="bar" style="margin-top:5px"><i style="width:${nk / cs.length * 100}%"></i></div></div>`;
-    h += `<div class="card stack" style="gap:10px"><div class="row"><div class="h grow">${esc(c.n)}</div><span class="small muted">${esc(gname(c.g))}</span></div>
+    h += `<div class="split"><div class="card stack" style="gap:10px"><div class="row"><div class="h grow">${esc(c.n)}</div><span class="small muted">${esc(gname(c.g))}</span></div>
       <canvas id="cv" class="cube drag" data-v="cv"></canvas>
       <div><div class="label">${T('setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>
       <div><div class="label">${T('solution')}${a.own ? ' ✎' : ''}</div><div class="alg" id="algline">${algHtml(a.toks)}</div></div>
@@ -195,7 +202,7 @@
       <div class="row"><button class="btn main grow" data-a="algSave">OK</button>${a.own ? `<button class="btn grow" data-a="algReset">${T('resetAlg')}</button>` : ''}<button class="btn grow" data-a="algCancel">${T('close')}</button></div>`;
     else h += `<div class="row"><button class="btn grow ${known ? 'soft' : 'main'}" data-a="known">${known ? T('learnedTick') : T('learned')}</button><button class="btn grow" data-a="algEdit">${T('editAlg')}</button></div>`;
     h += known ? miniTimer(cid(i), 'var(--c)') : `<div class="small muted" style="text-align:center">${T('learnFirst')}</div>`;
-    h += '</div>';
+    h += '</div><div class="stack">';
     const groups = D.groups[U.pstep - 1];
     for (const g of groups) {
       const ids = cs.map((x, k) => k).filter(k => cs[k].g === g);
@@ -204,7 +211,7 @@
         const b = ptOf(cid(k)); return `<button class="case ${S.known.includes(cid(k)) ? 'known' : ''} ${k === i ? 'cur' : ''}" data-a="case" data-i="${k}">${esc(cs[k].n.replace(/^(F2L|OLL) /, ''))}<small>${b.length ? fmt(Math.min(...b.map(x => x.t))) : ''}</small></button>`;
       }).join('')}</div></div>`;
     }
-    return h;
+    return h + '</div></div>';
   }
 
   function vCross() {
@@ -277,6 +284,7 @@
   function mSettings() {
     return `<div class="h">${T('settings')}</div>
       <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
+      <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="swatches">${THEMES.map(([v, ja, en]) => `<button class="swatch ${S.theme === v ? 'on' : ''}" data-theme="${v}" data-a="theme" data-v="${v}" style="background:var(--bg);color:var(--fg)"><i><b style="background:var(--accent)"></b><b style="background:var(--green)"></b><b style="background:var(--blue)"></b></i>${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('exportT')}</div><div class="small muted" style="margin-bottom:6px">${T('exportHint')}</div>
       <textarea id="exp" readonly>${esc(JSON.stringify(S))}</textarea><button class="btn" data-a="copy" style="margin-top:6px">${T('copy')}</button>
       <div class="label" style="margin:18px 0 6px">${T('importT')}</div><div class="small muted" style="margin-bottom:6px">${T('importWarn')}</div>
@@ -370,7 +378,8 @@
       if (R.ph === 3) clock.textContent = fmt((now() - R.t0) / 1000).slice(0, -1);
       else if (R.insp) { const e = (now() - R.i0) / 1000; clock.textContent = e > 17 ? 'DNF' : e > 15 ? '+2' : String(Math.ceil(15 - e)); }
       else clock.textContent = S.times[0] && R.fresh ? show(S.times[0]) : '0.00';
-      hint.textContent = R.ph === 3 ? T('touchStop') : R.ph === 2 ? T('releaseStart') : R.ph === 1 ? T('holdOn') : R.insp ? T('holdStart') : R.pb ? T('pb') : S.insp ? T('tapStart') : T('holdStart');
+      const k = desk.matches;
+      hint.textContent = R.ph === 3 ? T(k ? 'anyStop' : 'touchStop') : R.ph === 2 ? T('releaseStart') : R.ph === 1 ? T('holdOn') : R.insp ? T(k ? 'spaceHold' : 'holdStart') : R.pb ? T('pb') : S.insp ? T(k ? 'spaceStart' : 'tapStart') : T(k ? 'spaceHold' : 'holdStart');
       hint.style.color = R.pb && !away ? 'var(--accent)' : '';
     }
     const mt = document.querySelector('.mt');
@@ -473,13 +482,14 @@
     mpen(i) { S.times[U.modal.i].pen = i; save(); render(); },
     mdel() { if (!confirm(T('delAsk'))) return; S.times.splice(U.modal.i, 1); save(); U.modal = null; render(); },
     lang(_, el) { S.lang = el.dataset.v; save(); render0(); },
+    theme(_, el) { S.theme = el.dataset.v; save(); render0(); },
     copy() { const el = $('#exp'); el.select(); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(() => document.execCommand('copy')); U.msg = T('copied'); $('#setmsg').textContent = U.msg; },
     import() {
       let d = null; try { d = JSON.parse($('#imp').value); } catch (e) { /* 下で伝える */ }
       if (!d || !Array.isArray(d.times) || !d.times.every(x => typeof x.t === 'number')) { $('#setmsg').textContent = T('badData'); return; }
       if (!confirm(T('resetAsk'))) return;
       for (const k of ['times', 'known', 'ptimes', 'cres', 'myAlgs', 'qlog']) S[k] = Array.isArray(d[k]) ? d[k] : [];
-      S.insp = d.insp !== false; S.crossN = +d.crossN || 0; save(); U.msg = T('loaded'); render();
+      S.insp = d.insp !== false; S.crossN = +d.crossN || 0; if (d.theme) S.theme = d.theme; save(); U.msg = T('loaded'); render();
     },
     pstep(i) { const d = i > U.pstep ? 1 : -1; U.pstep = i; U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
     pm(i) { U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
@@ -538,7 +548,12 @@
   };
   document.addEventListener('pointerup', up);
   document.addEventListener('pointercancel', up);
-  document.addEventListener('keydown', e => { if (e.code === 'Space' && U.view === 0 && !U.modal && !e.repeat) { e.preventDefault(); press(); } });
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea') || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (R.ph === 3) { e.preventDefault(); return stop(); }                      // 計測中はどのキーでも止まる
+    if (e.code === 'Escape') { if (R.insp || R.ph) cancelInsp(); else if (U.modal) ACT.close(); return; }
+    if (e.code === 'Space' && U.view === 0 && !U.modal) { e.preventDefault(); press(); }
+  });
   document.addEventListener('keyup', e => { if (e.code === 'Space' && U.view === 0 && !U.modal) release(); });
   document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
   window.addEventListener('resize', () => paint());

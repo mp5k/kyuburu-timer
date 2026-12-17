@@ -14,12 +14,21 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root {
+:root, [data-theme="sumi"] {
   --bg: #1f1f28; --surface: #2a2a37; --line: #363646; --fg: #dcd7ba; --muted: #9a988c;
   --accent: #e6c384; --green: #98bb6c; --red: #e46876; --orange: #ffa066; --blue: #7e9cd8; --cyan: #7fb4ca; --purple: #957fb8;
   --mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
   --r: 14px;
 }
+/* 色のテーマ: 墨 (既定) / 紙 / 海 / 森 / 桜 */
+[data-theme="kami"] { --bg: #f4f0e6; --surface: #ebe5d7; --line: #d9d2c0; --fg: #2b2a27; --muted: #7a776d;
+  --accent: #b0562f; --green: #4f7d3a; --red: #c4453a; --orange: #c26a1c; --blue: #3566a8; --cyan: #2f7f8c; --purple: #7a5aa6; }
+[data-theme="umi"] { --bg: #0f1a2b; --surface: #17263c; --line: #22324a; --fg: #d7e3f4; --muted: #7f93ad;
+  --accent: #5cc8e8; --green: #7fd6a2; --red: #f07178; --orange: #f5a36b; --blue: #6ea8ff; --cyan: #5cc8e8; --purple: #b294f0; }
+[data-theme="mori"] { --bg: #17201a; --surface: #1f2b23; --line: #2a372d; --fg: #dfe6d5; --muted: #8d9a86;
+  --accent: #a8d672; --green: #8fcf7a; --red: #e5716a; --orange: #e69a5c; --blue: #7fb3c9; --cyan: #79c9b3; --purple: #b59ad6; }
+[data-theme="sakura"] { --bg: #241a22; --surface: #30232d; --line: #3a2b36; --fg: #f0dfe6; --muted: #a48f9b;
+  --accent: #f29bb8; --green: #9fcf9a; --red: #f0627a; --orange: #f5a57a; --blue: #8fb0e8; --cyan: #8fd0d6; --purple: #c79be8; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overscroll-behavior: none; }
 body { font: 15px/1.5 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; display: flex; flex-direction: column;
@@ -117,7 +126,47 @@ body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-even
 body.away #catch { display: block; }
 #cancel { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 30px); z-index: 6; display: none; }
 body.insp #cancel { display: block; }
+.swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.swatch { border-radius: 12px; padding: 10px 0 7px; font-size: 12px; text-align: center; border: 1.5px solid transparent; }
+.swatch.on { border-color: var(--accent); }
+.swatch i { display: flex; justify-content: center; gap: 3px; margin-bottom: 6px; }
+.swatch i b { width: 9px; height: 9px; border-radius: 3px; }
+.side { display: none; }
+.sheet { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; flex-shrink: 0; }
+.split { display: flex; flex-direction: column; gap: 12px; }
+
+/* パソコンなどの広い画面: 左にメニュー、計測の右に最近の記録、練習は 2 列 */
+@media (min-width: 860px) {
+  body { display: grid; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  header { grid-column: 1; grid-row: 1; padding: 22px 20px 14px; }
+  header h1 { color: var(--fg); font-size: 16px; }
+  nav { grid-column: 1; grid-row: 2; flex-direction: column; border-top: 0; border-right: 1px solid var(--line); padding: 0 12px; gap: 2px; }
+  header { border-right: 1px solid var(--line); }
+  nav button { flex: none; text-align: left; padding: 10px 12px; font-size: 14px; border-radius: 10px; }
+  nav button:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+  nav button.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  nav button.on::after { display: none; }
+  main { grid-column: 2; grid-row: 1 / 3; padding: 26px 32px 32px; }
+  main > * { max-width: 780px; margin-left: auto; margin-right: auto; }
+  main > .timer { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: auto 1fr auto; column-gap: 32px; }
+  .timer .top { grid-column: 1; } .timer .pad { grid-column: 1; } .timer .bottom { grid-column: 1; }
+  .side { display: flex; flex-direction: column; gap: 4px; grid-column: 2; grid-row: 1 / 4; overflow-y: auto; transition: opacity .3s; padding-top: 6px; }
+  .side button { display: flex; padding: 7px 10px; border-radius: 9px; font-family: var(--mono); font-size: 14px; }
+  .side button:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+  .side button span { color: var(--muted); width: 34px; text-align: left; font-size: 11px; line-height: 21px; }
+  body.away .side { opacity: 0; pointer-events: none; }
+  body.away header, body.away nav { transform: none; }
+  .scr { font-size: 22px; padding-bottom: 14px; }
+  .ring { width: min(34vw, 46vh, 340px); }
+  #clock { font-size: clamp(56px, 6.4vw, 92px); }
+  .grid { grid-template-columns: repeat(8, 1fr); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .split > :first-child { position: sticky; top: 0; }
+  .cube { height: 280px; }
+  button, .mt, .pad { cursor: pointer; }
+}
 textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px; user-select: text; -webkit-user-select: text; }
+[data-a] { cursor: pointer; }
 </style>
 </head>
 <body>
