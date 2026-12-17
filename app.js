@@ -8,7 +8,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // ---- 保存するもの ----
-  const S = Object.assign({ times: [], insp: true, known: [], ptimes: [], cres: [], crossN: 0, myAlgs: [], qlog: [], lang: '', theme: 'sumi' }, load());
+  const S = Object.assign({ times: [], insp: true, known: [], ptimes: [], cres: [], crossN: 0, myAlgs: [], qlog: [], lang: '', theme: 'sumi', live: 0 }, load());
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 保存できなくても動かし続ける */ } }
 
@@ -18,12 +18,12 @@
       loadBtn: '読み込む', loaded: '読み込みました', badData: '読み込めませんでした', exportHint: '下の文字をコピーして、メモなどに残しておけます。機種を変えるときは、新しい端末でここに貼り付けて「読み込む」を押します。',
       importWarn: '読み込むと、いまの記録は置き換わります。', paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中だけに保存されます。',
       count: '回数', best: '最速', mean: '平均', ok: 'OK', dnf: 'DNF', scramble: 'スクランブル', last100: '直近 100', all: '全部', step: '手目', aufNote: '上の面の向きは毎回変わります',
-      theme: 'いろ', recent: '最近の記録', spaceStart: 'スペースキーでスタート', spaceHold: 'スペースキーを長押し', anyStop: 'どのキーでもストップ', delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5' },
+      theme: 'いろ', cur: '現在', single: '単発', timeL: 'タイム', live: '計測中の表示', live0: '0.1 秒まで', live1: '秒だけ', live2: '隠す', kStart: '開始・停止', kCancel: '取り消し', kDel: '直前を消す', kScr: 'スクランブル', prevScr: '前の', nextScr: '次の', recent: '最近の記録', spaceStart: 'スペースキーでスタート', spaceHold: 'スペースキーを長押し', anyStop: 'どのキーでもストップ', delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5' },
     en: { app: 'Kyuburu Timer', settings: 'Settings', language: 'Language', auto: 'Auto', close: 'Close', exportT: 'Export your data', importT: 'Import data', copy: 'Copy', copied: 'Copied',
       loadBtn: 'Import', loaded: 'Imported', badData: 'Could not read that', exportHint: 'Copy the text below and keep it somewhere. On a new device, paste it here and press Import.',
       importWarn: 'Importing replaces what is stored now.', paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored only on this device.',
       count: 'Solves', best: 'Best', mean: 'Mean', ok: 'OK', dnf: 'DNF', scramble: 'Scramble', last100: 'Last 100', all: 'All', step: '', aufNote: 'The top layer is turned differently each time',
-      theme: 'Colours', recent: 'Recent', spaceStart: 'press space to start', spaceHold: 'hold space', anyStop: 'any key stops', delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5' }
+      theme: 'Colours', cur: 'current', single: 'single', timeL: 'time', live: 'While timing, show', live0: 'tenths', live1: 'seconds', live2: 'nothing', kStart: 'start / stop', kCancel: 'cancel', kDel: 'delete last', kScr: 'scramble', prevScr: 'prev', nextScr: 'next', recent: 'Recent', spaceStart: 'press space to start', spaceHold: 'hold space', anyStop: 'any key stops', delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5' }
   };
   const FN = {
     ja: { solves: k => `${k} 回`, days: k => `${k} 日`, drilled: k => `${k} 問`, timed: (n, a, k) => `${n} 回 ・ 平均 ${a}（直近 ${k} 回）`, inARow: k => `${k} 連続成功`, problem: k => `問題 ${k}`, shortest: k => `最短 ${k} 手`,
@@ -55,6 +55,9 @@
     const v = list.slice(0, n).map(eff).sort((a, b) => a - b).slice(1, -1);
     return v.some(x => !isFinite(x)) ? Infinity : v.reduce((a, b) => a + b, 0) / v.length;
   }
+  // i 番目 (0 がいちばん新しい) の時点での、直近 n 回の平均
+  const aoAt = (n, i) => i + n > S.times.length ? null : ao(n, S.times.slice(i, i + n));
+  function bestAo(n) { let b = null; for (let i = 0; i + n <= S.times.length; i++) { const v = aoAt(n, i); if (isFinite(v) && (b == null || v < b)) b = v; } return b; }
   const bestOf = () => { const v = S.times.map(eff).filter(isFinite); return v.length ? Math.min(...v) : null; };
   const mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   const dayOf = at => { const d = new Date(at * 1000); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000 + 0.5); };
@@ -70,6 +73,14 @@
   const VW = { cv: { yaw: -38, pitch: 28 }, mcv: { yaw: -38, pitch: 28 } };
   let P = null;                                                                                                   // 手順の再生
   let scr = C.scramble();
+  // スクランブルの履歴: 前のものに戻れる
+  const hist = [scr]; let hi = 0;
+  function moveScr(d) {
+    if (d > 0) { hi++; if (hi >= hist.length) hist.push(C.scramble()); if (hist.length > 60) { hist.shift(); hi--; } }
+    else if (hi > 0) hi--;
+    scr = hist[hi];
+  }
+  function newScr() { hist.push(C.scramble()); if (hist.length > 60) hist.shift(); hi = hist.length - 1; scr = hist[hi]; }
   let lock = null;
 
   // ---- 練習のデータ ----
@@ -111,7 +122,7 @@
   function vTimer() {
     const a5 = ao(5), a12 = ao(12), b = bestOf(), last = S.times[0];
     return `<div class="timer">
-      <div class="top"><button class="scr" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
+      <div class="top"><div class="scrnav"><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
       <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div></div></div>
       <div class="bottom">
         <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>` : ''}</div>
@@ -122,7 +133,20 @@
         </div>
         <button class="btn" data-a="insp" style="margin-top:10px;font-size:12px;padding:8px 0;background:none">${S.insp ? T('inspOn') : T('inspOff')}</button>
       </div>
-      <div class="side"><div class="label" style="padding:0 10px 4px">${T('recent')}</div>${S.times.slice(0, 14).map((x, i) => `<button data-a="time" data-i="${i}"><span>${S.times.length - i}</span><b style="font-weight:500;color:${eff(x) === b ? 'var(--accent)' : x.pen === 2 ? 'var(--red)' : ''}">${show(x)}</b></button>`).join('')}</div></div>`;
+      <div class="side">${sidePanel(b)}</div></div>`;
+  }
+
+  // 広い画面で計測の右に出す: 現在と最高の成績、全記録の表 (その時点の ao5 / ao12 つき)、キー操作の早見
+  function sidePanel(b) {
+    const n = S.times.length, good = S.times.map(eff).filter(isFinite), hi = (v, best) => `<i class="${v != null && best != null && v === best ? 'hi' : ''}">${fmt(v)}</i>`;
+    const rows = [[T('single'), n ? eff(S.times[0]) : null, b], ['ao5', ao(5), bestAo(5)], ['ao12', ao(12), bestAo(12)]];
+    if (n >= 100) rows.push(['ao100', ao(100), bestAo(100)]);
+    const k = (keys, label) => `<span>${keys.map(x => `<kbd>${x}</kbd>`).join('')}${label}</span>`;
+    return `<div class="sgrid"><span></span><b>${T('cur')}</b><b>${T('best')}</b>${rows.map(([l, c, bb]) => `<span>${l}</span>${hi(c, bb)}<i>${fmt(bb)}</i>`).join('')}
+        <span>${T('mean')}</span><i>${fmt(mean(good))}</i><i style="color:var(--muted)">${F('solves', n)}</i></div>
+      <div class="trow thead"><span>#</span><b>${T('timeL')}</b><i>ao5</i><i>ao12</i></div>
+      <div class="tbody">${S.times.slice(0, 300).map((x, i) => `<button class="trow" data-a="time" data-i="${i}"><span>${n - i}</span><b style="color:${eff(x) === b ? 'var(--accent)' : x.pen === 2 ? 'var(--red)' : ''}">${show(x)}</b><i>${fmt(aoAt(5, i))}</i><i>${fmt(aoAt(12, i))}</i></button>`).join('')}</div>
+      <div class="keys">${k(['Space'], T('kStart'))}${k(['Esc'], T('kCancel'))}${k(['1'], 'OK')}${k(['2'], '+2')}${k(['3'], 'DNF')}${k(['Del'], T('kDel'))}${k(['←', '→'], T('kScr'))}</div>`;
   }
 
   function vTimes() {
@@ -285,6 +309,7 @@
     return `<div class="h">${T('settings')}</div>
       <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="words">${THEMES.map(([v, ja, en]) => `<button class="${S.theme === v ? 'on' : ''}" data-a="theme" data-v="${v}">${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
+      <div class="label" style="margin:18px 0 6px">${T('live')}</div><div class="seg">${[T('live0'), T('live1'), T('live2')].map((t, i) => `<button class="${S.live === i ? 'on' : ''}" data-a="live" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('exportT')}</div><div class="small muted" style="margin-bottom:6px">${T('exportHint')}</div>
       <textarea id="exp" readonly>${esc(JSON.stringify(S))}</textarea><button class="btn" data-a="copy" style="margin-top:6px">${T('copy')}</button>
       <div class="label" style="margin:18px 0 6px">${T('importT')}</div><div class="small muted" style="margin-bottom:6px">${T('importWarn')}</div>
@@ -381,7 +406,7 @@
       ring.classList.toggle('insp', inI);
       $('#ilabel').textContent = inI ? 'INSPECTION' : ''; $('#ilabel').style.color = css(iTone);
       clock.style.color = tone;
-      if (R.ph === 3) clock.textContent = fmt((now() - R.t0) / 1000).slice(0, -1);
+      if (R.ph === 3) { const el = (now() - R.t0) / 1000; clock.textContent = S.live === 2 ? '···' : S.live === 1 ? String(Math.floor(el)) : fmt(el).slice(0, -1); }
       else if (R.insp) clock.textContent = e > 17 ? 'DNF' : e > 15 ? '+2' : String(Math.ceil(15 - e));
       else clock.textContent = last && R.fresh ? show(last) : '0.00';
       const k = desk.matches;
@@ -458,7 +483,7 @@
     S.times.unshift(x); save();
     R.ph = 0; R.stopT = now(); R.fresh = true; R.pb = isFinite(eff(x)) && (b == null || eff(x) < b);
     buzz(R.pb ? [20, 60, 20] : 25); wake(false);
-    scr = C.scramble(); render();
+    newScr(); render();
   }
   function cancelInsp() { R.insp = false; R.ph = 0; wake(false); tick(); }
 
@@ -514,13 +539,15 @@
     mdel() { if (!confirm(T('delAsk'))) return; S.times.splice(U.modal.i, 1); save(); U.modal = null; render(); },
     lang(_, el) { S.lang = el.dataset.v; save(); render0(); },
     theme(_, el) { S.theme = el.dataset.v; save(); render0(); },
+    live(i) { S.live = i; save(); render0(); },
+    scrMove(i) { if (R.ph || R.insp) return; moveScr(i); R.fresh = false; R.pb = false; render(); },
     copy() { const el = $('#exp'); el.select(); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(() => document.execCommand('copy')); U.msg = T('copied'); $('#setmsg').textContent = U.msg; },
     import() {
       let d = null; try { d = JSON.parse($('#imp').value); } catch (e) { /* 下で伝える */ }
       if (!d || !Array.isArray(d.times) || !d.times.every(x => typeof x.t === 'number')) { $('#setmsg').textContent = T('badData'); return; }
       if (!confirm(T('resetAsk'))) return;
       for (const k of ['times', 'known', 'ptimes', 'cres', 'myAlgs', 'qlog']) S[k] = Array.isArray(d[k]) ? d[k] : [];
-      S.insp = d.insp !== false; S.crossN = +d.crossN || 0; if (d.theme) S.theme = d.theme; save(); U.msg = T('loaded'); render();
+      S.insp = d.insp !== false; S.crossN = +d.crossN || 0; if (d.theme) S.theme = d.theme; S.live = +d.live || 0; save(); U.msg = T('loaded'); render();
     },
     pstep(i) { const d = i > U.pstep ? 1 : -1; U.pstep = i; U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
     pm(i) { U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
@@ -580,13 +607,22 @@
   document.addEventListener('pointerup', up);
   document.addEventListener('pointercancel', up);
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input, textarea') || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if ((e.target.closest && e.target.closest('input, textarea')) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (R.ph === 3) { e.preventDefault(); return stop(); }                      // 計測中はどのキーでも止まる
     if (e.code === 'Escape') { if (R.insp || R.ph) cancelInsp(); else if (U.modal) ACT.close(); return; }
-    if (e.code === 'Space' && U.view === 0 && !U.modal) { e.preventDefault(); press(); }
+    if (U.view === 0 && !U.modal && !R.insp && !R.ph) {
+      const d = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
+      if (d != null && S.times[0]) { S.times[0].pen = d; save(); R.fresh = true; R.pb = false; return render(); }     // 直前の記録を OK / +2 / DNF に
+      if ((e.code === 'Delete' || e.code === 'Backspace') && S.times[0]) { if (confirm(T('delAsk'))) { S.times.shift(); save(); R.fresh = false; R.pb = false; render(); } return; }
+      if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { e.preventDefault(); return ACT.scrMove(e.code === 'ArrowRight' ? 1 : -1); }
+    }
+    if (e.code === 'Space' && U.view === 0 && !U.modal) { e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); press(); }
   });
-  document.addEventListener('keyup', e => { if (e.code === 'Space' && U.view === 0 && !U.modal) release(); });
-  document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
+  document.addEventListener('keyup', e => {
+    if (e.code !== 'Space' || (e.target.closest && e.target.closest('input, textarea'))) return;
+    if (U.view === 0 && !U.modal) { e.preventDefault(); release(); }       // 選ばれているボタンがスペースで押されないようにする
+  });
+  document.addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input, textarea'))) e.preventDefault(); });
   window.addEventListener('resize', () => { paint(); tick(); });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
