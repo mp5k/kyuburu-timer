@@ -1,0 +1,549 @@
+// キュブルタイマー: 画面と操作。記録はこの端末のブラウザの中 (localStorage) にだけ保存する。
+(() => {
+  'use strict';
+  const D = window.DATA, C = window.Cube;
+  const $ = s => document.querySelector(s);
+  const KEY = 'kyuburu-timer-v1';
+  const now = () => performance.now();
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---- 保存するもの ----
+  const S = Object.assign({ times: [], insp: true, known: [], ptimes: [], cres: [], crossN: 0, myAlgs: [], qlog: [], lang: '' }, load());
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 保存できなくても動かし続ける */ } }
+
+  // ---- ことば ----
+  const X = {
+    ja: { app: 'キュブルタイマー', settings: '設定', language: 'ことば', auto: '自動', close: '閉じる', exportT: '記録を書き出す', importT: '記録を読み込む', copy: 'コピー', copied: 'コピーしました',
+      loadBtn: '読み込む', loaded: '読み込みました', badData: '読み込めませんでした', exportHint: '下の文字をコピーして、メモなどに残しておけます。機種を変えるときは、新しい端末でここに貼り付けて「読み込む」を押します。',
+      importWarn: '読み込むと、いまの記録は置き換わります。', paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中だけに保存されます。',
+      count: '回数', best: '最速', mean: '平均', ok: 'OK', dnf: 'DNF', scramble: 'スクランブル', last100: '直近 100', all: '全部', step: '手目', aufNote: '上の面の向きは毎回変わります',
+      delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5' },
+    en: { app: 'Kyuburu Timer', settings: 'Settings', language: 'Language', auto: 'Auto', close: 'Close', exportT: 'Export your data', importT: 'Import data', copy: 'Copy', copied: 'Copied',
+      loadBtn: 'Import', loaded: 'Imported', badData: 'Could not read that', exportHint: 'Copy the text below and keep it somewhere. On a new device, paste it here and press Import.',
+      importWarn: 'Importing replaces what is stored now.', paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored only on this device.',
+      count: 'Solves', best: 'Best', mean: 'Mean', ok: 'OK', dnf: 'DNF', scramble: 'Scramble', last100: 'Last 100', all: 'All', step: '', aufNote: 'The top layer is turned differently each time',
+      delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5' }
+  };
+  const FN = {
+    ja: { solves: k => `${k} 回`, days: k => `${k} 日`, drilled: k => `${k} 問`, timed: (n, a, k) => `${n} 回 ・ 平均 ${a}（直近 ${k} 回）`, inARow: k => `${k} 連続成功`, problem: k => `問題 ${k}`, shortest: k => `最短 ${k} 手`,
+      rndFromKnown: k => `覚えた ${k} ケースから`, rndThis: (t, a, n) => `今回 ${t} ・ 平均 ${a}（${n} 回）`, rightAns: t => `正解  ${t} 秒`, wrongAns: n => `不正解 → ${n}`, secs: t => `${t} 秒` },
+    en: { solves: k => `${k} solves`, days: k => `${k} d`, drilled: k => `${k} done`, timed: (n, a, k) => `${n} timed ・ mean ${a} (last ${k})`, inARow: k => `${k} in a row`, problem: k => `Problem ${k}`, shortest: k => `Best: ${k} moves`,
+      rndFromKnown: k => `From your ${k} learned cases`, rndThis: (t, a, n) => `This ${t} ・ mean ${a} (${n})`, rightAns: t => `Right  ${t} s`, wrongAns: n => `Wrong → ${n}`, secs: t => `${t} s` }
+  };
+  const lang = () => S.lang || ((navigator.language || 'en').toLowerCase().startsWith('ja') ? 'ja' : 'en');
+  const T = k => X[lang()][k] ?? D[lang()][k] ?? D.en[k] ?? k;
+  const F = (k, ...a) => FN[lang()][k](...a);
+
+  // ---- 数字 ----
+  const eff = x => x.pen === 2 ? Infinity : x.t + (x.pen === 1 ? 2 : 0);
+  function fmt(t) {
+    if (t == null || !isFinite(t)) return t === Infinity ? 'DNF' : '—';
+    const c = Math.floor(t * 100 + 1e-6), m = Math.floor(c / 6000), s = ((c % 6000) / 100).toFixed(2);
+    return m ? `${m}:${s.padStart(5, '0')}` : s;
+  }
+  const show = x => x.pen === 2 ? 'DNF' : fmt(eff(x)) + (x.pen === 1 ? '+' : '');
+  // 直近 n 回の平均: いちばん速いのと遅いのを除く。DNF が 2 回あれば DNF
+  function ao(n, list = S.times) {
+    if (list.length < n) return null;
+    const v = list.slice(0, n).map(eff).sort((a, b) => a - b).slice(1, -1);
+    return v.some(x => !isFinite(x)) ? Infinity : v.reduce((a, b) => a + b, 0) / v.length;
+  }
+  const bestOf = () => { const v = S.times.map(eff).filter(isFinite); return v.length ? Math.min(...v) : null; };
+  const mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  const dayOf = at => { const d = new Date(at * 1000); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000 + 0.5); };
+  const today = () => dayOf(Date.now() / 1000);
+  const dateText = at => new Date(at * 1000).toLocaleString(lang(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* iPhone は振動できない */ } };
+
+  // ---- 画面の状態 ----
+  const U = { view: 0, sort: 0, range: 0, pstep: 1, pm: 0, pcase: [0, 0, 0, 0], reveal: false, edit: false, modal: null, rnd: null, q: null, msg: '' };
+  const R = { ph: 0, t0: 0, insp: false, i0: 0, skip: false, stopT: -1e9, pb: false, fresh: false, timer: 0 };   // 計測: ph 0 待ち / 1 押している / 2 離せば始まる / 3 計測中
+  const M = { ph: 0, t0: 0, val: null, id: '', timer: 0, stopT: -1e9 };                                                        // 練習の小さなタイマー
+  const VW = { cv: { yaw: -38, pitch: 28 }, mcv: { yaw: -38, pitch: 28 } };
+  let P = null;                                                                                                   // 手順の再生
+  let scr = C.scramble();
+  let lock = null;
+
+  // ---- 練習のデータ ----
+  const STEPS = () => [T('cross'), 'F2L', 'OLL', 'PLL'];
+  const COLORS = ['var(--cyan)', 'var(--green)', 'var(--accent)', 'var(--purple)'];
+  const cases = () => D.cases[U.pstep - 1];
+  const gname = g => D[lang()][g] ?? D.en[g] ?? g;
+  const cid = (i, step = U.pstep) => `${step}:${i}`;
+  const mine = (i, step = U.pstep) => S.myAlgs.find(x => x.id === cid(i, step));
+  // かっこのくり返し (R U R' U')*3 をほどく
+  const expand = a => { let s = String(a), p; do { p = s; s = s.replace(/\(([^()]*)\)\s*[*x×]?\s*(\d)/, (_, b, n) => Array(+n).fill(b).join(' ')); } while (s !== p); return s; };
+  const algOf = (i, step = U.pstep) => { const c = D.cases[step - 1][i], m = mine(i, step); return m ? { text: m.a, toks: C.parse(expand(m.a)), own: true } : { text: c.a, toks: C.parse(c.m), own: false }; };
+  // 自分の手順が読めて、そのケースをそろえるか
+  function algOK(text, i, step = U.pstep) {
+    const e = expand(text).replace(/[()\[\]]/g, ' ').trim(), toks = C.parse(e);
+    if (!toks.length || toks.length !== e.split(/\s+/).filter(Boolean).length) return false;
+    return C.solvedTo(C.apply(C.make(D.cases[step - 1][i].s), toks), step);
+  }
+  const ptOf = id => S.ptimes.filter(x => x.id === id);
+  const last5 = id => mean(ptOf(id).slice(0, 5).map(x => x.t));
+
+  // ---- 描く ----
+  function render() {
+    document.documentElement.lang = lang();
+    $('#title').textContent = T('app');
+    $('#cancel').textContent = T('stopInsp');
+    $('#tabs').innerHTML = [T('timer'), T('times'), T('stats'), T('practice')].map((t, i) => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${t}</button>`).join('');
+    $('#view').innerHTML = [vTimer, vTimes, vStats, vPractice][U.view]();
+    renderModal();
+    paint();
+    tick();
+  }
+  function renderModal() {
+    const m = $('#modal');
+    m.classList.toggle('on', !!U.modal);
+    m.innerHTML = U.modal ? { scr: mScr, time: mTime, settings: mSettings }[U.modal.type]() : '';
+  }
+
+  function vTimer() {
+    const a5 = ao(5), a12 = ao(12), b = bestOf(), last = S.times[0];
+    return `<div class="timer">
+      <div class="top"><button class="scr" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
+      <div class="pad"><div class="ring"><div id="clock"></div><div id="hint"></div></div></div>
+      <div class="bottom">
+        <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>` : ''}</div>
+        <div class="notes">
+          <div class="note" style="--c:var(--blue)"><b>AO5</b><span>${fmt(a5)}</span></div>
+          <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(a12)}</span></div>
+          <div class="note" style="--c:var(--accent)"><b>${T('best').toUpperCase()}</b><span>${fmt(b)}</span></div>
+        </div>
+        <button class="btn" data-a="insp" style="margin-top:10px;font-size:12px;padding:8px 0;background:none">${S.insp ? T('inspOn') : T('inspOff')}</button>
+      </div></div>`;
+  }
+
+  function vTimes() {
+    if (!S.times.length) return `<p class="muted" style="text-align:center;margin-top:60px">${T('noTimes')}</p>`;
+    const b = bestOf(), idx = S.times.map((x, i) => i);
+    if (U.sort) idx.sort((p, q) => eff(S.times[p]) - eff(S.times[q]));
+    return `<div class="stack">
+      <div class="row"><div class="h grow">${T('times')}</div><div class="chips">${[T('byDate'), T('byTime')].map((t, i) => `<button class="chip ${U.sort === i ? 'on' : ''}" data-a="sort" data-i="${i}">${t}</button>`).join('')}</div></div>
+      <div class="notes">
+        <div class="note"><b>${T('count')}</b><span>${S.times.length}</span></div>
+        <div class="note" style="--c:var(--accent)"><b>${T('best')}</b><span>${fmt(b)}</span></div>
+        <div class="note" style="--c:var(--blue)"><b>AO5</b><span>${fmt(ao(5))}</span></div>
+        <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(ao(12))}</span></div>
+      </div>
+      <div class="grid">${idx.slice(0, 400).map(i => { const x = S.times[i]; return `<button class="cell ${eff(x) === b ? 'best' : ''} ${x.pen === 2 ? 'dnf' : ''}" data-a="time" data-i="${i}"><b>${show(x)}</b><span>${S.times.length - i}</span></button>`; }).join('')}</div>
+    </div>`;
+  }
+
+  function statsData() {
+    let list = S.times.filter(x => isFinite(eff(x)));
+    if (U.range === 1) list = list.slice(0, 100);
+    if (U.range === 2) list = list.filter(x => dayOf(x.at) === today());
+    return list.slice().reverse();
+  }
+  function vStats() {
+    const t = today(), days = new Set(S.times.map(x => dayOf(x.at)));
+    let streak = 0; for (let d = days.has(t) ? t : t - 1; days.has(d); d--) streak++;
+    const b = bestOf(), since = b == null ? null : S.times.findIndex(x => eff(x) === b);
+    const n = statsData().length;
+    return `<div class="stack">
+      <div class="row"><div class="h grow">${T('stats')}</div><div class="chips">${[T('all'), T('last100'), T('today')].map((x, i) => `<button class="chip ${U.range === i ? 'on' : ''}" data-a="range" data-i="${i}">${x}</button>`).join('')}</div></div>
+      <div class="notes">
+        <div class="note" style="--c:var(--green)"><b>${T('today')}</b><span>${F('solves', S.times.filter(x => dayOf(x.at) === t).length)}</span></div>
+        <div class="note" style="--c:var(--orange)"><b>${T('streak')}</b><span>${F('days', streak)}</span></div>
+        <div class="note" style="--c:var(--accent)"><b>${T('sincePb')}</b><span>${since == null ? '—' : since === 0 ? T('todayBang') : F('solves', since)}</span></div>
+      </div>
+      <div class="card">${n < 2 ? `<p class="muted small" style="text-align:center;margin:40px 0">${T('needTwo')}</p>` : `<canvas id="chart" style="width:100%;height:210px"></canvas>
+        <div class="row small muted" style="margin-top:6px"><span style="color:var(--fg)">●</span>${T('legendTime')}<span style="color:var(--accent)">━</span> ${T('ao5line')}<span class="grow"></span>${T('oldNew')}</div>`}</div>
+      <div class="card"><div class="label" style="margin-bottom:8px">${T('daily')}</div><canvas id="bars" style="width:100%;height:90px"></canvas></div>
+    </div>`;
+  }
+
+  function miniTimer(id, color) {
+    const list = ptOf(id), b = list.length ? Math.min(...list.map(x => x.t)) : null;
+    return `<div class="mt" data-id="${id}" style="--c:${color}"><div class="mt-time">${M.id === id && M.val != null ? fmt(M.val) : '0.00'}</div><div class="small muted mt-hint">${T('holdStart')}</div></div>
+      <div class="row small muted"><span class="grow">${list.length ? F('timed', list.length, fmt(last5(id)), Math.min(5, list.length)) : T('notTimed')}</span><span style="color:var(--accent)">${b == null ? T('noBest') : '★ ' + fmt(b)}</span>${M.id === id && M.val != null ? `<button class="pill" data-a="mtDel">${T('delLast')}</button>` : ''}</div>`;
+  }
+  function playRow() {
+    const n = P ? P.toks.length : 0, i = P ? P.i : 0;
+    return `<div class="row"><button class="btn soft grow" data-a="play">${P && P.playing ? '❚❚' : i >= n && n ? '↺ ' + T('again') : T('playIt')}</button>
+      <button class="pill" data-a="stepB">◀</button><span class="mono small" id="pstat" style="min-width:52px;text-align:center">${i} / ${n}</span><button class="pill" data-a="stepF">▶</button></div>`;
+  }
+  const algHtml = toks => toks.map((t, k) => `<span data-k="${k}">${esc(t.t)}</span>`).join(' ');
+
+  function vPractice() {
+    const col = COLORS[U.pstep];
+    let h = `<div class="stack" style="--c:${col}"><div class="row"><div class="h grow">${T('practice')}</div><div class="chips">${STEPS().map((t, i) => `<button class="chip ${U.pstep === i ? 'on' : ''}" data-a="pstep" data-i="${i}">${t}</button>`).join('')}</div></div>`;
+    if (U.pstep >= 2) h += `<div class="seg">${[T('mLearn'), T('mRandom'), T('mQuiz')].slice(0, U.pstep === 3 ? 3 : 2).map((t, i) => `<button class="${pm() === i ? 'on' : ''}" data-a="pm" data-i="${i}">${t}</button>`).join('')}</div>`;
+    h += U.pstep === 0 ? vCross() : pm() === 0 ? vLearn() : pm() === 1 ? vRandom() : vQuiz();
+    const dr = D.drills[U.pstep] || [];
+    if (pm() === 0 && dr.length) h += `<div class="label" style="margin-top:6px">${T('drills')}</div>` + dr.map(([t, x]) => `<div class="card"><div style="font-weight:600">${esc(T(t))}</div><div class="small muted">${esc(T(x))}</div></div>`).join('');
+    return h + '</div>';
+  }
+  const pm = () => U.pstep < 2 ? 0 : U.pstep === 2 ? Math.min(U.pm, 1) : U.pm;
+
+  function vLearn() {
+    const cs = cases(), i = U.pcase[U.pstep], c = cs[i], a = algOf(i), known = S.known.includes(cid(i));
+    const nk = cs.filter((_, k) => S.known.includes(cid(k))).length;
+    let h = `<div><div class="row small"><span class="grow" style="color:var(--c)">${T('learned')}</span><span class="mono">${nk} / ${cs.length}</span></div><div class="bar" style="margin-top:5px"><i style="width:${nk / cs.length * 100}%"></i></div></div>`;
+    h += `<div class="card stack" style="gap:10px"><div class="row"><div class="h grow">${esc(c.n)}</div><span class="small muted">${esc(gname(c.g))}</span></div>
+      <canvas id="cv" class="cube drag" data-v="cv"></canvas>
+      <div><div class="label">${T('setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>
+      <div><div class="label">${T('solution')}${a.own ? ' ✎' : ''}</div><div class="alg" id="algline">${algHtml(a.toks)}</div></div>
+      ${playRow()}`;
+    if (U.edit) h += `<input id="algin" value="${esc(U.editVal ?? a.text)}" placeholder="${T('algHint')}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="small" id="algmsg" style="min-height:16px"></div>
+      <div class="row"><button class="btn main grow" data-a="algSave">OK</button>${a.own ? `<button class="btn grow" data-a="algReset">${T('resetAlg')}</button>` : ''}<button class="btn grow" data-a="algCancel">${T('close')}</button></div>`;
+    else h += `<div class="row"><button class="btn grow ${known ? 'soft' : 'main'}" data-a="known">${known ? T('learnedTick') : T('learned')}</button><button class="btn grow" data-a="algEdit">${T('editAlg')}</button></div>`;
+    h += known ? miniTimer(cid(i), 'var(--c)') : `<div class="small muted" style="text-align:center">${T('learnFirst')}</div>`;
+    h += '</div>';
+    const groups = D.groups[U.pstep - 1];
+    for (const g of groups) {
+      const ids = cs.map((x, k) => k).filter(k => cs[k].g === g);
+      if (!ids.length) continue;
+      h += `<div><div class="label" style="margin-bottom:5px">${esc(gname(g))}</div><div class="cases ${U.pstep === 3 ? '' : ''}">${ids.map(k => {
+        const b = ptOf(cid(k)); return `<button class="case ${S.known.includes(cid(k)) ? 'known' : ''} ${k === i ? 'cur' : ''}" data-a="case" data-i="${k}">${esc(cs[k].n.replace(/^(F2L|OLL) /, ''))}<small>${b.length ? fmt(Math.min(...b.map(x => x.t))) : ''}</small></button>`;
+      }).join('')}</div></div>`;
+    }
+    return h;
+  }
+
+  function vCross() {
+    const q = D.cross[S.crossN % D.cross.length];
+    let run = 0; while (run < S.cres.length && S.cres[run].ok) run++;
+    const t = today(), week = S.cres.filter(x => dayOf(x.at) > t - 7).length;
+    let h = `<div class="notes"><div class="note" style="--c:var(--cyan)"><b>${T('last7')}</b><span>${F('drilled', week)}</span></div><div class="note" style="--c:var(--green)"><b>${T('streak')}</b><span>${run}</span></div></div>
+      <div class="card stack" style="gap:10px"><div class="row"><div class="h grow">${T('crossTitle')}</div><span class="small muted">${F('problem', S.crossN % D.cross.length + 1)}</span></div>
+      <div><div class="label">${T('scrHint')}</div><div class="alg">${esc(q.s)}</div></div>
+      <canvas id="cv" class="cube drag" data-v="cv"></canvas>
+      <div class="row small muted"><span class="grow">${T('viewHint')}</span><button class="pill" data-a="resetView">${T('resetView')}</button></div>`;
+    if (U.reveal) h += `<div><div class="label">${F('shortest', q.n)}</div><div class="alg" id="algline">${algHtml(C.parse(q.a))}</div></div>${playRow()}`;
+    else h += `<button class="btn soft" data-a="reveal">${T('showBest')}</button>`;
+    h += `<div class="row"><button class="btn grow" data-a="crossRes" data-i="0">${T('missed')}</button><button class="btn main grow" data-a="crossRes" data-i="1">${T('made')}</button></div></div>`;
+    return h;
+  }
+
+  const pool = () => { const k = cases().map((_, i) => i).filter(i => S.known.includes(cid(i))); return k.length >= 2 ? k : cases().map((_, i) => i); };
+  const AUF = ['', 'U', 'U2', "U'"];
+  function vRandom() {
+    const r = U.rnd && U.rnd.step === U.pstep ? U.rnd : null, nk = cases().filter((_, i) => S.known.includes(cid(i))).length;
+    let h = `<div class="card stack" style="gap:10px"><div class="row"><div class="h grow">${T('rndTitle')}</div><span class="small muted">${nk >= 2 ? F('rndFromKnown', nk) : T('rndFromAll')}</span></div>`;
+    if (!r) h += `<div class="small muted">${T('rndHint')}</div><button class="btn main" data-a="rndNext">${T('rndStart')}</button>`;
+    else {
+      const c = cases()[r.c], a = algOf(r.c), id = 'r' + cid(r.c);
+      h += `<div><div class="label">${T('setupHint')}</div><div class="alg">${esc((c.s + ' ' + AUF[r.auf]).trim())}</div></div>
+        <canvas id="cv" class="cube drag" data-v="cv"></canvas>
+        ${miniTimer(id, 'var(--c)')}
+        ${r.show ? `<div><div class="label">${esc(c.n)} ・ ${T('solution')}</div><div class="alg" id="algline">${algHtml(a.toks)}</div><div class="small muted">${T('aufNote')}</div></div>${playRow()}` : `<button class="btn soft" data-a="rndShow">${T('showAns')}</button>`}
+        <button class="btn main" data-a="rndNext">${T('nextQ')}</button>`;
+    }
+    h += '</div>';
+    const slow = cases().map((c, i) => ({ c, v: last5('r' + cid(i)) })).filter(x => x.v != null).sort((p, q) => q.v - p.v).slice(0, 6);
+    if (slow.length) h += `<div class="card"><div class="label" style="margin-bottom:6px">${T('slowTitle')}</div>${slow.map(x => `<div class="row" style="padding:3px 0"><span class="grow">${esc(x.c.n)}</span><span class="mono">${fmt(x.v)}</span></div>`).join('')}</div>`;
+    return h;
+  }
+
+  const qStats = i => { const l = S.qlog.filter(x => x.c === i).slice(0, 5); return l.length ? l.filter(x => x.ok).length / l.length : null; };
+  function vQuiz() {
+    const q = U.q, cs = D.cases[2], rec = S.qlog.slice(0, 30), okT = rec.filter(x => x.ok).map(x => x.t);
+    let h = `<div class="card stack" style="gap:10px"><div class="row"><div class="h grow">${T('quizTitle')}</div><span class="small muted">${T('quizHint')}</span></div>`;
+    if (!q) h += `<button class="btn main" data-a="qNext">${T('quizStart')}</button>`;
+    else {
+      h += `<canvas id="cv" class="cube"></canvas><div class="opts">${q.opts.map(o => `<button class="opt ${q.pick < 0 ? '' : o === q.c ? 'right' : o === q.pick ? 'wrong' : 'off'}" data-a="qPick" data-i="${o}">${esc(cs[o].n)}</button>`).join('')}</div>`;
+      if (q.pick >= 0) h += `<div class="row"><span class="grow" style="color:${q.pick === q.c ? 'var(--green)' : 'var(--red)'}">${q.pick === q.c ? F('rightAns', q.t.toFixed(1)) : F('wrongAns', cs[q.c].n)}</span></div><button class="btn main" data-a="qNext">${T('nextQ')}</button>`;
+    }
+    h += `</div><div class="notes"><div class="note" style="--c:var(--green)"><b>${T('accuracy')}</b><span>${rec.length ? Math.round(rec.filter(x => x.ok).length / rec.length * 100) + '%' : '—'}</span></div>
+      <div class="note" style="--c:var(--blue)"><b>${T('meanT')}</b><span>${okT.length ? F('secs', mean(okT).toFixed(1)) : '—'}</span></div>
+      <div class="note"><b>${T('answered')}</b><span>${S.qlog.length}</span></div></div>`;
+    const weak = cs.map((c, i) => ({ c, v: qStats(i) })).filter(x => x.v != null && x.v < 1).sort((p, r) => p.v - r.v).slice(0, 6);
+    if (weak.length) h += `<div class="card"><div class="label" style="margin-bottom:6px">${T('weakTitle')}</div>${weak.map(x => `<div class="row" style="padding:3px 0"><span class="grow">${esc(x.c.n)}</span><span class="mono">${Math.round(x.v * 100)}%</span></div>`).join('')}</div>`;
+    return h;
+  }
+
+  // ---- 重ねて出す画面 ----
+  const closeBtn = () => `<button class="btn" data-a="close" style="margin-top:14px">${T('close')}</button>`;
+  function mScr() {
+    return `<div class="label">${T('scramble')}</div><div class="alg" style="font-size:17px;margin:6px 0 4px">${esc(U.modal.scr)}</div>
+      <canvas id="mcv" class="cube drag" data-v="mcv" style="height:min(60vh,360px)"></canvas><div class="small muted" style="text-align:center">${T('dragHint')}</div>
+      <div class="row" style="margin-top:14px"><button class="btn grow" data-a="resetView">${T('resetView')}</button><button class="btn main grow" data-a="close">${T('close')}</button></div>`;
+  }
+  function mTime() {
+    const x = S.times[U.modal.i];
+    if (!x) return closeBtn();
+    return `<div class="mono" style="font-size:44px;text-align:center;margin-top:20px">${show(x)}</div><div class="small muted" style="text-align:center">${dateText(x.at)}</div>
+      <div class="seg" style="margin:18px 0 12px">${[T('ok'), '+2', T('dnf')].map((t, i) => `<button class="${x.pen === i ? 'on' : ''}" style="--c:${['var(--accent)', 'var(--orange)', 'var(--red)'][i]}" data-a="mpen" data-i="${i}">${t}</button>`).join('')}</div>
+      ${x.scr ? `<div class="card"><div class="label">${T('scramble')}</div><div class="alg" style="font-size:13px">${esc(x.scr)}</div></div>` : ''}
+      <button class="btn soft" data-a="mdel" style="--c:var(--red);margin-top:14px">${T('del')}</button>${closeBtn()}`;
+  }
+  function mSettings() {
+    return `<div class="h">${T('settings')}</div>
+      <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
+      <div class="label" style="margin:18px 0 6px">${T('exportT')}</div><div class="small muted" style="margin-bottom:6px">${T('exportHint')}</div>
+      <textarea id="exp" readonly>${esc(JSON.stringify(S))}</textarea><button class="btn" data-a="copy" style="margin-top:6px">${T('copy')}</button>
+      <div class="label" style="margin:18px 0 6px">${T('importT')}</div><div class="small muted" style="margin-bottom:6px">${T('importWarn')}</div>
+      <textarea id="imp" placeholder="${T('paste')}" style="min-height:70px"></textarea><button class="btn" data-a="import" style="margin-top:6px">${T('loadBtn')}</button>
+      <div class="small" id="setmsg" style="min-height:18px;margin-top:6px;color:var(--accent)">${esc(U.msg)}</div>
+      <div class="card small muted" style="margin-top:8px">${T('homeHint')}</div>${closeBtn()}`;
+  }
+
+  // ---- キャンバス ----
+  function fit(cv) {
+    const r = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+    const ctx = cv.getContext('2d'); ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, w, h);
+    return [ctx, w, h];
+  }
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  // いま画面にある立方体が見せるもの
+  function scene() {
+    if (U.view !== 3) return null;
+    if (U.pstep === 0) return { base: C.make(D.cross[S.crossN % D.cross.length].s + ' z2'), toks: U.reveal ? C.parse(D.cross[S.crossN % D.cross.length].a) : [], yellowTop: false };
+    if (pm() === 0) { const i = U.pcase[U.pstep]; return { base: C.make(cases()[i].s), toks: algOf(i).toks, yellowTop: true }; }
+    if (pm() === 1) { const r = U.rnd; return r && r.step === U.pstep ? { base: C.make(cases()[r.c].s + ' ' + AUF[r.auf]), toks: [...C.parse(C.invert(AUF[r.auf])), ...algOf(r.c).toks], yellowTop: true, hold: !r.show } : null; }
+    const q = U.q; return q ? { base: C.make(D.cases[2][q.c].s + ' ' + AUF[q.auf] + ' ' + ['', 'y', 'y2', "y'"][q.rot]), toks: [], yellowTop: true, fixed: { yaw: -45, pitch: 14 } } : null;
+  }
+  function setPlayer() {
+    const s = scene();
+    P = s ? { ...s, i: 0, t: 0, playing: false, cur: C.clone(s.base) } : null;
+  }
+  function seek(i) {
+    if (!P) return;
+    P.i = Math.max(0, Math.min(P.toks.length, i)); P.t = 0;
+    P.cur = C.apply(C.clone(P.base), P.toks.slice(0, P.i));
+  }
+
+  function paint() {
+    const net = $('#net');
+    if (net) {
+      const cell = Math.min(15, (net.parentElement.clientWidth - 20) / 12);
+      net.style.width = cell * 12 + 'px'; net.style.height = cell * 9 + 'px';
+      const [ctx] = fit(net); C.drawNet(ctx, C.make(scr), cell);
+    }
+    const cv = $('#cv');
+    if (cv && P) {
+      const [ctx, w, h] = fit(cv), v = P.fixed || VW.cv;
+      C.draw(ctx, P.cur, w, h, { yaw: v.yaw, pitch: v.pitch, yellowTop: P.yellowTop, anim: P.playing && P.i < P.toks.length ? { ...P.toks[P.i], t: ease(P.t) } : null });
+      const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
+      document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && P.playing ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
+    }
+    const mcv = $('#mcv');
+    if (mcv && U.modal) { const [ctx, w, h] = fit(mcv); C.draw(ctx, U.modal.cube, w, h, VW.mcv); }
+    const ch = $('#chart'); if (ch) drawChart(ch);
+    const bars = $('#bars'); if (bars) drawBars(bars);
+  }
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+
+  function drawChart(cv) {
+    const [ctx, w, h] = fit(cv), list = statsData(), v = list.map(eff);
+    const lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo || 1) * 0.12, y0 = lo - pad, y1 = hi + pad, L = 38, B = 6, Tp = 6;
+    const X = i => L + (w - L - 6) * (v.length === 1 ? 0.5 : i / (v.length - 1)), Y = t => Tp + (h - Tp - B) * (1 - (t - y0) / (y1 - y0));
+    ctx.font = `10px ${css('--mono')}`; ctx.textBaseline = 'middle'; ctx.fillStyle = css('--muted'); ctx.strokeStyle = css('--line'); ctx.lineWidth = 1;
+    for (let k = 0; k <= 3; k++) { const t = y0 + (y1 - y0) * k / 3; ctx.beginPath(); ctx.moveTo(L, Y(t)); ctx.lineTo(w, Y(t)); ctx.stroke(); ctx.fillText(fmt(t), 0, Y(t)); }
+    ctx.strokeStyle = css('--fg'); ctx.globalAlpha = 0.45; ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
+    ctx.beginPath(); v.forEach((t, i) => i ? ctx.lineTo(X(i), Y(t)) : ctx.moveTo(X(i), Y(t))); ctx.stroke(); ctx.globalAlpha = 1;
+    if (v.length <= 60) { ctx.fillStyle = css('--fg'); v.forEach((t, i) => { ctx.beginPath(); ctx.arc(X(i), Y(t), 2.2, 0, 7); ctx.fill(); }); }
+    ctx.strokeStyle = css('--accent'); ctx.lineWidth = 2; ctx.beginPath();
+    let on = false;
+    for (let i = 4; i < v.length; i++) { const s = v.slice(i - 4, i + 1).sort((a, b) => a - b).slice(1, -1), a = (s[0] + s[1] + s[2]) / 3; on ? ctx.lineTo(X(i), Y(a)) : ctx.moveTo(X(i), Y(a)); on = true; }
+    ctx.stroke();
+    const bi = v.indexOf(lo); ctx.fillStyle = css('--accent'); ctx.beginPath(); ctx.arc(X(bi), Y(lo), 4, 0, 7); ctx.fill();
+  }
+  function drawBars(cv) {
+    const [ctx, w, h] = fit(cv), t = today(), n = Array.from({ length: 14 }, (_, k) => S.times.filter(x => dayOf(x.at) === t - 13 + k).length), mx = Math.max(...n, 1), bw = w / 14;
+    ctx.font = `10px ${css('--mono')}`; ctx.textAlign = 'center';
+    n.forEach((c, k) => {
+      const bh = (h - 16) * c / mx;
+      ctx.fillStyle = k === 13 ? css('--accent') : css('--blue'); ctx.globalAlpha = c ? 1 : 0.25;
+      ctx.beginPath(); ctx.roundRect(k * bw + 3, h - Math.max(bh, 2), bw - 6, Math.max(bh, 2), 3); ctx.fill(); ctx.globalAlpha = 1;
+      if (c) { ctx.fillStyle = css('--muted'); ctx.fillText(c, k * bw + bw / 2, h - bh - 5); }
+    });
+  }
+
+  // ---- 計測 ----
+  function tick() {
+    const away = R.insp || R.ph > 0;
+    document.body.classList.toggle('away', away);
+    document.body.classList.toggle('insp', R.insp && R.ph === 0);
+    const ring = $('.ring'), clock = $('#clock'), hint = $('#hint');
+    if (ring) {
+      ring.dataset.ph = R.ph === 3 ? 3 : R.ph || (R.insp ? 3 : 0);
+      if (R.ph === 3) clock.textContent = fmt((now() - R.t0) / 1000).slice(0, -1);
+      else if (R.insp) { const e = (now() - R.i0) / 1000; clock.textContent = e > 17 ? 'DNF' : e > 15 ? '+2' : String(Math.ceil(15 - e)); }
+      else clock.textContent = S.times[0] && R.fresh ? show(S.times[0]) : '0.00';
+      hint.textContent = R.ph === 3 ? T('touchStop') : R.ph === 2 ? T('releaseStart') : R.ph === 1 ? T('holdOn') : R.insp ? T('holdStart') : R.pb ? T('pb') : S.insp ? T('tapStart') : T('holdStart');
+      hint.style.color = R.pb && !away ? 'var(--accent)' : '';
+    }
+    const mt = document.querySelector('.mt');
+    if (mt && mt.dataset.id === M.id) {
+      mt.dataset.ph = M.ph;
+      if (M.ph === 3) mt.querySelector('.mt-time').textContent = fmt((now() - M.t0) / 1000).slice(0, -1);
+      mt.querySelector('.mt-hint').textContent = M.ph === 3 ? T('touchStop') : M.ph === 2 ? T('releaseStart') : M.ph === 1 ? T('holdOn') : T('holdStart');
+    }
+  }
+  let prevT = now();
+  function frame() {
+    const t = now(), dt = (t - prevT) / 1000; prevT = t;
+    if (R.ph === 3 || R.insp || M.ph === 3) tick();
+    if (P && P.playing) {
+      P.t += dt / 0.3;
+      if (P.t >= 1) { C.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } }
+      paint();
+    }
+    requestAnimationFrame(frame);
+  }
+  // 再生が終わったときなど: 立方体の向きと再生位置を保ったまま描き直す
+  function render0() { const keep = P; render(); if (keep) { P = keep; paint(); } }
+
+  async function wake(on) {
+    try { if (on && navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); else if (!on && lock) { await lock.release(); lock = null; } } catch (e) { /* 使えない端末ではそのまま */ }
+  }
+  function press() {
+    if (R.ph === 3) return stop();
+    if (now() - R.stopT < 400) return;
+    if (S.insp && !R.insp) { R.insp = true; R.i0 = now(); R.skip = true; R.pb = false; wake(true); return tick(); }
+    R.ph = 1; R.skip = false; tick();
+    clearTimeout(R.timer);
+    R.timer = setTimeout(() => { if (R.ph === 1) { R.ph = 2; buzz(15); tick(); } }, 300);
+  }
+  function release() {
+    if (R.skip) { R.skip = false; return; }
+    if (R.ph === 2) {
+      const e = R.insp ? (now() - R.i0) / 1000 : 0;
+      R.pen = e > 17 ? 2 : e > 15 ? 1 : 0; R.insp = false; R.ph = 3; R.t0 = now(); R.pb = false; wake(true);
+    } else if (R.ph === 1) R.ph = 0;
+    tick();
+  }
+  function stop() {
+    const t = (now() - R.t0) / 1000, b = bestOf(), x = { t: Math.round(t * 1000) / 1000, pen: R.pen || 0, at: Math.floor(Date.now() / 1000), scr };
+    S.times.unshift(x); save();
+    R.ph = 0; R.stopT = now(); R.fresh = true; R.pb = isFinite(eff(x)) && (b == null || eff(x) < b);
+    buzz(R.pb ? [20, 60, 20] : 25); wake(false);
+    scr = C.scramble(); render();
+  }
+  function cancelInsp() { R.insp = false; R.ph = 0; wake(false); tick(); }
+
+  function mtPress(el) {
+    const id = el.dataset.id;
+    if (M.ph === 3) {
+      M.val = Math.round((now() - M.t0)) / 1000; M.ph = 0; M.stopT = now();
+      S.ptimes.unshift({ id, t: M.val, at: Math.floor(Date.now() / 1000) }); save(); buzz(25); return render0();
+    }
+    if (now() - M.stopT < 400) return;
+    M.id = id; M.ph = 1; tick();
+    clearTimeout(M.timer);
+    M.timer = setTimeout(() => { if (M.ph === 1) { M.ph = 2; buzz(15); tick(); } }, 300);
+  }
+  function mtRelease() {
+    if (M.ph === 2) { M.ph = 3; M.t0 = now(); M.val = null; } else if (M.ph === 1) M.ph = 0;
+    tick();
+  }
+
+  // ---- 練習の出題 ----
+  function rndNext() {
+    const p = pool(), prev = U.rnd && U.rnd.step === U.pstep ? U.rnd.c : -1;
+    let c; do { c = pick(p); } while (p.length > 1 && c === prev);
+    U.rnd = { step: U.pstep, c, auf: Math.floor(Math.random() * 4), show: false }; M.val = null; M.ph = 0;
+  }
+  function qNext() {
+    const cs = D.cases[2], prev = U.q ? U.q.c : -1;
+    // 苦手なケースほど出やすくする
+    const w = cs.map((_, i) => i === prev ? 0 : 1 + 3 * (1 - (qStats(i) ?? 0.5)));
+    let r = Math.random() * w.reduce((a, b) => a + b, 0), c = 0;
+    while ((r -= w[c]) > 0) c++;
+    const same = cs.map((_, i) => i).filter(i => i !== c && cs[i].g === cs[c].g).sort(() => Math.random() - 0.5);
+    const rest = cs.map((_, i) => i).filter(i => i !== c && cs[i].g !== cs[c].g).sort(() => Math.random() - 0.5);
+    const opts = [c, ...[...same, ...rest].slice(0, 3)].sort(() => Math.random() - 0.5);
+    U.q = { c, opts, auf: Math.floor(Math.random() * 4), rot: Math.floor(Math.random() * 4), pick: -1, t0: now(), t: 0 };
+  }
+
+  // ---- 操作 ----
+  const ACT = {
+    tab(i) { if (R.ph || R.insp) return; const d = i > U.view ? 1 : -1; U.view = i; R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); },
+    settings() { U.msg = ''; U.modal = { type: 'settings' }; renderModal(); },
+    close() { U.modal = null; render0(); },
+    scr3d() { U.modal = { type: 'scr', scr, cube: C.make(scr) }; renderModal(); paint(); },
+    resetView() { VW.cv = { yaw: -38, pitch: 28 }; VW.mcv = { yaw: -38, pitch: 28 }; paint(); },
+    insp() { S.insp = !S.insp; save(); render(); },
+    pen(i) { S.times[0].pen = i; save(); R.pb = false; render(); },
+    discard() { S.times.shift(); save(); R.fresh = false; R.pb = false; render(); },
+    cancelInsp,
+    sort(i) { U.sort = i; render(); },
+    range(i) { U.range = i; render(); },
+    time(i) { U.modal = { type: 'time', i }; renderModal(); },
+    mpen(i) { S.times[U.modal.i].pen = i; save(); render(); },
+    mdel() { if (!confirm(T('delAsk'))) return; S.times.splice(U.modal.i, 1); save(); U.modal = null; render(); },
+    lang(_, el) { S.lang = el.dataset.v; save(); render0(); },
+    copy() { const el = $('#exp'); el.select(); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(() => document.execCommand('copy')); U.msg = T('copied'); $('#setmsg').textContent = U.msg; },
+    import() {
+      let d = null; try { d = JSON.parse($('#imp').value); } catch (e) { /* 下で伝える */ }
+      if (!d || !Array.isArray(d.times) || !d.times.every(x => typeof x.t === 'number')) { $('#setmsg').textContent = T('badData'); return; }
+      if (!confirm(T('resetAsk'))) return;
+      for (const k of ['times', 'known', 'ptimes', 'cres', 'myAlgs', 'qlog']) S[k] = Array.isArray(d[k]) ? d[k] : [];
+      S.insp = d.insp !== false; S.crossN = +d.crossN || 0; save(); U.msg = T('loaded'); render();
+    },
+    pstep(i) { const d = i > U.pstep ? 1 : -1; U.pstep = i; U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
+    pm(i) { U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
+    case(i) { U.pcase[U.pstep] = i; U.edit = false; M.val = null; setP(); render0(); $('#view').scrollTo({ top: 0, behavior: 'smooth' }); },
+    known() { const id = cid(U.pcase[U.pstep]), k = S.known.indexOf(id); k < 0 ? S.known.push(id) : S.known.splice(k, 1); save(); render0(); },
+    play() { if (!P || !P.toks.length) return; if (P.i >= P.toks.length) seek(0); P.playing = !P.playing; render0(); },
+    stepF() { if (!P) return; P.playing = false; seek(P.i + 1); render0(); },
+    stepB() { if (!P) return; P.playing = false; seek(P.i - 1); render0(); },
+    algEdit() { U.edit = true; U.editVal = null; render0(); const el = $('#algin'); el.focus(); checkAlg(); },
+    algCancel() { U.edit = false; render0(); },
+    algReset() { S.myAlgs = S.myAlgs.filter(x => x.id !== cid(U.pcase[U.pstep])); save(); U.edit = false; setP(); render0(); },
+    algSave() {
+      const i = U.pcase[U.pstep], v = $('#algin').value.trim();
+      if (!v) return ACT.algReset();
+      if (!algOK(v, i)) return checkAlg();
+      S.myAlgs = S.myAlgs.filter(x => x.id !== cid(i)); S.myAlgs.push({ id: cid(i), a: v }); save(); U.edit = false; setP(); render0();
+    },
+    mtDel() { if (M.val == null) return; const k = S.ptimes.findIndex(x => x.id === M.id); if (k >= 0) S.ptimes.splice(k, 1); M.val = null; save(); render0(); },
+    reveal() { U.reveal = true; setP(); render0(); },
+    crossRes(i) { S.cres.unshift({ ok: i === 1, at: Math.floor(Date.now() / 1000) }); S.crossN++; U.reveal = false; save(); setP(); render0(); },
+    rndNext() { rndNext(); setP(); render0(); },
+    rndShow() { U.rnd.show = true; const v = P; render(); P = v; P.hold = false; paint(); },
+    qNext() { qNext(); setP(); render0(); },
+    qPick(i) { const q = U.q; if (q.pick >= 0) return; q.pick = i; q.t = (now() - q.t0) / 1000; S.qlog.unshift({ c: q.c, ok: i === q.c, t: Math.round(q.t * 10) / 10, at: Math.floor(Date.now() / 1000) }); if (S.qlog.length > 2000) S.qlog.length = 2000; save(); buzz(i === q.c ? 15 : [30, 40, 30]); render0(); }
+  };
+  function setP() { setPlayer(); }
+  function swap(dir) { const m = $('#view'); m.style.setProperty('--dir', dir); m.classList.remove('fade'); render0(); void m.offsetWidth; m.classList.add('fade'); m.scrollTop = 0; }
+  function checkAlg() {
+    const el = $('#algin'), msg = $('#algmsg'); if (!el) return;
+    U.editVal = el.value;
+    const ok = el.value.trim() && algOK(el.value, U.pcase[U.pstep]);
+    msg.textContent = !el.value.trim() ? '' : ok ? T('algOk') : T('algBad'); msg.style.color = ok ? 'var(--green)' : 'var(--orange)';
+  }
+
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const f = ACT[el.dataset.a]; if (f) f(el.dataset.i == null ? undefined : +el.dataset.i, el);
+  });
+  document.addEventListener('input', e => { if (e.target.id === 'algin') checkAlg(); });
+  let drag = null;
+  document.addEventListener('pointerdown', e => {
+    if (e.target.closest('#cancel')) return;
+    if (e.target.closest('.pad, #catch')) { e.preventDefault(); return press(); }
+    const mt = e.target.closest('.mt'); if (mt) { e.preventDefault(); return mtPress(mt); }
+    const cv = e.target.closest('canvas.drag'); if (cv) drag = { v: cv.dataset.v, x: e.clientX, y: e.clientY, id: e.pointerId };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const v = VW[drag.v]; v.yaw += (e.clientX - drag.x) * 0.6; v.pitch = Math.max(-85, Math.min(85, v.pitch + (e.clientY - drag.y) * 0.6));
+    drag.x = e.clientX; drag.y = e.clientY; paint();
+  });
+  const up = e => {
+    if (drag && e.pointerId === drag.id) { drag = null; return; }
+    if (R.ph === 1 || R.ph === 2 || R.skip) release();
+    if (M.ph === 1 || M.ph === 2) mtRelease();
+  };
+  document.addEventListener('pointerup', up);
+  document.addEventListener('pointercancel', up);
+  document.addEventListener('keydown', e => { if (e.code === 'Space' && U.view === 0 && !U.modal && !e.repeat) { e.preventDefault(); press(); } });
+  document.addEventListener('keyup', e => { if (e.code === 'Space' && U.view === 0 && !U.modal) release(); });
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
+  window.addEventListener('resize', () => paint());
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  window.__app = { S, U, R, M, ACT, render, press, release, get P() { return P; } };   // 動作確認用
+  setPlayer(); render(); requestAnimationFrame(frame);
+})();

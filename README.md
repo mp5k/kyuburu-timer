@@ -1,0 +1,17 @@
+# キュブルタイマー (Kyuburu Timer)
+
+3D で手順が動く、キューブのタイマーと練習帳です。ブラウザで動き、ホーム画面に追加するとアプリのように使えます。
+
+**開く: https://mp5k.github.io/kyuburu-timer/**
+
+- 計測: 15 秒のインスペクション、スクランブルの展開図と 3D 表示、+2 / DNF
+- 記録とグラフ: ao5 / ao12、自己ベスト、毎日の回数
+- 練習: クロス 100 問、F2L 41・OLL 57・PLL 21 の手順を 3D で再生、自分の手順への差し替え、ランダム出題、PLL 判別クイズ
+- 日本語と英語。記録は端末のブラウザの中だけに保存され、どこにも送られません
+- 一度開けばオフラインでも動きます
+
+A speedcubing timer and trainer that runs in the browser: inspection, 3D scrambles, stats, and a practice tab for cross, F2L, OLL and PLL with animated algorithms you can replace with your own. Everything stays on your device.
+
+フレームワークもビルドもありません。`index.html` を静的に配信するだけで動きます。
+
+MIT License
