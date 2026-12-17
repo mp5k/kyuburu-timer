@@ -65,7 +65,7 @@
 
   // ---- 画面の状態 ----
   const U = { view: 0, sort: 0, range: 0, pstep: 1, pm: 0, pcase: [0, 0, 0, 0], reveal: false, edit: false, modal: null, rnd: null, q: null, msg: '' };
-  const R = { ph: 0, t0: 0, insp: false, i0: 0, skip: false, stopT: -1e9, pb: false, fresh: false, timer: 0 };   // 計測: ph 0 待ち / 1 押している / 2 離せば始まる / 3 計測中
+  const R = { ph: 0, t0: 0, p0: 0, insp: false, i0: 0, skip: false, stopT: -1e9, pb: false, fresh: false, timer: 0 };   // 計測: ph 0 待ち / 1 押している / 2 離せば始まる / 3 計測中
   const M = { ph: 0, t0: 0, val: null, id: '', timer: 0, stopT: -1e9 };                                                        // 練習の小さなタイマー
   const VW = { cv: { yaw: -38, pitch: 28 }, mcv: { yaw: -38, pitch: 28 } };
   let P = null;                                                                                                   // 手順の再生
@@ -112,7 +112,7 @@
     const a5 = ao(5), a12 = ao(12), b = bestOf(), last = S.times[0];
     return `<div class="timer">
       <div class="top"><button class="scr" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
-      <div class="pad"><div class="ring"><div id="clock"></div><div id="hint"></div></div></div>
+      <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div></div></div>
       <div class="bottom">
         <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>` : ''}</div>
         <div class="notes">
@@ -374,13 +374,20 @@
     document.body.classList.toggle('insp', R.insp && R.ph === 0);
     const ring = $('.ring'), clock = $('#clock'), hint = $('#hint');
     if (ring) {
-      ring.dataset.ph = R.ph === 3 ? 3 : R.ph || (R.insp ? 3 : 0);
+      const inI = R.insp && R.ph !== 3, e = R.insp ? (now() - R.i0) / 1000 : 0, last = S.times[0];
+      // 色: 下見は 水色 → 黄 (8 秒) → 橙 (12 秒) → 赤 (15 秒)。長押しは赤、準備ができたら緑、計測中は文字の色
+      const iTone = e >= 15 ? '--red' : e >= 12 ? '--orange' : e >= 8 ? '--yellow' : '--cyan';
+      const tone = css(inI ? (R.ph === 2 ? '--green' : iTone) : R.ph === 1 ? '--red' : R.ph === 2 ? '--green' : R.ph === 3 ? '--fg' : R.pb ? '--yellow' : '--accent');
+      ring.classList.toggle('insp', inI);
+      $('#ilabel').textContent = inI ? 'INSPECTION' : ''; $('#ilabel').style.color = css(iTone);
+      clock.style.color = tone;
       if (R.ph === 3) clock.textContent = fmt((now() - R.t0) / 1000).slice(0, -1);
-      else if (R.insp) { const e = (now() - R.i0) / 1000; clock.textContent = e > 17 ? 'DNF' : e > 15 ? '+2' : String(Math.ceil(15 - e)); }
-      else clock.textContent = S.times[0] && R.fresh ? show(S.times[0]) : '0.00';
+      else if (R.insp) clock.textContent = e > 17 ? 'DNF' : e > 15 ? '+2' : String(Math.ceil(15 - e));
+      else clock.textContent = last && R.fresh ? show(last) : '0.00';
       const k = desk.matches;
-      hint.textContent = R.ph === 3 ? T(k ? 'anyStop' : 'touchStop') : R.ph === 2 ? T('releaseStart') : R.ph === 1 ? T('holdOn') : R.insp ? T(k ? 'spaceHold' : 'holdStart') : R.pb ? T('pb') : S.insp ? T(k ? 'spaceStart' : 'tapStart') : T(k ? 'spaceHold' : 'holdStart');
-      hint.style.color = R.pb && !away ? 'var(--accent)' : '';
+      hint.textContent = R.ph ? '\u00a0' : R.insp ? T(k ? 'spaceHold' : 'holdStart') : R.fresh && last && last.pen === 1 ? T('plus2') : R.pb ? T('pb') : S.insp ? T(k ? 'spaceStart' : 'tapStart') : T(k ? 'spaceHold' : 'holdStart');
+      hint.style.color = R.pb && !away ? 'var(--yellow)' : '';
+      drawRing(tone, css(iTone), e, inI);
     }
     const mt = document.querySelector('.mt');
     if (mt && mt.dataset.id === M.id) {
@@ -389,10 +396,34 @@
       mt.querySelector('.mt-hint').textContent = M.ph === 3 ? T('touchStop') : M.ph === 2 ? T('releaseStart') : M.ph === 1 ? T('holdOn') : T('holdStart');
     }
   }
+  // 輪: 60 個の目盛り。待ちは薄く灯る。長押しで赤が満ち、緑で準備完了。計測中は 1 秒で 1 周する光と、1 分で 1 周する内側の線。
+  // 下見中は残り時間のぶんだけ灯って時計回りに消えていき、1 秒ごとに内側の輪から波が広がる (残り 3 秒からは倍の速さ)
+  function drawRing(tone, iTone, e, inI) {
+    const cv = $('#ring'); if (!cv) return;
+    const [ctx, w] = fit(cv), c = w / 2, r = c - 6, t = now() / 1000, TAU = Math.PI * 2;
+    const hold = R.ph === 1 ? Math.min((now() - R.p0) / 300, 1) : 0, el = R.ph === 3 ? (now() - R.t0) / 1000 : 0, sweep = (el % 1) * 60, left = Math.max(1 - e / 15, 0) * 60;
+    ctx.fillStyle = tone;
+    for (let i = 0; i < 60; i++) {
+      const lit = inI ? (e >= 15 ? 0.35 + 0.3 * Math.sin(t * 10) : i >= 60 - left ? 1 : 0.12) : R.ph === 2 ? 1 : R.ph === 1 ? (i < hold * 60 ? 1 : 0.15) : R.ph === 3 ? Math.min(Math.max(1 - ((sweep - i + 60) % 60) / 24, 0.15), 1) : 0.22;
+      ctx.save(); ctx.translate(c, c); ctx.rotate(i * TAU / 60); ctx.globalAlpha = lit;
+      ctx.beginPath(); ctx.roundRect(-1, -r, 2, i % 5 === 0 ? 12 : 7, 1); ctx.fill(); ctx.restore();
+    }
+    const ri = r - 22, circle = (rad, col, a, lw, from = 0, to = TAU) => { ctx.globalAlpha = Math.max(a, 0); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(c, c, rad, from - TAU / 4, to - TAU / 4); ctx.stroke(); };
+    circle(ri, css('--muted'), 0.18, 1);
+    if (R.ph === 3) circle(ri, tone, 0.7, 2, 0, (el % 60) / 60 * TAU);
+    if (inI) {
+      const beat = e >= 12 ? (e * 2) % 1 : e % 1;
+      circle(ri + beat * 14, iTone, 0.55 * (1 - beat), 2);
+      circle(ri, iTone, 0.35, 1);
+      if (R.ph === 1) circle(ri, css('--green'), 1, 3, 0, hold * TAU);
+      if (R.ph === 2) circle(ri, css('--green'), 0.6 + 0.4 * Math.sin(t * 8), 3);
+    } else if (R.ph === 2) circle(ri, css('--green'), 0.3 + 0.3 * Math.sin(t * 8), 2);
+    ctx.globalAlpha = 1;
+  }
   let prevT = now();
   function frame() {
     const t = now(), dt = (t - prevT) / 1000; prevT = t;
-    if (R.ph === 3 || R.insp || M.ph === 3) tick();
+    if (R.ph > 0 || R.insp || M.ph === 3) tick();
     if (P && P.playing) {
       P.t += dt / 0.3;
       if (P.t >= 1) { C.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } }
@@ -410,7 +441,7 @@
     if (R.ph === 3) return stop();
     if (now() - R.stopT < 400) return;
     if (S.insp && !R.insp) { R.insp = true; R.i0 = now(); R.skip = true; R.pb = false; wake(true); return tick(); }
-    R.ph = 1; R.skip = false; tick();
+    R.ph = 1; R.p0 = now(); R.skip = false; tick();
     clearTimeout(R.timer);
     R.timer = setTimeout(() => { if (R.ph === 1) { R.ph = 2; buzz(15); tick(); } }, 300);
   }
@@ -556,7 +587,7 @@
   });
   document.addEventListener('keyup', e => { if (e.code === 'Space' && U.view === 0 && !U.modal) release(); });
   document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
-  window.addEventListener('resize', () => paint());
+  window.addEventListener('resize', () => { paint(); tick(); });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__app = { S, U, R, M, ACT, render, press, release, get P() { return P; } };   // 動作確認用
