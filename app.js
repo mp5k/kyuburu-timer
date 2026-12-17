@@ -284,7 +284,7 @@
   function mSettings() {
     return `<div class="h">${T('settings')}</div>
       <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
-      <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="swatches">${THEMES.map(([v, ja, en]) => `<button class="swatch ${S.theme === v ? 'on' : ''}" data-theme="${v}" data-a="theme" data-v="${v}" style="background:var(--bg);color:var(--fg)"><i><b style="background:var(--accent)"></b><b style="background:var(--green)"></b><b style="background:var(--blue)"></b></i>${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
+      <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="words">${THEMES.map(([v, ja, en]) => `<button class="${S.theme === v ? 'on' : ''}" data-a="theme" data-v="${v}">${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('exportT')}</div><div class="small muted" style="margin-bottom:6px">${T('exportHint')}</div>
       <textarea id="exp" readonly>${esc(JSON.stringify(S))}</textarea><button class="btn" data-a="copy" style="margin-top:6px">${T('copy')}</button>
       <div class="label" style="margin:18px 0 6px">${T('importT')}</div><div class="small muted" style="margin-bottom:6px">${T('importWarn')}</div>
