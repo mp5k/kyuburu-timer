@@ -182,12 +182,32 @@ body.insp #cancel { display: block; }
   .cube { height: 280px; }
   button, .mt, .pad { cursor: pointer; }
 }
+/* ホリデーの飾り (holiday.js): 雪は文字の後ろ、降ってくる絵とそりは手前。どちらもタッチは下の画面が受ける */
+#snow, #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+#snow { z-index: -1; } #fx { z-index: 3; }
+#xtree, #garland { display: none; }
+body.xmas { background: none; }
+body.xmas #snow, body.xmas #fx, body.xmas #garland { display: block; }
+body.xmas header { position: relative; padding-bottom: 14px; }
+body.xmas header h1 { flex: none; }
+body.xmas #xtree { display: flex; flex: 1; min-width: 0; align-items: center; gap: 4px; margin-left: 4px; font-size: 12px; color: var(--yellow); white-space: nowrap; }
+#xdays { overflow: hidden; text-overflow: ellipsis; }
+#garland { position: absolute; left: 0; bottom: -6px; width: 100%; height: 20px; pointer-events: none; }
+body.xmas .timer .note, body.xmas .sgrid { position: relative; }
+body.xmas .timer .note::before, body.xmas .sgrid::before { content: ""; position: absolute; left: 5px; right: 5px; top: -4px; height: 9px; pointer-events: none;
+  background: radial-gradient(circle at 7px 5px, #fbfdff 3.6px, transparent 4.2px) 0 0 / 31px 9px, radial-gradient(circle at 20px 5px, #fbfdff 4.2px, transparent 4.8px) 0 0 / 43px 9px, linear-gradient(#fbfdff, #fbfdff) 0 3px / 100% 4px no-repeat; border-radius: 4px; }
+@media (min-width: 860px) {
+  body.xmas header { flex-wrap: wrap; padding-bottom: 26px; }
+  body.xmas header h1 { flex: 1; }
+  #garland { bottom: 0; }
+  body.xmas #xtree { order: 3; flex: 1 0 100%; margin: 2px 0 0 -6px; }
+}
 textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px; user-select: text; -webkit-user-select: text; }
 [data-a] { cursor: pointer; }
 </style>
 </head>
 <body>
-<header><h1 id="title">キュブルタイマー</h1><button data-a="settings" aria-label="settings">⚙</button></header>
+<header><h1 id="title">キュブルタイマー</h1><button id="xtree" data-a="sleigh" aria-label="Santa"><img src="data:," alt="" width="18" height="18"><span id="xdays"></span></button><button data-a="settings" aria-label="settings">⚙</button><canvas id="garland" aria-hidden="true"></canvas></header>
 <main id="view"></main>
 <nav id="tabs"></nav>
 <div id="catch"></div>
@@ -195,6 +215,7 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 <div id="modal"></div>
 <script src="data.js"></script>
 <script src="cube.js"></script>
+<script src="holiday.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
