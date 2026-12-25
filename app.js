@@ -191,7 +191,7 @@
     $('#tabs').innerHTML = TABS.map(i => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${T(['timer', 'times', 'stats', 'practice'][i])}</button>`).join('');
     const tree = $('#xtree'); $('header').append(tree);   // 描き直しで消えないよう、いったん見出しへ戻す
     $('#view').innerHTML = [vTimer, vTimes, vStats, vPractice, Daily.view][U.view]();
-    if (U.view === 0) $('.pad').append(tree);
+    if (U.view === 0) $(innerWidth < 860 ? '.note' : '.ring').append(tree);   // 広い画面にはカードがないので、輪の左下に添える
     renderModal();
     paintIcons();
     paint();
@@ -905,7 +905,7 @@
     if (U.view === 0 && !U.modal) { e.preventDefault(); release(); }       // 選ばれているボタンがスペースで押されないようにする
   });
   document.addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input, textarea'))) e.preventDefault(); });
-  window.addEventListener('resize', () => { paint(); paintIcons(); tick(); });
+  window.addEventListener('resize', () => { if (U.view === 0) $(innerWidth < 860 ? '.note' : '.ring').append($('#xtree')); paint(); paintIcons(); tick(); });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__app = { S, U, R, M, ACT, render, press, release, REM, newScr, go, get scr() { return scr; }, get rem() { return rem; }, get P() { return P; } };   // 動作確認用
