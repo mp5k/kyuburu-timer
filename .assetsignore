@@ -5,3 +5,6 @@ README.md
 LICENSE
 node_modules
 .wrangler
+server
+.dev.vars
+.gitignore

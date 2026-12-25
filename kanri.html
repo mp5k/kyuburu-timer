@@ -1,0 +1,21 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>今日の1問 管理</title>
+<style>body{font:15px/1.6 system-ui,sans-serif;background:#1f1f28;color:#dcd7ba;max-width:760px;margin:0 auto;padding:16px}h2{font-size:16px;margin:26px 0 8px}button,input{font:inherit;color:inherit;background:#2a2a37;border:1px solid #363646;border-radius:8px;padding:6px 12px}button{cursor:pointer}.r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #363646}.r b{flex:1;min-width:140px}small{color:#9a988c}.w{display:flex;flex-wrap:wrap;gap:6px}</style>
+<h1 style="font-size:19px">今日の1問 管理</h1><form id="f"><input id="k" type="password" placeholder="管理の鍵" autocomplete="current-password"> <button>開く</button></form><div id="o"></div>
+<script>
+// 鍵がないと何も読めない。鍵は、このタブを閉じるまでだけ覚えておく
+const $=s=>document.querySelector(s),el=(t,x,p={})=>Object.assign(document.createElement(t),{textContent:x},p);let key=sessionStorage.kanri||'';
+const call=async(m,b)=>{const r=await fetch('api/admin',{method:m,headers:{'x-admin-key':key,'content-type':'application/json'},body:b&&JSON.stringify(b)});const o=await r.json();if(!r.ok)throw Error(r.status===403?'鍵がちがいます':'うまくいきませんでした');return o;};
+const act=async(b,ask)=>{if(ask&&!confirm(ask))return;try{await call('POST',b);load();}catch(e){alert(e.message);}};
+const day=d=>new Date(d*864e5).toLocaleDateString('ja',{timeZone:'UTC'});
+const row=(u,note)=>{const d=el('div','',{className:'r'});d.append(el('b',u.hidden?`${u.now}（隠した名前: ${u.hidden}）`:u.now),el('small',note||''));
+ if(u.hidden){const b=el('button','名前を戻す');b.onclick=()=>act({act:'restore',user:u.user});d.append(b);}else if(!u.auto){const b=el('button','名前を隠す');b.onclick=()=>act({act:'hide',user:u.user});d.append(b);}
+ const s=el('button',u.blocked?'止めたのを戻す':'この端末を止める');s.onclick=()=>act({act:u.blocked?'unblock':'block',user:u.user},u.blocked?'':'この人の記録を順位表から外し、参加できなくします。よいですか？');d.append(s);return d;};
+async function load(){let a;try{a=await call('GET');}catch(e){$('#o').textContent=e.message;return;}sessionStorage.kanri=key;$('#f').hidden=true;const o=$('#o');o.replaceChildren();
+ o.append(el('h2','参加の様子'));for(const d of a.days)o.append(el('div',`${day(d.day)}  ${d.users} 人 ・ ${d.n} 件`));if(!a.days.length)o.append(el('div','まだありません'));
+ const left=(a.scramblesUntil||0)-a.day;o.append(el('div',`問題は ${a.scramblesUntil?day(a.scramblesUntil):'—'} まで用意してあります（あと ${left} 日）`,{style:left<60?'color:#ffa066':'color:#9a988c'}));
+ o.append(el('h2','通報'));for(const r of a.reports){const d=row(r,`「${r.name}」に ${r.n} 件`);const b=el('button','通報を取り下げる');b.onclick=()=>act({act:'clear',user:r.user,name:r.name});if(!r.hidden)d.append(b);o.append(d);}if(!a.reports.length)o.append(el('div','ありません'));
+ o.append(el('h2','名前を付けた人（7 日以内に参加）'));for(const u of a.users)o.append(row(u));if(!a.users.length)o.append(el('div','ありません'));
+ o.append(el('h2','使えない言葉'),el('small','= で始まるものは、全体が一致したときだけ断ります。押すと消えます。反映まで最長 5 分。'));const f=el('form','',{style:'margin:8px 0'}),i=el('input','',{placeholder:'足す言葉'});f.append(i,' ',el('button','足す'));f.onsubmit=e=>{e.preventDefault();if(i.value.trim())act({act:'word',w:i.value});};o.append(f);
+ const w=el('div','',{className:'w'});for(const x of a.words){const b=el('button',x);b.onclick=()=>act({act:'unword',w:x},`「${x}」を表から消しますか？`);w.append(b);}const dt=el('details','');dt.append(el('summary',`表を見る（${a.words.length} 語）`),w);o.append(dt);}
+$('#f').onsubmit=e=>{e.preventDefault();key=$('#k').value.trim();load();};if(key)load();
+</script></html>

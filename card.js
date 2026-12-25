@@ -2,7 +2,7 @@
 (root => {
   'use strict';
   const TAU = Math.PI * 2;
-  // o: {css, sans, time, unit, title, sub, app, url, date, scr, icon: (ctx, w, h) => 絵}
+  // o: {css, sans, time, unit, title, sub, app, url, date, scr, icon: (ctx, w, h) => 絵, invite: 手順の代わりに載せる文}
   function draw(cv, o) {
     const W = cv.width = cv.height = 1080, ctx = cv.getContext('2d'), css = o.css, mono = css('--mono');
     const text = (s, x, y, font, col, align = 'left', a = 1) => { ctx.font = font; ctx.fillStyle = css(col); ctx.textAlign = align; ctx.globalAlpha = a; ctx.fillText(s, x, y); ctx.globalAlpha = 1; };
@@ -24,7 +24,8 @@
     if (o.sub) text(o.sub, cx, cy + (o.unit ? 136 : 118), fitFont(o.sub, 360, 32, s => `500 ${s}px ${o.sans}`), '--green', 'center');
     // 下: スクランブルした立方体と、その手順
     ctx.fillStyle = css('--surface'); ctx.beginPath(); ctx.roundRect(48, 806, W - 96, 226, 32); ctx.fill();
-    const toks = o.scr ? o.scr.split(/\s+/) : [], iw = 210, x = toks.length ? iw + 70 : 88;
+    const toks = o.scr ? o.scr.split(/\s+/) : [], iw = 210, x = toks.length || o.invite ? iw + 70 : 88;
+    if (o.invite) { ctx.save(); ctx.translate(62, 814); o.icon(ctx, iw, 210); ctx.restore(); text(o.invite, x, 890, fitFont(o.invite, W - 96 - x, 40, z => `600 ${z}px ${o.sans}`), '--fg'); }
     if (toks.length) {
       ctx.save(); ctx.translate(62, 814); o.icon(ctx, iw, 210); ctx.restore();
       // 長いスクランブルは行を増やし、それでも読めない大きさになるなら載せない

@@ -17,7 +17,7 @@
   const X = {
     ja: { app: 'キュブルタイマー', settings: '設定', language: 'ことば', auto: '自動', close: '閉じる', exportT: '記録を書き出す', importT: '記録を読み込む', copy: 'コピー', copied: 'コピーしました',
       loadBtn: '読み込む', loaded: '読み込みました', badData: '読み込めませんでした', exportHint: '下の文字をコピーして、メモなどに残しておけます。機種を変えるときは、新しい端末でここに貼り付けて「読み込む」を押します。',
-      importWarn: '読み込むと、いまの記録は置き換わります。', paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中だけに保存されます。',
+      importWarn: '読み込むと、いまの記録は置き換わります。', paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中だけに保存されます。「今日の1問」に参加したときだけ、名前とその 1 本のタイムを送ります。',
       count: '回数', best: '最速', mean: '平均', ok: 'OK', dnf: 'DNF', scramble: 'スクランブル', last100: '直近 100', all: '全部', step: '手目', aufNote: '上の面の向きは毎回変わります',
       theme: 'いろ', cur: '現在', single: '単発', timeL: 'タイム', live: '計測中の表示', live0: '0.1 秒まで', live1: '秒だけ', live2: '隠す', kStart: '開始・停止', kCancel: '取り消し', kDel: '直前を消す', kScr: 'スクランブル', prevScr: '前の', nextScr: '次の', recent: '最近の記録', spaceStart: 'スペースキーでスタート', spaceHold: 'スペースキーを長押し', anyStop: 'どのキーでもストップ', delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5',
       deco: 'ホリデーの飾り', deco1: 'いつも', deco2: 'なし', decoNote: '自動は 12 月 1 日〜31 日だけ。題名のツリーを押すと、サンタが来ます。', decoShake: 'スマホを振ると吹雪になります。', merry: 'メリークリスマス！',
@@ -29,7 +29,7 @@
       fmTap: 'タップで解答を書く', fmHint: "回転記号で書きます（例 R U2 F' Rw x）。持ち替えは数えません。", fmLeft: '残り', fmOk: 'そろいました', fmBad: 'まだそろっていません', fmRead: '読めない記号があります', fmSave: '記録する', fmDnfAsk: 'この問題を DNF にして、次へ進みますか？', fmNote: '1 時間の目安です。過ぎても記録できます。' },
     en: { app: 'Kyuburu Timer', settings: 'Settings', language: 'Language', auto: 'Auto', close: 'Close', exportT: 'Export your data', importT: 'Import data', copy: 'Copy', copied: 'Copied',
       loadBtn: 'Import', loaded: 'Imported', badData: 'Could not read that', exportHint: 'Copy the text below and keep it somewhere. On a new device, paste it here and press Import.',
-      importWarn: 'Importing replaces what is stored now.', paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored only on this device.',
+      importWarn: 'Importing replaces what is stored now.', paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored only on this device. Only when you join the Daily, your name and that one time are sent.',
       count: 'Solves', best: 'Best', mean: 'Mean', ok: 'OK', dnf: 'DNF', scramble: 'Scramble', last100: 'Last 100', all: 'All', step: '', aufNote: 'The top layer is turned differently each time',
       theme: 'Colours', cur: 'current', single: 'single', timeL: 'time', live: 'While timing, show', live0: 'tenths', live1: 'seconds', live2: 'nothing', kStart: 'start / stop', kCancel: 'cancel', kDel: 'delete last', kScr: 'scramble', prevScr: 'prev', nextScr: 'next', recent: 'Recent', spaceStart: 'press space to start', spaceHold: 'hold space', anyStop: 'any key stops', delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5',
       deco: 'Holiday decorations', deco1: 'Always', deco2: 'Off', decoNote: 'Auto shows them from 1 to 31 December. Press the tree in the title to call Santa.', decoShake: 'Shake the phone for a blizzard.', merry: 'Merry Christmas!',
@@ -116,7 +116,7 @@
   let stand = 0, held = null;
   function fresh() { const s = Deck.take(S.now.ev); held = s; stand = !s && Deck.kindOf(S.now.ev) ? performance.now() : 0; return s || Z.scramble(S.now.ev); }
   Deck.listen((kind, s) => {
-    if (!stand || kind !== Deck.kindOf(S.now.ev)) return false;
+    if (!stand || kind !== Deck.kindOf(S.now.ev) || Daily.on(scr)) return false;
     const ok = performance.now() - stand < 2500 && hi === hist.length - 1 && !rem && !R.ph && !R.insp && !U.modal; stand = 0; if (!ok) return false;
     hist[hi] = scr = held = s; if (U.view === 0) render(); return true;
   });
@@ -180,22 +180,25 @@
   }
 
   // ---- 描く ----
+  const TABS = [0, 4, 1, 2, 3];   // 下に並べる順。4 は今日の 1 問
   function render() {
     document.documentElement.lang = lang(); applyTheme(); H.sync();
     $('#title').textContent = T('app');
     $('#cancel').textContent = T('stopInsp');
-    $('#tabs').innerHTML = [T('timer'), T('times'), T('stats'), T('practice')].map((t, i) => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${t}</button>`).join('');
-    $('#view').innerHTML = [vTimer, vTimes, vStats, vPractice][U.view]();
+    $('#tabs').innerHTML = TABS.map(i => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${i === 4 ? Daily.tab() : T(['timer', 'times', 'stats', 'practice'][i])}</button>`).join('');
+    $('#view').innerHTML = [vTimer, vTimes, vStats, vPractice, Daily.view][U.view]();
     renderModal();
+    if (U.view === 4) paintIcons();
     paint();
     tick();
   }
   function renderModal() {
     const m = $('#modal');
     m.classList.toggle('on', !!U.modal);
-    m.innerHTML = U.modal ? `<div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, card: mCard, sess: mSess, fm: mFm }[U.modal.type]()}</div>` : '';
+    m.innerHTML = U.modal ? `<div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, card: mCard, sess: mSess, fm: mFm, ...Daily.modals }[U.modal.type]()}</div>` : '';
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
+    if (U.modal && U.modal.type === 'dresult') Daily.draw();
   }
 
   // いまの種目と仕分け。押すと切り替えの画面が出る
@@ -204,7 +207,7 @@
   function vTimer() {
     const a5 = ao(n1()), a12 = ao(12), b = bestOf(), last = S.times[0];
     return `<div class="timer">
-      <div class="top"><div class="evrow">${evChip()}</div><div class="scrnav"><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
+      <div class="top"><div class="evrow">${Daily.on(scr) ? Daily.bar() : evChip()}</div><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
       <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div><div id="rem"></div></div></div>
       <div class="bottom">${R.fresh && splitOn() ? splitRow(0) : ''}
         <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}` : ''}</div>
@@ -706,7 +709,7 @@
     const hit = S.goal ? goalSteps().filter((g, i) => g.ok && !g0[i].ok).pop() : null; R.goal = hit ? hit.k : '';
     R.ph = 0; R.stopT = now(); R.fresh = true; R.pb = isFinite(eff(x)) && (b == null || eff(x) < b);
     buzz(R.pb ? [20, 60, 20] : 25); wake(false);
-    newScr(); render(); if (R.pb && b != null) H.best();
+    const was = scr; newScr(); render(); if (R.pb && b != null) H.best(); if (Daily.done(x, was)) R.fresh = false;
   }
   // 直前の記録を OK / +2 / DNF に直す。自己ベストかどうかも数え直す
   function setPen(i) { if (S.times[0].pen !== i) R.goal = ''; S.times[0].pen = i; save(); R.fresh = true; R.pb = isPb(0); render(); }
@@ -748,7 +751,7 @@
 
   // ---- 操作 ----
   const ACT = {
-    tab(i) { if (R.ph || R.insp) return; const d = i > U.view ? 1 : -1; U.view = i; R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
+    tab(i) { if (R.ph || R.insp) return; const d = TABS.indexOf(i) > TABS.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
     settings() { U.msg = ''; U.modal = { type: 'settings' }; renderModal(); },
     close() { U.modal = null; render0(); },
     scr3d() { if (VW.ev !== S.now.ev) { VW.ev = S.now.ev; VW.mcv = Z.view0(VW.ev); } U.modal = { type: 'scr', scr }; renderModal(); paint(); },
@@ -788,7 +791,7 @@
     goalStep(i) { const st = goalStep(i > 0 ? S.goal + 0.01 : S.goal); S.goal = Math.max(1, Math.min(600, i > 0 ? Math.floor(S.goal / st + 1) * st : Math.ceil(S.goal / st - 1) * st)); save(); render(); },
     goalDone() { U.goalEdit = false; render(); },
     goalOff() { S.goal = 0; U.goalEdit = false; save(); render(); },
-    scrMove(i) { if (R.ph || R.insp) return; moveScr(i); R.fresh = false; R.pb = false; render(); },
+    scrMove(i) { if (R.ph || R.insp || Daily.on(scr)) return; moveScr(i); R.fresh = false; R.pb = false; render(); },
     copy() { const el = $('#exp'); el.select(); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(() => document.execCommand('copy')); U.msg = T('copied'); $('#setmsg').textContent = U.msg; },
     import() {
       let d = null; try { d = JSON.parse($('#imp').value); } catch (e) { /* 下で伝える */ }
@@ -902,6 +905,11 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__app = { S, U, R, M, ACT, render, press, release, REM, newScr, go, get scr() { return scr; }, get rem() { return rem; }, get P() { return P; } };   // 動作確認用
   H.init({ S, T, xmasLeft: k => F('xmasLeft', k), render: render0, view: () => U.view, modal: () => !!U.modal, busy: () => R.insp || R.ph > 0 || M.ph > 0 });
+  // 今日の 1 問: その種目の仕分けに切りかえて、もらった問題を出す。解いた 1 本は、ふだんの記録にも残る
+  if (Daily.init({ S, U, ACT, T, lang, esc, fmtT, render, renderModal, look: () => ({ css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily }),
+    play(id, s) { if (S.now.ev !== id) go((S.sess.find(x => x.ev === id) || Store.add(S, id)).id); rem = null; stand = 0; if (held && held === scr) Deck.back(id, held); held = null; scr = s; hist.splice(0, hist.length, scr); hi = 0; Object.assign(R, { fresh: false, pb: false, goal: '' }); U.modal = null; U.view = 0; render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
+    leave() { newScr(); hist.splice(0, hist.length, scr); hi = 0; },
+    pen(p, i) { const x = S.times.find(y => y.at === p.at); if (x) { x.pen = i; save(); } } })) U.view = 4;
   setPlayer(); render(); requestAnimationFrame(frame);
   setTimeout(Deck.warm, 1500);   // ほかの種目のぶんも、落ち着いてから裏で用意しておく
 })();
