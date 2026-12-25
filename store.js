@@ -33,7 +33,7 @@
   function add(S, ev, name = '') { const s = { id: Math.max(0, ...S.sess.map(x => x.id)) + 1, ev, name, times: [], goal: 0 }; S.sess.push(s); return s; }
   // 同じ記録 (時刻とタイムが同じ) は足さない。新しい順に並べる。足した数を返す
   function merge(s, list) {
-    const k = x => x.at + '|' + x.t, have = new Set(s.times.map(k)), fresh = list.filter(x => !have.has(k(x)) && have.add(k(x)));
+    const k = x => x.at + '|' + Math.round(x.t * 1000), have = new Set(s.times.map(k)), fresh = list.filter(x => !have.has(k(x)) && have.add(k(x)));
     s.times = [...s.times, ...fresh].map((x, i) => [x, i]).sort((a, b) => b[0].at - a[0].at || a[1] - b[1]).map(x => x[0]); return fresh.length;
   }
 
@@ -82,5 +82,14 @@
     }
     save(S); return false;
   }
-  root.Store = { load, save, add, merge, shape, csTimer, addAll };
+  // 別の端末などの書き出しを足す。練習の記録も合わせ、手順は自分で変えていないものだけ入れる。設定はそのまま
+  function addData(S, d) {
+    const n = shape(d), arr = v => Array.isArray(v) ? v.filter(Boolean) : [], old = {}, KS = ['known', 'ptimes', 'cres', 'myAlgs', 'qlog', 'crossN']; for (const k of KS) old[k] = S[k];
+    const join = (k, key) => { const have = new Set(), l = [...arr(S[k]), ...arr(n[k])].filter(x => !have.has(key(x)) && have.add(key(x))); return l; }, newest = l => l.sort((a, b) => num(b.at) - num(a.at));
+    S.known = join('known', x => x); S.myAlgs = join('myAlgs', x => x.id);
+    S.ptimes = newest(join('ptimes', x => [x.id, x.at, Math.round(x.t * 1000)].join('|'))); S.cres = newest(join('cres', x => x.at + '|' + x.ok)); S.qlog = newest(join('qlog', x => x.at + '|' + x.c));
+    S.crossN = Math.max(num(S.crossN), num(n.crossN));
+    const res = addAll(S, n.sess.filter(s => s.times.length)); if (!res) { Object.assign(S, old); save(S); } return res;
+  }
+  root.Store = { load, save, add, merge, shape, csTimer, addAll, addData };
 })(window);

@@ -15,9 +15,9 @@
 
   // ---- ことば ----
   const X = {
-    ja: { app: 'キュブルタイマー', settings: '設定', language: 'ことば', auto: '自動', close: '閉じる', exportT: '記録を書き出す', importT: '記録を読み込む', copy: 'コピー', copied: 'コピーしました',
-      loadBtn: '読み込む', loaded: '読み込みました', badData: '読み込めませんでした', exportHint: '下の文字をコピーして、メモなどに残しておけます。機種を変えるときは、新しい端末でここに貼り付けて「読み込む」を押します。',
-      importWarn: '読み込むと、いまの記録は置き換わります。', paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中だけに保存されます。「今日の1問」に参加したときだけ、名前とその 1 本のタイムを送ります。',
+    ja: { app: 'キュブルタイマー', settings: '設定', language: 'ことば', auto: '自動', close: '閉じる', exportT: '記録を残す', importT: '記録を読み込む', fShare: '共有して残す（ドライブなど）', fSave: 'ファイルを保存', fNote: 'すべての記録を 1 つのファイルにします。「共有して残す」で Google ドライブなどを選べます。', fNote0: 'すべての記録を 1 つのファイルにします。Google ドライブなどに入れておくと安心です。', fSaved: 'ファイルを保存しました', pickNote: '残しておいたファイルか、csTimer の「ファイルに出力」で保存したファイルを選びます。', byText: '文字でコピー・貼り付けする', impAdd: 'いまの記録に足す', impRep: 'いまの記録と置き換える', impNote: '足すときは、同じ記録は増えません。設定はいまのままです。', impStop: 'やめる', cut: '文字が途中で切れているようです。ファイルで残して、ファイルで読み込んでください。', copy: 'コピー', copied: 'コピーしました',
+      loadBtn: '読み込む', loaded: '読み込みました', badData: '読み込めませんでした', exportHint: '下の文字をコピーして残すこともできます。記録が多いと途中で切れることがあるので、ふだんはファイルがおすすめです。',
+      paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中だけに保存されます。「今日の1問」に参加したときだけ、名前とその 1 本のタイムを送ります。',
       count: '回数', best: '最速', mean: '平均', ok: 'OK', dnf: 'DNF', scramble: 'スクランブル', last100: '直近 100', all: '全部', step: '手目', aufNote: '上の面の向きは毎回変わります',
       theme: 'いろ', cur: '現在', single: '単発', timeL: 'タイム', live: '計測中の表示', live0: '0.1 秒まで', live1: '秒だけ', live2: '隠す', kStart: '開始・停止', kCancel: '取り消し', kDel: '直前を消す', kScr: 'スクランブル', prevScr: '前の', nextScr: '次の', recent: '最近の記録', spaceStart: 'スペースキーでスタート', spaceHold: 'スペースキーを長押し', anyStop: 'どのキーでもストップ', delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5',
       deco: 'ホリデーの飾り', deco1: 'いつも', deco2: 'なし', decoNote: '自動は 12 月 1 日〜31 日だけ。計測の画面のツリーを押すと、サンタが来ます。', decoShake: 'スマホを振ると吹雪になります。', merry: 'メリークリスマス！',
@@ -25,11 +25,11 @@
       rem: '過去の自分と再戦', rem0: 'たまに', remOff: 'なし', remNote: '昔のスクランブルが、ときどき黙って混ざります。再戦だったことは、解き終わってから明かします。', remTitle: '実は、再戦でした', remSame: 'ぴったり同じ！', remDnf: '今回は DNF。また今度',
       card: 'カード', makeCard: 'カードを作る', share: '共有する', saveImg: '画像を保存', record: '記録', pbLabel: '自己ベスト', firstRec: 'はじめての記録', goal: '目標', setGoal: '目標を決める', done: '決定', edit: '変える', noGoal: '目標をなくす', goalHint: '「この秒数を切る」という目標を決めると、グラフに線が出ます。', goalAll: '目標達成！ 次の目標へ',
       saveFail: '記録を保存できませんでした。端末の保存場所がいっぱいのようです。設定から記録を書き出して、控えを取ってください。', event: '種目', sess: '記録の仕分け', sessNote: '「練習用」「新しいキューブ」のように、同じ種目の記録を分けて残せます。', sessMain: 'メイン', sessNew: '＋ 新しく分ける', sessName: '名前', sessDel: 'この仕分けを消す', moveTo: '別の仕分けへ移す', memo: 'メモ', sol: '解答',
-      csT: 'csTimer から読み込む', csNote: 'csTimer の「ファイルに出力」で保存したファイルを選びます。いまの記録は残したまま、種目ごとに足します。', pickFile: 'ファイルを選ぶ', csNone: 'csTimer の記録が見つかりませんでした', csFull: '保存場所が足りないので、読み込みをやめました。いまの記録はそのままです', holdPyr: 'なぞって回す ・ 前 緑 / 右 青 / 左 赤 / 下 黄', holdSq1: 'なぞって回す ・ 上 黄 / 下 白 / 手前 赤 / 右 緑', holdClk: 'なぞって回す ・ 裏にも時計があります', flipView: '反対側を見る',
+      pickFile: 'ファイルを選ぶ', csNone: 'csTimer の記録が見つかりませんでした', csFull: '保存場所が足りないので、読み込みをやめました。いまの記録はそのままです', holdPyr: 'なぞって回す ・ 前 緑 / 右 青 / 左 赤 / 下 黄', holdSq1: 'なぞって回す ・ 上 黄 / 下 白 / 手前 赤 / 右 緑', holdClk: 'なぞって回す ・ 裏にも時計があります', flipView: '反対側を見る',
       fmTap: 'タップで解答を書く', fmHint: "回転記号で書きます（例 R U2 F' Rw x）。持ち替えは数えません。", fmLeft: '残り', fmOk: 'そろいました', fmBad: 'まだそろっていません', fmRead: '読めない記号があります', fmSave: '記録する', fmDnfAsk: 'この問題を DNF にして、次へ進みますか？', fmNote: '1 時間の目安です。過ぎても記録できます。' },
-    en: { app: 'Kyuburu Timer', settings: 'Settings', language: 'Language', auto: 'Auto', close: 'Close', exportT: 'Export your data', importT: 'Import data', copy: 'Copy', copied: 'Copied',
-      loadBtn: 'Import', loaded: 'Imported', badData: 'Could not read that', exportHint: 'Copy the text below and keep it somewhere. On a new device, paste it here and press Import.',
-      importWarn: 'Importing replaces what is stored now.', paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored only on this device. Only when you join the Daily, your name and that one time are sent.',
+    en: { app: 'Kyuburu Timer', settings: 'Settings', language: 'Language', auto: 'Auto', close: 'Close', exportT: 'Back up your data', importT: 'Import data', fShare: 'Share the file (Drive etc.)', fSave: 'Save as a file', fNote: 'Puts all your data in one file. Share it to keep it in Google Drive and the like.', fNote0: 'Puts all your data in one file. Keep it somewhere safe, such as Google Drive.', fSaved: 'File saved', pickNote: 'Choose a file you saved here, or one saved with "Export to file" in csTimer.', byText: 'Copy or paste as text', impAdd: 'Add to current data', impRep: 'Replace current data', impNote: 'Adding never duplicates a solve, and keeps your settings.', impStop: 'Cancel', cut: 'The text seems to be cut off. Please use a file instead.', copy: 'Copy', copied: 'Copied',
+      loadBtn: 'Import', loaded: 'Imported', badData: 'Could not read that', exportHint: 'You can also copy the text below. Long text may get cut off, so a file is safer.',
+      paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored only on this device. Only when you join the Daily, your name and that one time are sent.',
       count: 'Solves', best: 'Best', mean: 'Mean', ok: 'OK', dnf: 'DNF', scramble: 'Scramble', last100: 'Last 100', all: 'All', step: '', aufNote: 'The top layer is turned differently each time',
       theme: 'Colours', cur: 'current', single: 'single', timeL: 'time', live: 'While timing, show', live0: 'tenths', live1: 'seconds', live2: 'nothing', kStart: 'start / stop', kCancel: 'cancel', kDel: 'delete last', kScr: 'scramble', prevScr: 'prev', nextScr: 'next', recent: 'Recent', spaceStart: 'press space to start', spaceHold: 'hold space', anyStop: 'any key stops', delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5',
       deco: 'Holiday decorations', deco1: 'Always', deco2: 'Off', decoNote: 'Auto shows them from 1 to 31 December. Press the tree beside the timer to call Santa.', decoShake: 'Shake the phone for a blizzard.', merry: 'Merry Christmas!',
@@ -37,17 +37,17 @@
       rem: 'Rematch with your past self', rem0: 'Sometimes', remOff: 'Off', remNote: 'Now and then an old scramble slips in. You only find out after the solve.', remTitle: 'That was a rematch', remSame: 'Exactly the same!', remDnf: 'DNF this time',
       card: 'Card', makeCard: 'Make a card', share: 'Share', saveImg: 'Save image', record: 'Solve', pbLabel: 'Personal best', firstRec: 'First solve', goal: 'Goal', setGoal: 'Set a goal', done: 'Done', edit: 'Change', noGoal: 'Remove goal', goalHint: 'Pick a time to beat and it appears as a line on the chart.', goalAll: 'Goal reached! Set the next one',
       saveFail: 'Could not save. This device seems to be out of storage. Please export your data from Settings.', event: 'Event', sess: 'Sessions', sessNote: 'Keep separate lists for the same event, such as practice or a new cube.', sessMain: 'Main', sessNew: '+ New session', sessName: 'Name', sessDel: 'Delete this session', moveTo: 'Move to another session', memo: 'Note', sol: 'Solution',
-      csT: 'Import from csTimer', csNote: 'Choose the file saved with "Export to file" in csTimer. Your current times are kept; the new ones are added by event.', pickFile: 'Choose a file', csNone: 'No csTimer data found', csFull: 'Not enough storage, so nothing was imported', holdPyr: 'Drag to turn ・ green front / blue right / red left / yellow bottom', holdSq1: 'Drag to turn ・ yellow top / white bottom / red front / green right', holdClk: 'Drag to turn ・ there are dials on the back too', flipView: 'Other side',
+      pickFile: 'Choose a file', csNone: 'No csTimer data found', csFull: 'Not enough storage, so nothing was imported', holdPyr: 'Drag to turn ・ green front / blue right / red left / yellow bottom', holdSq1: 'Drag to turn ・ yellow top / white bottom / red front / green right', holdClk: 'Drag to turn ・ there are dials on the back too', flipView: 'Other side',
       fmTap: 'tap to write a solution', fmHint: "Use standard notation (R U2 F' Rw x). Rotations are not counted.", fmLeft: 'left', fmOk: 'Solved', fmBad: 'Not solved yet', fmRead: 'Unknown symbol', fmSave: 'Save', fmDnfAsk: 'Mark this scramble as DNF and move on?', fmNote: 'One hour is the usual limit. You can still save after it.' }
   };
   const unitJ = () => ev().moves ? '手' : '秒';
   const FN = {
     ja: { spGap: (n, d) => `いちばんムラがあるのは ${n}。調子のいいときより、平均で ${d} 秒おそくなっています。`, spN: k => `${k} 回ぶん`, xmasLeft: k => `あと ${k} 日`, solves: k => `${k} 回`, days: k => `${k} 日`, drilled: k => `${k} 問`, timed: (n, a, k) => `${n} 回 ・ 平均 ${a}（直近 ${k} 回）`, inARow: k => `${k} 連続成功`, problem: k => `問題 ${k}`, shortest: k => `最短 ${k} 手`,
       rndFromKnown: k => `覚えた ${k} ケースから`, rndThis: (t, a, n) => `今回 ${t} ・ 平均 ${a}（${n} 回）`, rightAns: t => `正解  ${t} 秒`, wrongAns: n => `不正解 → ${n}`, secs: t => `${t} 秒`,
-      past: (a, t) => `${a}の自分 ${t}`, faster: d => `${d} 秒 速くなった！`, slower: d => `${d} 秒 およばず`, sub: g => `${g} ${unitJ()}を切る`, goalHit: (g, k) => k === 'single' ? `${g} ${unitJ()}切り、達成！` : `${k} でも ${g} ${unitJ()}切り！`, csDone: (n, k, slim) => `${n} 件を読み込みました（新しい仕分け ${k}）${slim ? '。場所が足りないため、古い記録のスクランブルは省きました' : ''}`, sessDelAsk: n => n ? `この仕分けと、中の記録 ${n} 件を消しますか？ 元には戻せません。` : 'この仕分けを消しますか？', mv: n => `${n} 手`, under: (k, n) => `直近 ${n} 回のうち ${k} 回 切れた`, pbUp: d => ev().moves ? `前のベストより ${Math.round(d)} 手短い` : `前のベストより ${d} 秒速い`, remUp: (a, d) => `${a}の自分より ${d} 秒速い`, shareText: (t, pb) => `キュブルタイマーで${S.now.ev === '333' ? '' : ' ' + evName() + ' '}${pb ? '自己ベスト' : ''} ${t}${t.includes(':') ? '' : ' ' + unitJ()}！` },
+      past: (a, t) => `${a}の自分 ${t}`, faster: d => `${d} 秒 速くなった！`, slower: d => `${d} 秒 およばず`, sub: g => `${g} ${unitJ()}を切る`, goalHit: (g, k) => k === 'single' ? `${g} ${unitJ()}切り、達成！` : `${k} でも ${g} ${unitJ()}切り！`, impInfo: (n, d) => `${n} 件の記録が入っています${d ? `（最後は ${d}）` : ''}`, csDone: (n, k, slim) => `${n} 件を読み込みました（新しい仕分け ${k}）${slim ? '。場所が足りないため、古い記録のスクランブルは省きました' : ''}`, sessDelAsk: n => n ? `この仕分けと、中の記録 ${n} 件を消しますか？ 元には戻せません。` : 'この仕分けを消しますか？', mv: n => `${n} 手`, under: (k, n) => `直近 ${n} 回のうち ${k} 回 切れた`, pbUp: d => ev().moves ? `前のベストより ${Math.round(d)} 手短い` : `前のベストより ${d} 秒速い`, remUp: (a, d) => `${a}の自分より ${d} 秒速い`, shareText: (t, pb) => `キュブルタイマーで${S.now.ev === '333' ? '' : ' ' + evName() + ' '}${pb ? '自己ベスト' : ''} ${t}${t.includes(':') ? '' : ' ' + unitJ()}！` },
     en: { spGap: (n, d) => `${n} varies the most: on average ${d} s slower than on your good solves.`, spN: k => `${k} solves`, xmasLeft: k => `${k} ${k === 1 ? 'day' : 'days'} to go`, solves: k => `${k} solves`, days: k => `${k} d`, drilled: k => `${k} done`, timed: (n, a, k) => `${n} timed ・ mean ${a} (last ${k})`, inARow: k => `${k} in a row`, problem: k => `Problem ${k}`, shortest: k => `Best: ${k} moves`,
       rndFromKnown: k => `From your ${k} learned cases`, rndThis: (t, a, n) => `This ${t} ・ mean ${a} (${n})`, rightAns: t => `Right  ${t} s`, wrongAns: n => `Wrong → ${n}`, secs: t => `${t} s`,
-      past: (a, t) => `You, ${a}: ${t}`, faster: d => `${d} s faster!`, slower: d => `${d} s short`, csDone: (n, k, slim) => `Imported ${n} solves (${k} new sessions)${slim ? '. Older scrambles were left out to save space' : ''}`, sessDelAsk: n => n ? `Delete this session and its ${n} solves? This cannot be undone.` : 'Delete this session?', sub: g => `Sub-${g}`, goalHit: (g, k) => k === 'single' ? `Sub-${g} reached!` : `Sub-${g} ${k}!`, mv: n => `${n} moves`, under: (k, n) => `${k} of the last ${n} were under`, pbUp: d => ev().moves ? `${Math.round(d)} moves off my best` : `${d} s off my best`, remUp: (a, d) => `${d} s faster than ${a}`, shareText: (t, pb) => `${S.now.ev === '333' ? '' : evName() + ' '}${pb ? 'New personal best' : 'Solved'}: ${t}${t.includes(':') ? '' : ev().moves ? ' moves' : ' s'} on Kyuburu Timer!` }
+      past: (a, t) => `You, ${a}: ${t}`, faster: d => `${d} s faster!`, slower: d => `${d} s short`, impInfo: (n, d) => `${n} solves in this file${d ? ` (latest ${d})` : ''}`, csDone: (n, k, slim) => `Imported ${n} solves (${k} new sessions)${slim ? '. Older scrambles were left out to save space' : ''}`, sessDelAsk: n => n ? `Delete this session and its ${n} solves? This cannot be undone.` : 'Delete this session?', sub: g => `Sub-${g}`, goalHit: (g, k) => k === 'single' ? `Sub-${g} reached!` : `Sub-${g} ${k}!`, mv: n => `${n} moves`, under: (k, n) => `${k} of the last ${n} were under`, pbUp: d => ev().moves ? `${Math.round(d)} moves off my best` : `${d} s off my best`, remUp: (a, d) => `${d} s faster than ${a}`, shareText: (t, pb) => `${S.now.ev === '333' ? '' : evName() + ' '}${pb ? 'New personal best' : 'Solved'}: ${t}${t.includes(':') ? '' : ev().moves ? ' moves' : ' s'} on Kyuburu Timer!` }
   };
   const THEMES = [['sumi', '墨', 'Sumi'], ['hai', '灰', 'Grey'], ['kami', '紙', 'Paper'], ['umi', '海', 'Sea'], ['mori', '森', 'Forest'], ['sakura', '桜', 'Sakura']];
   // テーマごとのキューブの色 (白, 赤, 緑, 黄, 橙, 青)
@@ -477,6 +477,10 @@
     }, 'image/png');
   }
 
+  // 記録を 1 つのファイルに。共有できるのは .txt まで (.json は Chrome が断る)
+  function dataFile() { const d = new Date(), p = v => String(v).padStart(2, '0'); return new File([JSON.stringify(S)], `kyuburu-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.txt`, { type: 'text/plain' }); }
+  const canFile = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'kyuburu.txt', { type: 'text/plain' })] })); } catch (e) { return false; } };
+
   function mSettings() {
     return `<div class="h">${T('settings')}</div>
       <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
@@ -488,13 +492,16 @@
       <div class="small muted" style="margin-top:6px">${T('remNote')}</div>
       <div class="label" style="margin:18px 0 6px">${T('deco')}</div><div class="seg">${[T('auto'), T('deco1'), T('deco2')].map((t, i) => `<button class="${S.deco === i ? 'on' : ''}" data-a="deco" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="small muted" style="margin-top:6px">${T('decoNote')}${H.canShake ? (lang() === 'ja' ? '' : ' ') + T('decoShake') : ''}</div>
-      <div class="label" style="margin:18px 0 6px">${T('exportT')}</div><div class="small muted" style="margin-bottom:6px">${T('exportHint')}</div>
-      <textarea id="exp" readonly>${esc(JSON.stringify(S))}</textarea><button class="btn" data-a="copy" style="margin-top:6px">${T('copy')}</button>
-      <div class="label" style="margin:18px 0 6px">${T('csT')}</div><div class="small muted" style="margin-bottom:6px">${T('csNote')}</div>
-      <label class="btn" style="cursor:pointer">${T('pickFile')}<input type="file" id="csfile" accept=".txt,.json,text/plain,application/json" hidden></label>
-      <div class="label" style="margin:18px 0 6px">${T('importT')}</div><div class="small muted" style="margin-bottom:6px">${T('importWarn')}</div>
-      <textarea id="imp" placeholder="${T('paste')}" style="min-height:70px"></textarea><button class="btn" data-a="import" style="margin-top:6px">${T('loadBtn')}</button>
+      <div class="label" style="margin:18px 0 6px">${T('exportT')}</div><div class="small muted" style="margin-bottom:6px">${T(canFile() ? 'fNote' : 'fNote0')}</div>
+      ${canFile() ? `<button class="btn soft" data-a="fShare" style="margin-bottom:6px">${T('fShare')}</button>` : ''}<button class="btn${canFile() ? '' : ' soft'}" data-a="fSave">${T('fSave')}</button>
+      <div class="label" style="margin:18px 0 6px">${T('importT')}</div>
+      ${U.imp ? `<div class="card" id="impbox" style="margin:0"><b>${F('impInfo', U.imp.n, U.imp.last)}</b><div class="small muted" style="margin:6px 0 10px">${T('impNote')}</div>
+        <button class="btn main" data-a="impAdd">${T('impAdd')}</button><button class="btn" data-a="impRep" style="margin-top:6px">${T('impRep')}</button><button class="btn" data-a="impStop" style="margin-top:6px">${T('impStop')}</button></div>`
+      : `<div class="small muted" style="margin-bottom:6px">${T('pickNote')}</div><label class="btn soft" style="cursor:pointer">${T('pickFile')}<input type="file" id="csfile" accept=".txt,.json,text/plain,application/json" hidden></label>`}
       <div class="small" id="setmsg" style="min-height:18px;margin-top:6px;color:var(--accent)">${esc(U.msg)}</div>
+      <details style="margin-top:4px"><summary class="small muted" style="padding:8px 0;cursor:pointer">${T('byText')}</summary><div class="small muted" style="margin-bottom:6px">${T('exportHint')}</div>
+      <textarea id="exp" readonly>${esc(JSON.stringify(S))}</textarea><button class="btn" data-a="copy" style="margin:6px 0 12px">${T('copy')}</button>
+      <textarea id="imp" placeholder="${T('paste')}" style="min-height:70px"></textarea><button class="btn" data-a="import" style="margin-top:6px">${T('loadBtn')}</button></details>
       <button class="btn" data-a="dMoveOpen" style="margin-top:8px">${Daily.moveT()}</button>
       <div class="card small muted" style="margin-top:8px">${T('homeHint')}</div>${closeBtn()}`;
   }
@@ -759,7 +766,7 @@
   // ---- 操作 ----
   const ACT = {
     tab(i) { if (R.ph || R.insp) return; const d = ORDER.indexOf(i) > ORDER.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
-    settings() { U.msg = ''; U.modal = { type: 'settings' }; renderModal(); },
+    settings() { U.msg = ''; U.imp = null; U.modal = { type: 'settings' }; renderModal(); },
     close() { U.modal = null; render0(); },
     scr3d() { if (VW.ev !== S.now.ev) { VW.ev = S.now.ev; VW.mcv = Z.view0(VW.ev); } U.modal = { type: 'scr', scr }; renderModal(); paint(); },
     resetView() { cancelAnimationFrame(VW.raf); VW.cv = { yaw: -38, pitch: 28 }; VW.mcv = Z.view0(S.now.ev); paint(); },
@@ -800,15 +807,16 @@
     goalOff() { S.goal = 0; U.goalEdit = false; save(); render(); },
     scrMove(i) { if (R.ph || R.insp || Daily.on(scr)) return; moveScr(i); R.fresh = false; R.pb = false; render(); },
     copy() { const el = $('#exp'); el.select(); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(() => document.execCommand('copy')); U.msg = T('copied'); $('#setmsg').textContent = U.msg; },
-    import() {
-      let d = null; try { d = JSON.parse($('#imp').value); } catch (e) { /* 下で伝える */ }
-      if (Store.csTimer(d)) return addCs(d);      // csTimer の中身を貼り付けても読める
-      const okList = l => Array.isArray(l) && l.every(x => x && typeof x.t === 'number');
-      if (!d || !(okList(d.times) || Array.isArray(d.sess) && d.sess.length && d.sess.every(s => s && Z.EV[s.ev] && okList(s.times)))) return say(T('badData'));
+    async fShare() { try { await navigator.share({ files: [dataFile()] }); } catch (e) { if (e.name !== 'AbortError') ACT.fSave(); } },
+    fSave() { const f = dataFile(), a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say(T('fSaved')); },
+    import() { readData($('#imp').value); },
+    impStop() { U.imp = null; U.msg = ''; renderModal(); },
+    impAdd() { const d = U.imp.d; U.imp = null; const res = Store.addData(S, d); if (!res) { renderModal(); return say(T('csFull')); } done(F('csDone', res.times, res.sess, res.slim)); },
+    impRep() {
       if (!confirm(T('resetAsk'))) return;
-      const n = Store.shape(d); for (const k of Object.keys(n)) S[k] = n[k];
+      const n = Store.shape(U.imp.d); U.imp = null; for (const k of Object.keys(n)) S[k] = n[k];
       for (const k of ['known', 'ptimes', 'cres', 'myAlgs', 'qlog']) if (!Array.isArray(S[k])) S[k] = [];
-      S.insp = S.insp !== false; S.crossN = +S.crossN || 0; S.live = +S.live || 0; S.deco = +S.deco || 0; S.rem = +S.rem || 0; U.msg = T('loaded'); go(S.cur); render();
+      S.insp = S.insp !== false; S.crossN = +S.crossN || 0; S.live = +S.live || 0; S.deco = +S.deco || 0; S.rem = +S.rem || 0; go(S.cur); done(T('loaded'));
     },
     sess() { if (R.ph || R.insp) return; U.modal = { type: 'sess' }; renderModal(); paintIcons(); },
     // 種目を選ぶ: その種目の仕分けのうち、最後に記録した所へ。なければ作る
@@ -844,6 +852,16 @@
     qPick(i) { const q = U.q; if (q.pick >= 0) return; q.pick = i; q.t = (now() - q.t0) / 1000; S.qlog.unshift({ c: q.c, ok: i === q.c, t: Math.round(q.t * 10) / 10, at: Math.floor(Date.now() / 1000) }); if (S.qlog.length > 2000) S.qlog.length = 2000; save(); buzz(i === q.c ? 15 : [30, 40, 30]); render0(); }
   };
   const say = m => { U.msg = m; const el = $('#setmsg'); if (el) { el.textContent = m; el.scrollIntoView({ block: 'center' }); } };
+  const done = m => { U.msg = m; render(); say(m); };
+  // ファイルか貼り付けの中身を読む。csTimer のものはすぐ足し、自分の書き出しなら「足す・置き換える」を聞く
+  function readData(text) {
+    let d = null; text = String(text).replace(/^\uFEFF/, '').trim(); try { d = JSON.parse(text); } catch (e) { return say(T(text[0] === '{' ? 'cut' : 'badData')); }
+    if (Store.csTimer(d)) return addCs(d);
+    const okList = l => Array.isArray(l) && l.every(x => x && typeof x.t === 'number');
+    if (!d || !(okList(d.times) || Array.isArray(d.sess) && d.sess.length && d.sess.every(s => s && Z.EV[s.ev] && okList(s.times)))) return say(T('badData'));
+    const at = Store.shape(d).sess.flatMap(s => s.times.map(x => x.at)), last = at.reduce((a, b) => Math.max(a, b), 0);
+    U.imp = { d, n: at.length, last: last ? new Date(last * 1000).toLocaleDateString(lang()) : '' }; U.msg = ''; renderModal(); $('#impbox').scrollIntoView({ block: 'center' });
+  }
   function addCs(d) {
     const l = Store.csTimer(d); if (!l || !l.length) return say(T('csNone'));
     const res = Store.addAll(S, l); if (!res) return say(T('csFull'));
@@ -867,7 +885,7 @@
   document.addEventListener('input', e => { if (e.target.id === 'algin') checkAlg(); if (e.target.id === 'fmin') checkFm();
     if (e.target.id === 'sessname') { S.now.name = e.target.value.trim(); save(); const b = $('.sesslist .on b'); if (b) b.textContent = sessName(S.now); } });
   document.addEventListener('change', async e => {
-    if (e.target.id === 'csfile' && e.target.files[0]) { let d = null; try { d = JSON.parse(await e.target.files[0].text()); } catch (err) { /* 下で伝える */ } if (Store.csTimer(d)) addCs(d); else say(T('csNone')); }
+    if (e.target.id === 'csfile' && e.target.files[0]) { let t = ''; try { t = await e.target.files[0].text(); } catch (err) { /* 下で伝える */ } e.target.value = ''; readData(t); }
   });
   let drag = null;
   document.addEventListener('pointerdown', e => {
