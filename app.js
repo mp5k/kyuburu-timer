@@ -87,6 +87,8 @@
   const mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   const dayOf = at => { const d = new Date(at * 1000); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000 + 0.5); };
   const today = () => dayOf(Date.now() / 1000);
+  // 記録の一覧の日付。今年のものは月日だけ。日時のない csTimer の記録 (2000 年にしてある) は「—」
+  const dayText = at => { const d = new Date(at * 1000), y = d.getFullYear(); return y < 2001 ? '—' : d.toLocaleDateString(lang(), { ...(y === new Date().getFullYear() ? {} : { year: 'numeric' }), month: 'numeric', day: 'numeric' }); };
   const dateText = at => new Date(at * 1000).toLocaleString(lang(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   // 「3 か月前」のような言い方
   function ago(at) {
@@ -252,7 +254,7 @@
         <div class="note" style="--c:var(--blue)"><b>${aoName(n1()).toUpperCase()}</b><span>${fmt(ao(n1()))}</span></div>
         <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(ao(12))}</span></div>
       </div>
-      <div class="grid">${idx.slice(0, 400).map(i => { const x = S.times[i]; return `<button class="cell ${eff(x) === b ? 'best' : ''} ${x.pen === 2 ? 'dnf' : ''}" data-a="time" data-i="${i}"><b>${show(x)}</b><span>${S.times.length - i}</span></button>`; }).join('')}</div>
+      <div class="grid">${idx.slice(0, 400).map(i => { const x = S.times[i]; return `<button class="cell ${eff(x) === b ? 'best' : ''} ${x.pen === 2 ? 'dnf' : ''}" data-a="time" data-i="${i}"><b>${show(x)}</b><span>${dayText(x.at)}</span></button>`; }).join('')}</div>
     </div>`;
   }
 
