@@ -8,7 +8,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // ---- 保存するもの ----
-  const S = Object.assign({ times: [], insp: true, known: [], ptimes: [], cres: [], crossN: 0, myAlgs: [], qlog: [], lang: '', theme: 'sumi', live: 0, deco: 0 }, load());
+  const S = Object.assign({ times: [], insp: true, known: [], ptimes: [], cres: [], crossN: 0, myAlgs: [], qlog: [], lang: '', theme: 'sumi', live: 0, deco: 0, goal: 0, rem: 0 }, load());
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 保存できなくても動かし続ける */ } }
 
@@ -19,19 +19,25 @@
       importWarn: '読み込むと、いまの記録は置き換わります。', paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中だけに保存されます。',
       count: '回数', best: '最速', mean: '平均', ok: 'OK', dnf: 'DNF', scramble: 'スクランブル', last100: '直近 100', all: '全部', step: '手目', aufNote: '上の面の向きは毎回変わります',
       theme: 'いろ', cur: '現在', single: '単発', timeL: 'タイム', live: '計測中の表示', live0: '0.1 秒まで', live1: '秒だけ', live2: '隠す', kStart: '開始・停止', kCancel: '取り消し', kDel: '直前を消す', kScr: 'スクランブル', prevScr: '前の', nextScr: '次の', recent: '最近の記録', spaceStart: 'スペースキーでスタート', spaceHold: 'スペースキーを長押し', anyStop: 'どのキーでもストップ', delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5',
-      deco: 'ホリデーの飾り', deco1: 'いつも', deco2: 'なし', decoNote: '自動は 12 月 1 日〜31 日だけ。題名のツリーを押すと、サンタが来ます。', decoShake: 'スマホを振ると吹雪になります。', merry: 'メリークリスマス！' },
+      deco: 'ホリデーの飾り', deco1: 'いつも', deco2: 'なし', decoNote: '自動は 12 月 1 日〜31 日だけ。題名のツリーを押すと、サンタが来ます。', decoShake: 'スマホを振ると吹雪になります。', merry: 'メリークリスマス！',
+      rem: '過去の自分と再戦', rem0: 'たまに', remOff: 'なし', remNote: '昔のスクランブルが、ときどき黙って混ざります。再戦だったことは、解き終わってから明かします。', remTitle: '実は、再戦でした', remSame: 'ぴったり同じ！', remDnf: '今回は DNF。また今度',
+      card: 'カード', makeCard: 'カードを作る', share: '共有する', saveImg: '画像を保存', record: '記録', pbLabel: '自己ベスト', firstRec: 'はじめての記録', goal: '目標', setGoal: '目標を決める', done: '決定', edit: '変える', noGoal: '目標をなくす', goalHint: '「この秒数を切る」という目標を決めると、グラフに線が出ます。', goalAll: '目標達成！ 次の目標へ' },
     en: { app: 'Kyuburu Timer', settings: 'Settings', language: 'Language', auto: 'Auto', close: 'Close', exportT: 'Export your data', importT: 'Import data', copy: 'Copy', copied: 'Copied',
       loadBtn: 'Import', loaded: 'Imported', badData: 'Could not read that', exportHint: 'Copy the text below and keep it somewhere. On a new device, paste it here and press Import.',
       importWarn: 'Importing replaces what is stored now.', paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored only on this device.',
       count: 'Solves', best: 'Best', mean: 'Mean', ok: 'OK', dnf: 'DNF', scramble: 'Scramble', last100: 'Last 100', all: 'All', step: '', aufNote: 'The top layer is turned differently each time',
       theme: 'Colours', cur: 'current', single: 'single', timeL: 'time', live: 'While timing, show', live0: 'tenths', live1: 'seconds', live2: 'nothing', kStart: 'start / stop', kCancel: 'cancel', kDel: 'delete last', kScr: 'scramble', prevScr: 'prev', nextScr: 'next', recent: 'Recent', spaceStart: 'press space to start', spaceHold: 'hold space', anyStop: 'any key stops', delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5',
-      deco: 'Holiday decorations', deco1: 'Always', deco2: 'Off', decoNote: 'Auto shows them from 1 to 31 December. Press the tree in the title to call Santa.', decoShake: 'Shake the phone for a blizzard.', merry: 'Merry Christmas!' }
+      deco: 'Holiday decorations', deco1: 'Always', deco2: 'Off', decoNote: 'Auto shows them from 1 to 31 December. Press the tree in the title to call Santa.', decoShake: 'Shake the phone for a blizzard.', merry: 'Merry Christmas!',
+      rem: 'Rematch with your past self', rem0: 'Sometimes', remOff: 'Off', remNote: 'Now and then an old scramble slips in. You only find out after the solve.', remTitle: 'That was a rematch', remSame: 'Exactly the same!', remDnf: 'DNF this time',
+      card: 'Card', makeCard: 'Make a card', share: 'Share', saveImg: 'Save image', record: 'Solve', pbLabel: 'Personal best', firstRec: 'First solve', goal: 'Goal', setGoal: 'Set a goal', done: 'Done', edit: 'Change', noGoal: 'Remove goal', goalHint: 'Pick a time to beat and it appears as a line on the chart.', goalAll: 'Goal reached! Set the next one' }
   };
   const FN = {
     ja: { xmasLeft: k => `あと ${k} 日`, solves: k => `${k} 回`, days: k => `${k} 日`, drilled: k => `${k} 問`, timed: (n, a, k) => `${n} 回 ・ 平均 ${a}（直近 ${k} 回）`, inARow: k => `${k} 連続成功`, problem: k => `問題 ${k}`, shortest: k => `最短 ${k} 手`,
-      rndFromKnown: k => `覚えた ${k} ケースから`, rndThis: (t, a, n) => `今回 ${t} ・ 平均 ${a}（${n} 回）`, rightAns: t => `正解  ${t} 秒`, wrongAns: n => `不正解 → ${n}`, secs: t => `${t} 秒` },
+      rndFromKnown: k => `覚えた ${k} ケースから`, rndThis: (t, a, n) => `今回 ${t} ・ 平均 ${a}（${n} 回）`, rightAns: t => `正解  ${t} 秒`, wrongAns: n => `不正解 → ${n}`, secs: t => `${t} 秒`,
+      past: (a, t) => `${a}の自分 ${t}`, faster: d => `${d} 秒 速くなった！`, slower: d => `${d} 秒 およばず`, sub: g => `${g} 秒を切る`, goalHit: (g, k) => k === 'single' ? `${g} 秒切り、達成！` : `${k} でも ${g} 秒切り！`, under: (k, n) => `直近 ${n} 回のうち ${k} 回 切れた`, pbUp: d => `前のベストより ${d} 秒速い`, remUp: (a, d) => `${a}の自分より ${d} 秒速い`, shareText: (t, pb) => `キュブルタイマーで${pb ? '自己ベスト' : ''} ${t} 秒！` },
     en: { xmasLeft: k => `${k} ${k === 1 ? 'day' : 'days'} to go`, solves: k => `${k} solves`, days: k => `${k} d`, drilled: k => `${k} done`, timed: (n, a, k) => `${n} timed ・ mean ${a} (last ${k})`, inARow: k => `${k} in a row`, problem: k => `Problem ${k}`, shortest: k => `Best: ${k} moves`,
-      rndFromKnown: k => `From your ${k} learned cases`, rndThis: (t, a, n) => `This ${t} ・ mean ${a} (${n})`, rightAns: t => `Right  ${t} s`, wrongAns: n => `Wrong → ${n}`, secs: t => `${t} s` }
+      rndFromKnown: k => `From your ${k} learned cases`, rndThis: (t, a, n) => `This ${t} ・ mean ${a} (${n})`, rightAns: t => `Right  ${t} s`, wrongAns: n => `Wrong → ${n}`, secs: t => `${t} s`,
+      past: (a, t) => `You, ${a}: ${t}`, faster: d => `${d} s faster!`, slower: d => `${d} s short`, sub: g => `Sub-${g}`, goalHit: (g, k) => k === 'single' ? `Sub-${g} reached!` : `Sub-${g} ${k}!`, under: (k, n) => `${k} of the last ${n} were under`, pbUp: d => `${d} s off my best`, remUp: (a, d) => `${d} s faster than ${a}`, shareText: (t, pb) => `${pb ? 'New personal best' : 'Solved'}: ${t} s on Kyuburu Timer!` }
   };
   const THEMES = [['sumi', '墨', 'Sumi'], ['hai', '灰', 'Grey'], ['kami', '紙', 'Paper'], ['umi', '海', 'Sea'], ['mori', '森', 'Forest'], ['sakura', '桜', 'Sakura']];
   // テーマごとのキューブの色 (白, 赤, 緑, 黄, 橙, 青)
@@ -68,16 +74,31 @@
   const dayOf = at => { const d = new Date(at * 1000); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000 + 0.5); };
   const today = () => dayOf(Date.now() / 1000);
   const dateText = at => new Date(at * 1000).toLocaleString(lang(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  // 「3 か月前」のような言い方
+  function ago(at) {
+    const d = Math.max(1, Math.floor((Date.now() / 1000 - at) / 86400)), f = new Intl.RelativeTimeFormat(lang());
+    return d < 14 ? f.format(-d, 'day') : d < 60 ? f.format(-Math.floor(d / 7), 'week') : d < 365 ? f.format(-Math.floor(d / 30.4), 'month') : f.format(-Math.floor(d / 365), 'year');
+  }
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* iPhone は振動できない */ } };
 
   // ---- 画面の状態 ----
   const U = { view: 0, sort: 0, range: 0, pstep: 1, pm: 0, pcase: [0, 0, 0, 0], reveal: false, edit: false, modal: null, rnd: null, q: null, msg: '' };
-  const R = { ph: 0, t0: 0, p0: 0, insp: false, i0: 0, skip: false, stopT: -1e9, pb: false, fresh: false, timer: 0 };   // 計測: ph 0 待ち / 1 押している / 2 離せば始まる / 3 計測中
+  const R = { ph: 0, t0: 0, p0: 0, insp: false, i0: 0, skip: false, stopT: -1e9, pb: false, fresh: false, timer: 0, goal: '' };   // 計測: ph 0 待ち / 1 押している / 2 離せば始まる / 3 計測中
   const M = { ph: 0, t0: 0, val: null, id: '', timer: 0, stopT: -1e9 };                                                        // 練習の小さなタイマー
   const VW = { cv: { yaw: -38, pitch: 28 }, mcv: { yaw: -38, pitch: 28 } };
   let P = null;                                                                                                   // 手順の再生
-  let scr = C.scramble();
+  // 過去の自分と再戦: 前の再戦から 12 回以上あいたら、ときどき 1 日以上前のスクランブルを黙って出す。明かすのは解き終わってから
+  let rem = null;
+  const REM = { gap: 12, rate: 0.1, race: 1500 };
+  function pickOld() {
+    if (S.rem || S.times.length < REM.gap || S.times.slice(0, REM.gap).some(x => x.re) || Math.random() >= REM.rate) return null;
+    const lim = Date.now() / 1000 - 86400, used = new Set(S.times.slice(0, 50).filter(x => x.at > lim || x.re).map(x => x.scr));
+    const list = S.times.filter(x => x.at <= lim && typeof x.scr === 'string' && !x.re && isFinite(eff(x)) && !used.has(x.scr) && C.parse(x.scr).length >= 10);
+    return list.length ? pick(list) : null;
+  }
+  function nextScr() { const o = pickOld(); if (!o) return C.scramble(); rem = { scr: o.scr, t: eff(o), at: o.at }; return o.scr; }
+  let scr = nextScr();
   // スクランブルの履歴: 前のものに戻れる
   const hist = [scr]; let hi = 0;
   function moveScr(d) {
@@ -85,7 +106,7 @@
     else if (hi > 0) hi--;
     scr = hist[hi];
   }
-  function newScr() { hist.push(C.scramble()); if (hist.length > 60) hist.shift(); hi = hist.length - 1; scr = hist[hi]; }
+  function newScr() { hist.push(nextScr()); if (hist.length > 60) hist.shift(); hi = hist.length - 1; scr = hist[hi]; }
   let lock = null;
 
   // ---- 練習のデータ ----
@@ -121,16 +142,17 @@
   function renderModal() {
     const m = $('#modal');
     m.classList.toggle('on', !!U.modal);
-    m.innerHTML = U.modal ? `<div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings }[U.modal.type]()}</div>` : '';
+    m.innerHTML = U.modal ? `<div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, card: mCard }[U.modal.type]()}</div>` : '';
+    if (U.modal && U.modal.type === 'card') drawCard();
   }
 
   function vTimer() {
     const a5 = ao(5), a12 = ao(12), b = bestOf(), last = S.times[0];
     return `<div class="timer">
       <div class="top"><div class="scrnav"><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
-      <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div></div></div>
+      <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div><div id="rem"></div></div></div>
       <div class="bottom">
-        <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>` : ''}</div>
+        <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}` : ''}</div>
         <div class="notes">
           <div class="note" style="--c:var(--blue)"><b>AO5</b><span>${fmt(a5)}</span></div>
           <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(a12)}</span></div>
@@ -188,10 +210,27 @@
         <div class="note" style="--c:var(--orange)"><b>${T('streak')}</b><span>${F('days', streak)}</span></div>
         <div class="note" style="--c:var(--accent)"><b>${T('sincePb')}</b><span>${since == null ? '—' : since === 0 ? T('todayBang') : F('solves', since)}</span></div>
       </div>
+      ${goalCard()}
       <div class="card">${n < 2 ? `<p class="muted small" style="text-align:center;margin:40px 0">${T('needTwo')}</p>` : `<canvas id="chart" style="width:100%;height:210px"></canvas>
         <div class="row small muted" style="margin-top:6px"><span style="color:var(--fg)">●</span>${T('legendTime')}<span style="color:var(--accent)">━</span> ${T('ao5line')}<span class="grow"></span>${T('oldNew')}</div>`}</div>
       <div class="card"><div class="label" style="margin-bottom:8px">${T('daily')}</div><canvas id="bars" style="width:100%;height:90px"></canvas></div>
     </div>`;
+  }
+
+  // ---- 目標 ----
+  const goalStep = g => g <= 10 ? 0.5 : g <= 30 ? 1 : g <= 120 ? 5 : 10;
+  // 最初の候補: ふだんの平均より少し速い、きりのいい秒数
+  function goalGuess() { const m = mean(S.times.slice(0, 50).map(eff).filter(isFinite)); if (m == null) return 60; const v = m * 0.92, st = goalStep(v); return Math.max(st, Math.floor(v / st) * st); }
+  // 単発 → ao5 → ao12 の順に切っていく
+  const goalSteps = () => [['single', bestOf()], ['ao5', bestAo(5)], ['ao12', bestAo(12)]].map(([k, v]) => ({ k, v, ok: v != null && v < S.goal }));
+  function goalCard() {
+    if (!S.goal) return `<div class="card row"><div class="grow small muted">${T('goalHint')}</div><button class="pill" data-a="goalSet" style="--c:var(--accent)">${T('setGoal')}</button></div>`;
+    if (U.goalEdit) return `<div class="card"><div class="label">${T('goal')}</div><div class="row goal-edit"><button class="btn" data-a="goalStep" data-i="-1" aria-label="-">−</button><b class="mono">${F('sub', S.goal)}</b><button class="btn" data-a="goalStep" data-i="1" aria-label="+">＋</button></div>
+      <div class="row"><button class="btn grow" data-a="goalOff">${T('noGoal')}</button><button class="btn main grow" data-a="goalDone">${T('done')}</button></div></div>`;
+    const st = goalSteps(), rec = S.times.slice(0, 50), k = rec.filter(x => eff(x) < S.goal).length, all = st.every(x => x.ok);
+    return `<div class="card" style="--c:var(--accent)"><div class="row"><div class="grow"><span class="label">${T('goal')}</span><div class="h">${F('sub', S.goal)}</div></div><button class="pill" data-a="goalEdit">${T('edit')}</button></div>
+      <div class="notes" style="margin:10px 0 12px">${st.map(x => `<div class="note" style="--c:var(${x.ok ? '--green' : '--muted'})"><b>${x.ok ? '✓ ' : ''}${x.k === 'single' ? T('single') : x.k.toUpperCase()}</b><span>${fmt(x.v)}</span></div>`).join('')}</div>
+      <div class="bar"><i style="width:${rec.length ? k / rec.length * 100 : 0}%"></i></div><div class="small muted" style="margin-top:6px">${all ? `<b style="color:var(--green)">${T('goalAll')}</b> ・ ` : ''}${F('under', k, rec.length)}</div></div>`;
   }
 
   function miniTimer(id, color) {
@@ -308,13 +347,41 @@
     return `<div class="mono" style="font-size:44px;text-align:center;margin-top:20px">${show(x)}</div><div class="small muted" style="text-align:center">${dateText(x.at)}</div>
       <div class="seg" style="margin:18px 0 12px">${[T('ok'), '+2', T('dnf')].map((t, i) => `<button class="${x.pen === i ? 'on' : ''}" style="--c:${['var(--accent)', 'var(--orange)', 'var(--red)'][i]}" data-a="mpen" data-i="${i}">${t}</button>`).join('')}</div>
       ${x.scr ? `<div class="card"><div class="label">${T('scramble')}</div><div class="alg" style="font-size:13px">${esc(x.scr)}</div></div>` : ''}
+      ${x.re ? `<div class="card" style="margin-top:12px;--c:var(--blue)"><div class="label">${T('rem')}</div>${F('past', ago(+x.re.at), fmt(+x.re.t))}<div style="color:var(${remDiff(x) > 0 ? '--green' : '--blue'})">${remText(x)}</div></div>` : ''}
+      ${isFinite(eff(x)) ? `<button class="btn soft" data-a="card" data-i="${U.modal.i}" style="margin-top:14px">${T('makeCard')}</button>` : ''}
       <button class="btn soft" data-a="mdel" style="--c:var(--red);margin-top:14px">${T('del')}</button>${closeBtn()}`;
   }
+  // ---- 再戦の結果 ----
+  const remDiff = x => Math.round((+x.re.t - eff(x)) * 100) / 100;   // 正なら今回のほうが速い
+  const remText = x => { const d = remDiff(x); return !isFinite(d) ? T('remDnf') : d === 0 ? T('remSame') : F(d > 0 ? 'faster' : 'slower', Math.abs(d).toFixed(2)); };
+
+  // ---- 記録のカード ----
+  const isPb = i => { const v = eff(S.times[i]); return isFinite(v) && !S.times.slice(i + 1).some(x => eff(x) <= v); };
+  let cardFile = null;
+  function mCard() {
+    return `<canvas id="card" role="img" aria-label="${esc(F('shareText', fmt(eff(S.times[U.modal.i])), isPb(U.modal.i)))}"></canvas>
+      <div class="row" style="margin-top:14px"><button class="btn grow" data-a="cardSave">${T('saveImg')}</button><button class="btn main grow" id="cardShare" data-a="cardShare" hidden>${T('share')}</button></div>${closeBtn()}`;
+  }
+  function drawCard() {
+    const i = U.modal.i, x = S.times[i], cv = $('#card'), v = eff(x), pb = isPb(i), old = S.times.slice(i + 1).map(eff).filter(isFinite), prev = old.length ? Math.min(...old) : null;
+    const up = x.re && remDiff(x) > 0 ? F('remUp', ago(+x.re.at), remDiff(x).toFixed(2)) : pb && prev != null ? F('pbUp', (prev - v).toFixed(2)) : '';
+    Card.draw(cv, { css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily, time: fmt(v), title: pb ? T(prev == null ? 'firstRec' : 'pbLabel') : T('record'), sub: up, app: T('app'), url: 'kyuburu.amanolab.jp', date: new Date(x.at * 1000).toLocaleDateString(lang(), { year: 'numeric', month: 'numeric', day: 'numeric' }), scr: x.scr });
+    // 共有は押した直後でないと断られるので、画像は先に作っておく
+    cardFile = null;
+    cv.toBlob(b => {
+      if (!b || !cv.isConnected) return;
+      cardFile = new File([b], `kyuburu-${fmt(v).replace(':', 'm')}.png`, { type: 'image/png' });
+      $('#cardShare').hidden = !(navigator.canShare && navigator.canShare({ files: [cardFile] }));
+    }, 'image/png');
+  }
+
   function mSettings() {
     return `<div class="h">${T('settings')}</div>
       <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="words">${THEMES.map(([v, ja, en]) => `<button class="${S.theme === v ? 'on' : ''}" data-a="theme" data-v="${v}">${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('live')}</div><div class="seg">${[T('live0'), T('live1'), T('live2')].map((t, i) => `<button class="${S.live === i ? 'on' : ''}" data-a="live" data-i="${i}">${t}</button>`).join('')}</div>
+      <div class="label" style="margin:18px 0 6px">${T('rem')}</div><div class="seg">${[T('rem0'), T('remOff')].map((t, i) => `<button class="${S.rem === i ? 'on' : ''}" data-a="rem" data-i="${i}">${t}</button>`).join('')}</div>
+      <div class="small muted" style="margin-top:6px">${T('remNote')}</div>
       <div class="label" style="margin:18px 0 6px">${T('deco')}</div><div class="seg">${[T('auto'), T('deco1'), T('deco2')].map((t, i) => `<button class="${S.deco === i ? 'on' : ''}" data-a="deco" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="small muted" style="margin-top:6px">${T('decoNote')}${H.canShake ? (lang() === 'ja' ? '' : ' ') + T('decoShake') : ''}</div>
       <div class="label" style="margin:18px 0 6px">${T('exportT')}</div><div class="small muted" style="margin-bottom:6px">${T('exportHint')}</div>
@@ -375,10 +442,11 @@
 
   function drawChart(cv) {
     const [ctx, w, h] = fit(cv), list = statsData(), v = list.map(eff);
-    const lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo || 1) * 0.12, y0 = lo - pad, y1 = hi + pad, L = 38, B = 6, Tp = 6;
+    const lo = Math.min(...v), hi = Math.max(...v), gl = S.goal || lo, gh = S.goal || hi, pad = (Math.max(hi, gh) - Math.min(lo, gl) || 1) * 0.12, y0 = Math.max(0, Math.min(lo, gl) - pad), y1 = Math.max(hi, gh) + pad, L = 38, B = 6, Tp = 6;
     const X = i => L + (w - L - 6) * (v.length === 1 ? 0.5 : i / (v.length - 1)), Y = t => Tp + (h - Tp - B) * (1 - (t - y0) / (y1 - y0));
     ctx.font = `10px ${css('--mono')}`; ctx.textBaseline = 'middle'; ctx.fillStyle = css('--muted'); ctx.strokeStyle = css('--line'); ctx.lineWidth = 1;
     for (let k = 0; k <= 3; k++) { const t = y0 + (y1 - y0) * k / 3; ctx.beginPath(); ctx.moveTo(L, Y(t)); ctx.lineTo(w, Y(t)); ctx.stroke(); ctx.fillText(fmt(t), 0, Y(t)); }
+    if (S.goal) { ctx.strokeStyle = css('--green'); ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(L, Y(S.goal)); ctx.lineTo(w, Y(S.goal)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = css('--green'); ctx.fillText(F('sub', S.goal), L + 4, Y(S.goal) - 9); }
     ctx.strokeStyle = css('--fg'); ctx.globalAlpha = 0.45; ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
     ctx.beginPath(); v.forEach((t, i) => i ? ctx.lineTo(X(i), Y(t)) : ctx.moveTo(X(i), Y(t))); ctx.stroke(); ctx.globalAlpha = 1;
     if (v.length <= 60) { ctx.fillStyle = css('--fg'); v.forEach((t, i) => { ctx.beginPath(); ctx.arc(X(i), Y(t), 2.2, 0, 7); ctx.fill(); }); }
@@ -419,7 +487,15 @@
       const k = desk.matches;
       hint.textContent = R.ph ? '\u00a0' : R.insp ? T(k ? 'spaceHold' : 'holdStart') : R.fresh && last && last.pen === 1 ? T('plus2') : R.pb ? T('pb') : S.insp ? T(k ? 'spaceStart' : 'tapStart') : T(k ? 'spaceHold' : 'holdStart');
       hint.style.color = R.pb && !away ? 'var(--yellow)' : '';
-      drawRing(tone, css(iTone), e, inI);
+      // 再戦だったら、輪の上で今と昔の光が競走してから結果を出す
+      const re = !away && R.fresh && last && last.re, end = re && raceT() >= 1;
+      ring.classList.toggle('re', !!re);
+      if (re) {
+        $('#ilabel').textContent = R.pb && end ? T('pb') : T('remTitle'); $('#ilabel').style.color = css(R.pb && end ? '--yellow' : '--blue');
+        hint.textContent = F('past', ago(+re.at), fmt(+re.t)); hint.style.color = '';
+      } else if (!away && R.fresh && R.goal) { hint.textContent = F('goalHit', S.goal, R.goal); hint.style.color = 'var(--green)'; }
+      const rm = $('#rem'); rm.textContent = end ? remText(last) : ''; rm.style.color = end ? css(remDiff(last) > 0 ? '--green' : '--blue') : '';
+      drawRing(tone, css(iTone), e, inI, re && last);
     }
     const mt = document.querySelector('.mt');
     if (mt && mt.dataset.id === M.id) {
@@ -430,7 +506,9 @@
   }
   // 輪: 60 個の目盛り。待ちは薄く灯る。長押しで赤が満ち、緑で準備完了。計測中は 1 秒で 1 周する光と、1 分で 1 周する内側の線。
   // 下見中は残り時間のぶんだけ灯って時計回りに消えていき、1 秒ごとに内側の輪から波が広がる (残り 3 秒からは倍の速さ)
-  function drawRing(tone, iTone, e, inI) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const raceT = () => calm.matches ? 1 : Math.min((now() - R.stopT) / REM.race, 1);
+  function drawRing(tone, iTone, e, inI, race) {
     const cv = $('#ring'); if (!cv) return;
     const [ctx, w] = fit(cv), c = w / 2, r = c - 6, t = now() / 1000, TAU = Math.PI * 2;
     const hold = R.ph === 1 ? Math.min((now() - R.p0) / 300, 1) : 0, el = R.ph === 3 ? (now() - R.t0) / 1000 : 0, sweep = (el % 1) * 60, left = Math.max(1 - e / 15, 0) * 60;
@@ -452,12 +530,21 @@
       if (R.ph === 1) circle(ri, css('--green'), 1, 3, 0, hold * TAU);
       if (R.ph === 2) circle(ri, css('--green'), 0.6 + 0.4 * Math.sin(t * 8), 3);
     } else if (R.ph === 2) circle(ri, css('--green'), 0.3 + 0.3 * Math.sin(t * 8), 2);
+    if (race && !inI && R.ph === 0) {
+      // 先に着くほうが 1 周した所で止まる。遅いほうは、その時点で進んでいた所まで
+      const a = eff(race), b = +race.re.t, m = Math.min(a, b), k = 1 - Math.pow(1 - raceT(), 2);
+      for (const [v, col, rad] of [[b, '--blue', ri - 4], [a, '--accent', ri + 4]]) {
+        const to = (isFinite(v) ? m / v : 0) * k * TAU, th = to - TAU / 4;
+        circle(rad, css(col), 0.75, 2.5, 0, to);
+        ctx.globalAlpha = 1; ctx.fillStyle = css(col); ctx.beginPath(); ctx.arc(c + rad * Math.cos(th), c + rad * Math.sin(th), 4.5, 0, TAU); ctx.fill();
+      }
+    }
     ctx.globalAlpha = 1;
   }
   let prevT = now();
   function frame() {
     const t = now(), dt = (t - prevT) / 1000; prevT = t;
-    if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3) tick();
+    if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3 || t - R.stopT < REM.race + 200) tick();
     if (P && P.playing) {
       P.t += dt / 0.3;
       if (P.t >= 1) { C.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } }
@@ -489,11 +576,16 @@
   }
   function stop() {
     const t = (now() - R.t0) / 1000, b = bestOf(), x = { t: Math.round(t * 1000) / 1000, pen: R.pen || 0, at: Math.floor(Date.now() / 1000), scr };
+    if (rem && rem.scr === scr) { x.re = { t: rem.t, at: rem.at }; rem = null; }
+    const g0 = S.goal ? goalSteps() : [];
     S.times.unshift(x); save();
+    const hit = S.goal ? goalSteps().filter((g, i) => g.ok && !g0[i].ok).pop() : null; R.goal = hit ? hit.k : '';
     R.ph = 0; R.stopT = now(); R.fresh = true; R.pb = isFinite(eff(x)) && (b == null || eff(x) < b);
     buzz(R.pb ? [20, 60, 20] : 25); wake(false);
     newScr(); render(); if (R.pb && b != null) H.best();
   }
+  // 直前の記録を OK / +2 / DNF に直す。自己ベストかどうかも数え直す
+  function setPen(i) { if (S.times[0].pen !== i) R.goal = ''; S.times[0].pen = i; save(); R.fresh = true; R.pb = isPb(0); render(); }
   function cancelInsp() { R.insp = false; R.ph = 0; wake(false); tick(); }
 
   function mtPress(el) {
@@ -538,7 +630,7 @@
     scr3d() { U.modal = { type: 'scr', scr, cube: C.make(scr) }; renderModal(); paint(); },
     resetView() { VW.cv = { yaw: -38, pitch: 28 }; VW.mcv = { yaw: -38, pitch: 28 }; paint(); },
     insp() { S.insp = !S.insp; save(); render(); },
-    pen(i) { S.times[0].pen = i; save(); R.pb = false; render(); },
+    pen(i) { setPen(i); },
     discard() { S.times.shift(); save(); R.fresh = false; R.pb = false; render(); },
     cancelInsp,
     sort(i) { U.sort = i; render(); },
@@ -551,6 +643,19 @@
     live(i) { S.live = i; save(); render0(); },
     deco(i) { S.deco = i; save(); render0(); },
     sleigh() { H.sleigh(); },
+    rem(i) { S.rem = i; if (i && rem && !R.ph && !R.insp) { if (scr === rem.scr) newScr(); rem = null; } save(); render0(); },
+    card(i) { U.modal = { type: 'card', i }; renderModal(); },
+    async cardShare() {
+      if (!cardFile) return;
+      const i = U.modal.i, text = F('shareText', fmt(eff(S.times[i])), isPb(i)) + '\nhttps://kyuburu.amanolab.jp';
+      try { await navigator.share({ files: [cardFile], text }); } catch (e) { if (e.name !== 'AbortError') ACT.cardSave(); }
+    },
+    cardSave() { if (!cardFile) return; const a = document.createElement('a'), u = URL.createObjectURL(cardFile); a.href = u; a.download = cardFile.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); },
+    goalSet() { S.goal = goalGuess(); U.goalEdit = true; save(); render(); },
+    goalEdit() { U.goalEdit = true; render(); },
+    goalStep(i) { const st = goalStep(i > 0 ? S.goal + 0.01 : S.goal); S.goal = Math.max(1, Math.min(600, i > 0 ? Math.floor(S.goal / st + 1) * st : Math.ceil(S.goal / st - 1) * st)); save(); render(); },
+    goalDone() { U.goalEdit = false; render(); },
+    goalOff() { S.goal = 0; U.goalEdit = false; save(); render(); },
     scrMove(i) { if (R.ph || R.insp) return; moveScr(i); R.fresh = false; R.pb = false; render(); },
     copy() { const el = $('#exp'); el.select(); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(() => document.execCommand('copy')); U.msg = T('copied'); $('#setmsg').textContent = U.msg; },
     import() {
@@ -558,7 +663,7 @@
       if (!d || !Array.isArray(d.times) || !d.times.every(x => typeof x.t === 'number')) { $('#setmsg').textContent = T('badData'); return; }
       if (!confirm(T('resetAsk'))) return;
       for (const k of ['times', 'known', 'ptimes', 'cres', 'myAlgs', 'qlog']) S[k] = Array.isArray(d[k]) ? d[k] : [];
-      S.insp = d.insp !== false; S.crossN = +d.crossN || 0; if (d.theme) S.theme = d.theme; S.live = +d.live || 0; S.deco = +d.deco || 0; save(); U.msg = T('loaded'); render();
+      S.insp = d.insp !== false; S.crossN = +d.crossN || 0; if (d.theme) S.theme = d.theme; S.live = +d.live || 0; S.deco = +d.deco || 0; S.goal = +d.goal || 0; S.rem = +d.rem || 0; save(); U.msg = T('loaded'); render();
     },
     pstep(i) { const d = i > U.pstep ? 1 : -1; U.pstep = i; U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
     pm(i) { U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
@@ -623,7 +728,7 @@
     if (e.code === 'Escape') { if (R.insp || R.ph) cancelInsp(); else if (U.modal) ACT.close(); return; }
     if (U.view === 0 && !U.modal && !R.insp && !R.ph) {
       const d = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
-      if (d != null && S.times[0]) { S.times[0].pen = d; save(); R.fresh = true; R.pb = false; return render(); }     // 直前の記録を OK / +2 / DNF に
+      if (d != null && S.times[0]) return setPen(d);     // 直前の記録を OK / +2 / DNF に
       if ((e.code === 'Delete' || e.code === 'Backspace') && S.times[0]) { if (confirm(T('delAsk'))) { S.times.shift(); save(); R.fresh = false; R.pb = false; render(); } return; }
       if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { e.preventDefault(); return ACT.scrMove(e.code === 'ArrowRight' ? 1 : -1); }
     }
@@ -637,7 +742,7 @@
   window.addEventListener('resize', () => { paint(); tick(); });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.__app = { S, U, R, M, ACT, render, press, release, get P() { return P; } };   // 動作確認用
+  window.__app = { S, U, R, M, ACT, render, press, release, REM, newScr, get scr() { return scr; }, get rem() { return rem; }, get P() { return P; } };   // 動作確認用
   H.init({ S, T, xmasLeft: k => F('xmasLeft', k), render: render0, view: () => U.view, modal: () => !!U.modal, busy: () => R.insp || R.ph > 0 || M.ph > 0 });
   setPlayer(); render(); requestAnimationFrame(frame);
 })();
