@@ -1,0 +1,84 @@
+// 記録の入れ物: 種目と仕分けごとに分けて、端末の中 (localStorage) に置く。csTimer の書き出しも読む。
+(root => {
+  'use strict';
+  const KEY = 'kyuburu-timer-v1', OLD = 'kyuburu-timer-before-events', EV = root.Puzzles.EV;
+  const num = (v, d = 0) => isFinite(+v) ? +v : d;
+  const okTime = x => x && typeof x.t === 'number' && isFinite(x.t) && isFinite(x.at);
+
+  // 読み込んだものを、いまの形 (sess の並び) にそろえる。昔の形は times が 1 本だけだった
+  function shape(d) {
+    const S = Object.assign({ insp: true, known: [], ptimes: [], cres: [], crossN: 0, myAlgs: [], qlog: [], lang: '', theme: 'sumi', live: 0, deco: 0, rem: 0 }, d);
+    const old = Array.isArray(d.times) ? d.times.filter(okTime) : [];
+    let sess = Array.isArray(d.sess) ? d.sess.filter(s => s && EV[s.ev] && Array.isArray(s.times)).map((s, i) => ({ id: num(s.id, i + 1), ev: s.ev, name: String(s.name || ''), times: s.times.filter(okTime), goal: num(s.goal) })) : [];
+    const ids = new Set(); for (const s of sess) { while (ids.has(s.id)) s.id++; ids.add(s.id); }
+    if (!sess.length) sess = [{ id: 1, ev: '333', name: '', times: old, goal: num(d.goal) }];
+    else if (old.length) { const to = sess.find(s => s.ev === '333') || (sess.push({ id: Math.max(...sess.map(s => s.id)) + 1, ev: '333', name: '', times: [], goal: 0 }), sess[sess.length - 1]); merge(to, old); }   // 古い版のアプリが書き足したぶん
+    delete S.times; delete S.goal;
+    S.sess = sess; S.cur = sess.some(s => s.id === d.cur) ? d.cur : sess[0].id;
+    // times と goal は、いま選んでいる仕分けのもの
+    Object.defineProperties(S, { now: { get: () => S.sess.find(s => s.id === S.cur) }, times: { get: () => S.now.times, set: v => { S.now.times = v; } }, goal: { get: () => S.now.goal, set: v => { S.now.goal = v; } } });
+    return S;
+  }
+  function load() {
+    let raw = null, d = null; try { raw = localStorage.getItem(KEY); d = JSON.parse(raw); } catch (e) { /* 初めての人と同じに扱う */ }
+    if (d && !d.sess && d.times && d.times.length) try { localStorage.setItem(OLD, raw); } catch (e) { /* 控えが置けなくても進む */ }
+    return shape(d || {});
+  }
+  // 保存できたら true。いっぱいのときは、移行前の控えを消してもう一度だけ試す
+  function save(S) {
+    const s = JSON.stringify(S);
+    try { localStorage.setItem(KEY, s); return true; } catch (e) { /* 下でもう一度 */ }
+    try { localStorage.removeItem(OLD); localStorage.setItem(KEY, s); return true; } catch (e) { return false; }
+  }
+  function add(S, ev, name = '') { const s = { id: Math.max(0, ...S.sess.map(x => x.id)) + 1, ev, name, times: [], goal: 0 }; S.sess.push(s); return s; }
+  // 同じ記録 (時刻とタイムが同じ) は足さない。新しい順に並べる。足した数を返す
+  function merge(s, list) {
+    const k = x => x.at + '|' + x.t, have = new Set(s.times.map(k)), fresh = list.filter(x => !have.has(k(x)) && have.add(k(x)));
+    s.times = [...s.times, ...fresh].map((x, i) => [x, i]).sort((a, b) => b[0].at - a[0].at || a[1] - b[1]).map(x => x[0]); return fresh.length;
+  }
+
+  // ---- csTimer ----
+  const TYPE = [[/^333oh/, '333oh'], [/^(333ni|333bld|r3ni|nocache_333bld)/, '333bf'], [/^333fm/, '333fm'], [/^222/, '222'], [/^444/, '444'], [/^555/, '555'], [/^666/, '666'], [/^777/, '777'], [/^(mgm|minx)/, 'minx'], [/^pyr/, 'pyram'], [/^skb/, 'skewb'], [/^(sq|sq1)/, 'sq1'], [/^clk/, 'clock']];
+  const NAME = [[/one.?hand|\boh\b|片手/i, '333oh'], [/\bbld\b|blind|目隠/i, '333bf'], [/\bfmc?\b|最少/i, '333fm'], [/mega|メガ/i, 'minx'], [/pyra|ピラ/i, 'pyram'], [/skewb|スキューブ/i, 'skewb'], [/sq(uare)?[- ]?1|スクエア/i, 'sq1'], [/clock|クロック/i, 'clock'], [/([2-7])\s*[x×]\s*\1/i, m => ({ 2: '222', 3: '333', 4: '444', 5: '555', 6: '666', 7: '777' })[m[1]]]];
+  function guess(type, name) {
+    for (const [re, ev] of TYPE) if (re.test(type || '')) return ev;
+    if (!type || type === '333') for (const [re, ev] of NAME) { const m = re.exec(name); if (m) return typeof ev === 'function' ? ev(m) : ev; }
+    return '333';
+  }
+  // 読めたら [{ev, name, times}]、csTimer のものでなければ null
+  function csTimer(d) {
+    if (!d || typeof d !== 'object') return null;
+    const ks = Object.keys(d).filter(k => /^session\d+$/.test(k)); if (!ks.length) return null;
+    let info = {}; try { const p = d.properties || {}; info = typeof p.sessionData === 'string' ? JSON.parse(p.sessionData) : p.sessionData || {}; } catch (e) { /* 名前なしで読む */ }
+    const out = [];
+    for (const k of ks) {
+      let list = d[k]; if (typeof list === 'string') try { list = JSON.parse(list); } catch (e) { list = []; }
+      if (!Array.isArray(list) || !list.length) continue;
+      const n = k.slice(7), i = info[n] || {}, raw = String(i.name ?? n), name = /^\d+$/.test(raw) ? `csTimer ${raw}` : raw, ev = guess((i.opt || {}).scrType, raw), times = [];
+      list.forEach((e, j) => {
+        if (!Array.isArray(e) || !Array.isArray(e[0]) || !isFinite(e[0][1])) return;
+        const [pen, ms] = e[0]; let t = ms / 1000;
+        if (ev === '333fm') t = Math.round(t < 1.5 ? t * 100 : t); else if (pen > 2000) t += (pen - 2000) / 1000;
+        const x = { t, pen: pen < 0 ? 2 : pen > 0 ? 1 : 0, at: num(e[3], 0) || 946684800 + j }; if (e[1]) x.scr = String(e[1]).trim(); if (e[2]) x.c = String(e[2]);
+        times.push(x);
+      });
+      if (times.length) out.push({ ev, name, times: times.reverse() });
+    }
+    return out;
+  }
+  // 読み込んだものを足す。場所が足りなければ、読み込む側の古い記録のスクランブルとメモを省いてもう一度。それでもだめなら元に戻して false
+  function addAll(S, list) {
+    const before = S.sess.slice(), keep = before.map(s => s.times);
+    for (const slim of [false, true]) {
+      const res = { sess: 0, times: 0, slim };
+      for (const l of list) {
+        let s = S.sess.find(x => x.ev === l.ev && x.name === l.name); if (!s) { s = add(S, l.ev, l.name); res.sess++; }
+        res.times += merge(s, slim ? l.times.map((x, i) => i < 500 ? x : { t: x.t, pen: x.pen, at: x.at }) : l.times);
+      }
+      if (save(S)) return res;
+      S.sess = before.slice(); S.sess.forEach((s, i) => { s.times = keep[i]; });
+    }
+    save(S); return false;
+  }
+  root.Store = { load, save, add, merge, shape, csTimer, addAll };
+})(window);
