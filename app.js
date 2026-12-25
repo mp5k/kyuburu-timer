@@ -189,6 +189,7 @@
     day.textContent = Daily.tab(); day.hidden = play; day.className = U.view === 4 ? 'on' : Daily.did() ? 'did' : '';
     $('#cancel').textContent = T('stopInsp');
     $('#tabs').innerHTML = TABS.map(i => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${T(['timer', 'times', 'stats', 'practice'][i])}</button>`).join('');
+    $('#view').classList.remove('fade');   // すべり込む動きは、画面を移った 1 回だけ (swap が付け直す)
     const tree = $('#xtree'); $('header').append(tree);   // 描き直しで消えないよう、いったん見出しへ戻す
     $('#view').innerHTML = [vTimer, vTimes, vStats, vPractice, Daily.view][U.view]();
     if (U.view === 0) $(innerWidth < 860 ? '.note' : '.ring').append(tree);   // 広い画面にはカードがないので、輪の左下に添える

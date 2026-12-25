@@ -4,14 +4,14 @@
   'use strict';
   const KEY = 'kyuburu-daily-v1', SITE = 'https://kyuburu.amanolab.jp/';
   const X = {
-    ja: { tab: '今日の1問', next: h => `次の問題まで ${h}`, streak: n => `${n} 日連続`, hot: (e, n) => `にぎわっている種目: ${e}（${n} 人）`, free: n => `まだ誰もいない種目: ${n}`, vs: (d, up) => up ? `昨日の自分より ${d} 速い` : `昨日の自分より ${d} 遅い`, vsM: (d, up) => `昨日の自分より ${d} 手${up ? '少ない' : '多い'}`, vsE: '昨日の自分と同じ', empty: '今なら 1 位', n: n => `${n} 人`, resume: 'つづきから', today: '今日', yest: '昨日', go: '挑戦する', goOn: 'つづきから挑戦する', none: 'まだ誰もいません。いま解けば 1 位です。', noneY: '参加した人はいませんでした。',
+    ja: { tab: '今日の1問', next: h => `次の問題まで ${h}`, streak: n => `${n} 日連続`, hot: (e, n) => `にぎわっている種目: ${e}（${n} 人）`, free: n => `まだ誰もいない種目: ${n}`, vs: (d, up) => up ? `昨日の自分より ${d} 速い` : `昨日の自分より ${d} 遅い`, vsM: (d, up) => `昨日の自分より ${d} 手${up ? '少ない' : '多い'}`, vsE: '昨日の自分と同じ', empty: '今なら 1 位', n: n => `${n} 人`, resume: 'つづきから', today: '今日', yest: '昨日', older: '前の日', newer: '次の日', pickDay: 'カレンダーを開く', calT: '自分の順位', calAll: '全種目', calSum: (d, a) => `参加 ${d} 日${a.map((n, i) => n ? ` ・ ${['🥇', '🥈', '🥉'][i]}${n}` : '').join('')}`, calNone: 'この月の参加はまだありません', calNote: '日付を押すと、その日の順位表を開きます。', week: '日月火水木金土', go: '挑戦する', goOn: 'つづきから挑戦する', none: 'まだ誰もいません。いま解けば 1 位です。', noneY: '参加した人はいませんでした。',
       load: '読み込んでいます…', fail: 'つながりませんでした。電波のある所で、もう一度試してください。', retry: 'もう一度', rank: (r, n) => `${n} 人中 ${r} 位`, rankS: r => `${r}位`, mv: n => `${n} 手`, change: '名前を変える', scr: 'この日の問題', you: 'あなた', late: '時間切れ', lateNote: '時間を過ぎたので、この種目の今日の挑戦は終わりました。',
       startT: '今日の 1 問に挑戦', rule1: '全員が同じ問題を解いて、タイムを競います。挑戦できるのは 1 日 1 回です。', rule2: m => `問題を見てから ${m} 分以内に解いて、登録してください。`, send: '参加すると、名前・この 1 本のタイム・端末を見分ける番号がサーバーに送られ、名前とタイムは順位表に載ります。ほかの記録は送りません。名前は最初に自動で付き、あとで変えられます。', see: '問題を見る', quit: 'やめる',
       sendT: 'このタイムで登録しますか？', sendNote: '登録すると、あとから変えられません。', reg: '登録する', later: 'あとで', pend: 'まだ登録していないタイムがあります', wait: '送っています…',
       share: '共有する', copy: '文をコピー', copied: 'コピーしました', post: 'X に投稿', img: '画像を保存', board: '順位表を見る', best: '今のところ 1 位！', cardT: e => `今日の${e}`, invite: '同じ問題に挑戦できます', text: (e, r, n, t, u) => `今日の${e} ${r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : ''}${r}位（${n}人中）${t}\n同じ問題に挑戦 → ${u}\n#キュブルタイマー`, textD: (e, u) => `今日の${e}に挑戦しました\n同じ問題に挑戦 → ${u}\n#キュブルタイマー`,
       nameT: '順位表の名前', nameNote: '12 文字まで。変えられるのは 1 日 1 回です。本名や連絡先は書かないでください。', nameDay: '今日はもう変えています。明日また変えられます。', nameBad: 'この名前は使えません', nameHid: '通報があったため、名前を自動のものに戻しました。', nameAuto: '自動で付ける', ok: '決定', leave: '参加をやめて、記録を消す', leaveAsk: 'サーバーにある名前と順位の記録をすべて消しますか？ 元には戻せません。端末の中の記録は残ります。',
       rep: n => `「${n}」を、ふさわしくない名前として通報しますか？`, repOk: '通報しました', repNo: '通報できるのは、今日の 1 問に参加したことがある人だけです。', close: '閉じる', busy: '少し待ってから、もう一度試してください。', blocked: 'この端末からは参加できません。', time: 'このタイムは登録できませんでした。', playing: '今日の1問' },
-    en: { tab: 'Daily', next: h => `next in ${h}`, streak: n => `${n}-day streak`, hot: (e, n) => `Busiest: ${e} (${n})`, free: n => `Still empty: ${n}`, vs: (d, up) => `${d} ${up ? 'faster' : 'slower'} than yesterday`, vsM: (d, up) => `${d} ${up ? 'fewer' : 'more'} moves than yesterday`, vsE: 'Same as yesterday', empty: 'be the first', n: n => `${n} in`, resume: 'resume', today: 'Today', yest: 'Yesterday', go: 'Take the challenge', goOn: 'Resume the challenge', none: 'Nobody yet. Solve now and you are first.', noneY: 'Nobody took part.',
+    en: { tab: 'Daily', next: h => `next in ${h}`, streak: n => `${n}-day streak`, hot: (e, n) => `Busiest: ${e} (${n})`, free: n => `Still empty: ${n}`, vs: (d, up) => `${d} ${up ? 'faster' : 'slower'} than yesterday`, vsM: (d, up) => `${d} ${up ? 'fewer' : 'more'} moves than yesterday`, vsE: 'Same as yesterday', empty: 'be the first', n: n => `${n} in`, resume: 'resume', today: 'Today', yest: 'Yesterday', older: 'Previous day', newer: 'Next day', pickDay: 'Open the calendar', calT: 'My ranks', calAll: 'All events', calSum: (d, a) => `${d} day${d === 1 ? '' : 's'}${a.map((n, i) => n ? ` · ${['🥇', '🥈', '🥉'][i]}${n}` : '').join('')}`, calNone: 'No results in this month yet', calNote: 'Press a day to open its board.', week: 'SMTWTFS', go: 'Take the challenge', goOn: 'Resume the challenge', none: 'Nobody yet. Solve now and you are first.', noneY: 'Nobody took part.',
       load: 'Loading…', fail: 'Could not connect. Please try again when you are online.', retry: 'Try again', rank: (r, n) => `#${r} of ${n}`, rankS: r => `#${r}`, mv: n => `${n} moves`, change: 'Change name', scr: 'Scramble of the day', you: 'you', late: 'time is up', lateNote: 'Time ran out, so today\'s attempt for this event is over.',
       startT: 'Daily challenge', rule1: 'Everyone solves the same scramble. You get one attempt per day.', rule2: m => `Solve and submit within ${m} minutes after seeing the scramble.`, send: 'If you take part, your name, this one time and a number that identifies this device are sent to the server, and the name and time appear on the board. Your other times are never sent. You start with an automatic name and can change it later.', see: 'Show the scramble', quit: 'Leave',
       sendT: 'Submit this time?', sendNote: 'You cannot change it afterwards.', reg: 'Submit', later: 'Later', pend: 'You have a time that is not submitted yet', wait: 'Sending…',
@@ -19,10 +19,12 @@
       nameT: 'Name on the board', nameNote: 'Up to 12 characters, once a day. Please do not use your full name or contact details.', nameDay: 'You already changed it today. Try again tomorrow.', nameBad: 'That name cannot be used', nameHid: 'Your name was reported, so it was set back to an automatic one.', nameAuto: 'Automatic', ok: 'OK', leave: 'Leave and delete my results', leaveAsk: 'Delete your name and all results on the server? This cannot be undone. Times on this device stay.',
       rep: n => `Report "${n}" as an inappropriate name?`, repOk: 'Reported', repNo: 'Only people who have taken part can report.', close: 'Close', busy: 'Please wait a moment and try again.', blocked: 'This device cannot take part.', time: 'This time could not be submitted.', playing: 'Daily' }
   };
-  let A, me = {}, info = null, brd = null, ev = '333', back = 0, busy = false, msg = '', res = null, file = null, seq = 0;
+  let A, me = {}, info = null, brd = null, ev = '333', back = 0, busy = false, loading = false, stale = false, msg = '', res = null, file = null, seq = 0;
   try { me = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { me = {}; }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) { /* 残せなくても、その場では使える */ } };
   const t = (k, ...a) => { const v = X[A.lang()][k]; return typeof v === 'function' ? v(...a) : v; }, esc = s => A.esc(s);
+  const FIRST = 20812;   // 始めた日 (2026-12-25)。これより前には遡らない
+  const today = () => Math.floor((Date.now() + 32400000) / 86400000);
   const evN = id => Puzzles.EV[id][A.lang()], time = (id, x) => x.pen === 2 ? 'DNF' : id === '333fm' ? t('mv', x.t) : A.fmtT((x.t + (x.pen === 1 ? 2000 : 0)) / 1000) + (x.pen === 1 ? '+' : '');
   const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
   async function call(method, path, body) {
@@ -34,39 +36,69 @@
   const why = e => ({ busy: t('busy'), blocked: t('blocked'), late: t('lateNote'), time: t('time'), sol: t('time'), nameBad: t('nameBad'), nameDay: t('nameDay') })[e.code] || t('fail');
   const show = () => { if (A.U.view === 4 && !A.U.modal) A.render(); }, modal = m => { A.U.modal = m; A.renderModal(); };
 
-  // 順位表を読みにいく。続けて押されたときは、最後のものだけを使う
-  async function load() {
-    const n = ++seq; brd = null; msg = ''; show();
-    try { const [a, b] = await Promise.all([call('GET', 'today'), back ? null : call('GET', 'board?ev=' + ev)]); if (n !== seq) return; info = a; info.at = Date.now(); if (a.mine && a.mine.some(m => m.done) && me.did !== a.day) { me.did = a.day; keep(); } brd = b || await call('GET', `board?ev=${ev}&day=${a.day - 1}`); if (n !== seq) return; if (me.pend && me.pend.day < a.day - 1) { delete me.pend; keep(); } }
+  const base = () => info ? info.day : today(), dayAt = () => base() - back;
+  const dayName = () => back === 0 ? t('today') : back === 1 ? t('yest') : new Date(dayAt() * 86400000).toLocaleDateString(A.lang(), { timeZone: 'UTC', month: 'numeric', day: 'numeric', weekday: 'short' });
+  const past = () => info && info.past && info.past.day === dayAt() ? info.past : null;
+  function goDay(b) { b = Math.max(0, Math.min(base() - FIRST, b)); if (b !== back) { back = b; load(); } }
+  // 順位表を読みにいく。続けて押されたときは、最後のものだけを使う。quiet: いまの表示を残したまま、裏で新しくする
+  async function load(quiet) {
+    const n = ++seq; stale = false; msg = ''; if (!quiet) { brd = null; show(); }
+    try { const d = back ? 'day=' + dayAt() : '', [a, b] = await Promise.all([call('GET', 'today' + (d && '?' + d)), call('GET', 'board?ev=' + ev + (d && '&' + d))]); if (n !== seq) return; info = a; info.at = Date.now(); brd = b; me.name = a.user && a.user.name; keep(); if (a.mine && a.mine.some(m => m.done) && me.did !== a.day) { me.did = a.day; keep(); } if (me.pend && me.pend.day < a.day - 1) { delete me.pend; keep(); } }
     catch (e) { if (n !== seq) return; msg = why(e); }
     show();
   }
   const mineOf = id => info && info.mine && info.mine.find(m => m.ev === id), medal = r => ['🥇', '🥈', '🥉'][r - 1] || '';
   const hm = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
   function state(id) {
+    if (back) { const p = past(), m = p && p.mine.find(x => x.ev === id && x.done), n = p && p.n[id]; return !p ? '' : m ? m.pen === 2 ? 'DNF' : `<em>${medal(m.rank)}${t('rankS', m.rank)}</em> / ${n}` : n ? t('n', n) : '—'; }
     const m = mineOf(id), n = info ? info.n[id] || 0 : null; if (n == null) return ''; if (m && m.done) return m.pen === 2 ? 'DNF' : `<em>${medal(m.rank)}${t('rankS', m.rank)}</em> / ${n}`; if (m) return m.left > 0 ? `<em>${t('resume')}</em>` : t('late');
     return n ? t('n', n) : `<u>${t('empty')}</u>`;
   }
   function view() {
-    if (!info && !msg && !busy) { busy = true; setTimeout(() => load().finally(() => { busy = false; }), 0); }
+    if (!info) brd = null;
+    if ((!info || stale) && !msg && !loading) { loading = true; setTimeout(() => load(true).finally(() => { loading = false; }), 0); }
     const m = back ? null : mineOf(ev), u = info && info.user;
-    let h = `<div class="stack daily"><div class="row"><div class="h grow">${t('tab')}</div>${info && info.streak > 1 ? `<span class="pill" style="--c:var(--orange)">${t('streak', info.streak)}</span>` : ''}<span class="small muted">${info ? t('next', hm(info.left - (Date.now() - info.at))) : ''}</span></div>`;
+    let h = `<div class="stack daily"><div class="row" style="min-height:34px"><div class="h grow">${t('tab')}</div>${info && info.streak > 1 ? `<span class="pill" style="--c:var(--orange)">${t('streak', info.streak)}</span>` : ''}<span class="small muted">${info ? t('next', hm(info.left - (Date.now() - info.at))) : ''}</span></div>`;
     if (u) h += `<div class="card row"><div class="grow"><b>${esc(u.name)}</b>${u.hidden ? `<div class="small" style="color:var(--orange)">${t('nameHid')}</div>` : ''}</div><button class="pill" data-a="dName">${t('change')}</button></div>`;
+    else if (!info && me.name) h += `<div class="card row"><div class="grow"><b>${esc(me.name)}</b></div><button class="pill" disabled>${t('change')}</button></div>`;   // 届くまでの間も場所を取っておき、一覧がずれないようにする
     if (me.pend) h += `<button class="btn main" data-a="dSendOpen">${t('pend')}</button>`;
-    if (info) { const top = Puzzles.EVENTS.map(e => [e.id, info.n[e.id] || 0]).sort((a, b) => b[1] - a[1]), free = top.filter(x => !x[1]).length; if (top[0][1]) h += `<div class="small muted">${esc(t('hot', evN(top[0][0]), top[0][1]))}${free ? ' ・ ' + t('free', free) : ''}</div>`; }
+    const src = back ? past() : info;
+    if (src) { const top = Puzzles.EVENTS.map(e => [e.id, src.n[e.id] || 0]).sort((a, b) => b[1] - a[1]), free = top.filter(x => !x[1]).length; h += `<div class="small muted">${[top[0][1] ? esc(t('hot', evN(top[0][0]), top[0][1])) : back ? t('noneY') : '', free && !back ? t('free', free) : ''].filter(Boolean).join(' ・ ')}</div>`; } else h += '<div class="small muted">&nbsp;</div>';
     h += `<div class="evs">${Puzzles.EVENTS.map(e => `<button class="${e.id === ev ? 'on' : ''}" data-a="dEv" data-v="${e.id}"><canvas data-ev="${e.id}"></canvas><b>${esc(evN(e.id))}</b><span>${state(e.id)}</span></button>`).join('')}</div>`;
-    h += `<div class="row"><div class="h grow">${esc(evN(ev))}</div><div class="chips">${[t('today'), t('yest')].map((x, i) => `<button class="chip ${back === i ? 'on' : ''}" data-a="dDay" data-i="${i}">${x}</button>`).join('')}</div></div>`;
+    h += `<div class="row"><div class="h grow">${esc(evN(ev))}</div><div class="dnav"><button data-a="dDay" data-i="1" aria-label="${t('older')}" ${dayAt() <= FIRST ? 'disabled' : ''}>‹</button><button class="dlab" data-a="dCal" aria-label="${dayName()} ${t('pickDay')}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 4.5h12v9H2zM2 7h12M5 2.5v3M11 2.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>${dayName()}</span></button><button data-a="dDay" data-i="-1" aria-label="${t('newer')}" ${back ? '' : 'disabled'}>›</button></div></div>`;
     if (msg) return h + `<div class="card" style="text-align:center"><p class="small muted">${esc(msg)}</p><button class="btn soft" data-a="dLoad">${t('retry')}</button></div></div>`;
     if (!back && !(m && m.done) && info) h += m && m.left <= 0 ? `<div class="card small muted">${t('lateNote')}</div>` : `<button class="btn main" data-a="dStart">${m ? t('goOn') : t('go')}</button>`;
     if (m && m.done && m.rank) h += `<button class="btn soft" data-a="dResult">${medal(m.rank)} ${t('rank', m.rank, info.n[ev] || 1)} ・ ${t('share')}</button>`;
-    if (!brd) return h + `<p class="small muted" style="text-align:center">${t('load')}</p></div>`;
+    if (!info) h += `<button class="btn soft" disabled>${t('load')}</button>`;
+    if (!brd) return h + `<p class="small muted" style="text-align:center">${info ? t('load') : '&nbsp;'}</p></div>`;
     h += brd.list.length ? `<div class="board">${brd.list.map(r => `<div class="${r.me ? 'me' : ''}"><i>${r.rank ? medal(r.rank) || r.rank : '—'}</i>${r.me ? `<b>${esc(r.name)}<small>${t('you')}</small></b>` : `<button data-a="dReport" data-i="${r.id}" data-v="${esc(r.name)}">${esc(r.name)}</button>`}<span>${time(ev, r)}</span></div>`).join('')}</div>` : `<p class="small muted" style="text-align:center">${t(back ? 'noneY' : 'none')}</p>`;
     if (brd.scr) h += `<div class="card"><div class="label">${t('scr')}</div><div class="alg pre" style="font-size:13px">${esc(brd.scr)}</div></div>`;
     return h + '</div>';
   }
 
+  // カレンダー: 月ごとに自分の順位を読む。参加していない人のときは、日付を選ぶためだけに使う
+  let cal = null, hist = {};
+  const calRange = () => [Date.UTC(cal.y, cal.m, 1) / 86400000, Date.UTC(cal.y, cal.m + 1, 0) / 86400000];
+  async function month() {
+    if (!me.uid) return; const [a, b] = calRange(), k = me.uid + a; msg = '';
+    try { hist[k] = (await call('GET', `month?from=${a}&to=${b}`)).list; } catch (e) { msg = why(e); }
+    if (A.U.modal && A.U.modal.type === 'dcal' && calRange()[0] === a) A.renderModal();
+  }
+  function calView() {
+    const [a, b] = calRange(), all = (hist[me.uid + a] || []).filter(r => cal.all || r[1] === ev), best = {}, cnt = [0, 0, 0];
+    for (const r of all) { if (r[2] && r[2] < 4) cnt[r[2] - 1]++; const c = best[r[0]]; if (!c || (r[2] || 1e9) < (c[2] || 1e9)) best[r[0]] = r; }
+    const cells = Array(new Date(a * 86400000).getUTCDay()).fill('<span></span>');
+    for (let d = a; d <= b; d++) { const r = best[d], off = d < FIRST || d > base(); cells.push(`<button data-a="dCalDay" data-i="${d}" ${r && cal.all ? `data-v="${r[1]}"` : ''} ${off ? 'disabled' : ''} class="${r ? 'got' : ''} ${d === dayAt() ? 'on' : ''}"><i>${d - a + 1}</i><b>${!r ? '' : r[2] ? medal(r[2]) || t('rankS', r[2]) : 'DNF'}</b></button>`); }
+    const n = Object.keys(best).length;
+    return `<div class="row"><div class="h grow">${t('calT')}</div><div class="chips"><button class="chip ${cal.all ? 'on' : ''}" data-a="dCalAll" data-i="1">${t('calAll')}</button><button class="chip ${cal.all ? '' : 'on'}" data-a="dCalAll" data-i="0">${esc(evN(ev))}</button></div></div>
+      <div class="dnav wide"><button data-a="dCalM" data-i="-1" aria-label="${t('older')}" ${a <= FIRST ? 'disabled' : ''}>‹</button><b>${new Date(a * 86400000).toLocaleDateString(A.lang(), { timeZone: 'UTC', year: 'numeric', month: 'long' })}</b><button data-a="dCalM" data-i="1" aria-label="${t('newer')}" ${b >= base() ? 'disabled' : ''}>›</button></div>
+      <div class="dcal">${[...t('week')].map(x => `<small>${x}</small>`).join('')}${cells.join('')}</div>
+      <p class="small" style="text-align:center;min-height:22px">${msg ? esc(msg) : n ? t('calSum', n, cnt) : me.uid && !hist[me.uid + a] ? t('load') : t('calNone')}</p><p class="small muted" style="text-align:center">${t('calNote')}</p><button class="btn" data-a="close">${t('close')}</button>`;
+  }
+
   // ---- 重ねて出す画面 ----
   const M = {
+    dcal: calView,
     dstart: () => `<div class="h">${t('startT')} ・ ${esc(evN(ev))}</div><p>${t('rule1')}</p><p>${t('rule2', ev === '333fm' ? 70 : 30)}</p>${me.uid ? '' : `<div class="card small muted">${t('send')}</div>`}
       <div class="small" style="min-height:18px;margin-top:10px;color:var(--orange)">${esc(msg)}</div><div class="row"><button class="btn grow" data-a="close">${t('close')}</button><button class="btn main grow" data-a="dGo" ${busy ? 'disabled' : ''}>${busy ? t('wait') : t('see')}</button></div>`,
     dsend: () => { const p = me.pend; if (!p) return ''; return `<div class="label" style="text-align:center;margin-top:20px">${t('playing')} ・ ${esc(evN(p.ev))}</div><div class="mono" style="font-size:52px;text-align:center">${time(p.ev, p)}</div>
@@ -99,7 +131,8 @@
   // ---- 操作 ----
   async function rename(body) { try { msg = ''; info.user = (await call('POST', 'name', { ...body, lang: A.lang() })).user; A.U.modal = null; A.render(); load(); } catch (e) { msg = why(e); A.renderModal(); } }
   const ACT = {
-    dLoad() { info = null; load(); }, dEv(i, el) { ev = el.dataset.v; load(); }, dDay(i) { back = i; load(); },
+    dLoad() { info = null; load(); }, dEv(i, el) { ev = el.dataset.v; load(); }, dDay(i) { goDay(back + i); }, dCal() { const d = new Date(dayAt() * 86400000); cal = { y: d.getUTCFullYear(), m: d.getUTCMonth(), all: cal ? cal.all : true }; modal({ type: 'dcal' }); month(); }, dCalM(i) { const d = new Date(Date.UTC(cal.y, cal.m + i, 1)); cal.y = d.getUTCFullYear(); cal.m = d.getUTCMonth(); A.renderModal(); month(); }, dCalAll(i) { cal.all = !!i; A.renderModal(); },
+    dCalDay(i, el) { if (el.dataset.v) ev = el.dataset.v; A.U.modal = null; back = Math.max(0, base() - i); load(); A.renderModal(); },
     dStart() { msg = ''; modal({ type: 'dstart' }); },
     async dGo() {
       if (busy) return; busy = true; msg = ''; A.renderModal();
@@ -135,5 +168,5 @@
     const a = me.act; if (!a || a.scr !== scr) return false;
     me.pend = { day: a.day, ev: a.ev, t: a.ev === '333fm' ? x.t : Math.round(x.t * 1000), pen: x.pen, at: x.at }; if (x.sol) me.pend.sol = x.sol; delete me.act; keep(); msg = ''; info = null; modal({ type: 'dsend' }); return true;
   }
-  root.Daily = { init(a) { A = a; Object.assign(a.ACT, ACT); const q = new URLSearchParams(location.search).get('today'); if (q == null) return false; if (Puzzles.EV[q]) ev = q; history.replaceState(null, '', location.pathname); return true; }, view, modals: M, draw, done, tab: () => X[A.lang()].tab, did: () => me.did === Math.floor((Date.now() + 32400000) / 86400000), open() { info = null; msg = ''; }, on: scr => !!(me.act && me.act.scr === scr), bar: () => `<button class="evchip play" data-a="dQuit"><div><b>${t('playing')} ・ ${esc(evN(me.act.ev))}</b><span>${t('quit')} ×</span></div></button>`, stop() { if (me.act) { delete me.act; keep(); } } };
+  root.Daily = { init(a) { A = a; Object.assign(a.ACT, ACT); const q = new URLSearchParams(location.search).get('today'); if (q == null) return false; if (Puzzles.EV[q]) ev = q; history.replaceState(null, '', location.pathname); return true; }, view, modals: M, draw, done, tab: () => X[A.lang()].tab, did: () => me.did === today(), open() { msg = ''; back = 0; brd = brd && info && brd.day === info.day ? brd : null; if (info && info.day !== today()) info = null; stale = true; }, on: scr => !!(me.act && me.act.scr === scr), bar: () => `<button class="evchip play" data-a="dQuit"><div><b>${t('playing')} ・ ${esc(evN(me.act.ev))}</b><span>${t('quit')} ×</span></div></button>`, stop() { if (me.act) { delete me.act; keep(); } } };
 })(window);

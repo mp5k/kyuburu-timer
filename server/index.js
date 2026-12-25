@@ -44,6 +44,8 @@ async function mine(env, me, day) {
   const r = await env.DB.prepare(`SELECT a.ev, a.t, a.pen, a.done, a.start, CASE WHEN a.done = 1 AND a.pen < 2 THEN 1 + (SELECT count(*) FROM tries b JOIN users u ON u.id = b.user WHERE b.day = a.day AND b.ev = a.ev AND b.done = 1 AND b.score < a.score AND u.blocked = 0) END rank FROM tries a WHERE a.user = ? AND a.day = ?`).bind(me.id, day).all();
   return r.results.map(x => ({ ev: x.ev, t: x.t, pen: x.pen, done: !!x.done, rank: x.rank, left: x.done ? 0 : Math.max(0, x.start + limit(x.ev) - Date.now()) }));
 }
+// ある期間の、自分の順位 (カレンダー用)
+const span = async (env, me, a, b) => (await env.DB.prepare(`SELECT a.day, a.ev, CASE WHEN a.pen < 2 THEN 1 + (SELECT count(*) FROM tries b JOIN users u ON u.id = b.user WHERE b.day = a.day AND b.ev = a.ev AND b.done = 1 AND b.score < a.score AND u.blocked = 0) END rank FROM tries a WHERE a.user = ? AND a.done = 1 AND a.day BETWEEN ? AND ?`).bind(me.id, a, b).all()).results.map(r => [r.day, r.ev, r.rank]);
 async function streak(env, me, today) {
   const ds = (await env.DB.prepare('SELECT DISTINCT day FROM tries WHERE user = ? AND done = 1 ORDER BY day DESC LIMIT 400').bind(me.id).all()).results.map(r => r.day);
   let n = 0, d = ds[0] === today ? today : today - 1; for (const x of ds) { if (x !== d) break; n++; d--; } return n;
@@ -52,11 +54,17 @@ const profile = u => ({ name: u.name, auto: !!u.auto, hidden: !!u.hidden, canNam
 
 const API = {
   // いまの様子: 種目ごとの参加人数と、自分の結果
-  async 'GET today'(req, env) {
+  // ?day= を付けると、その日の人数と自分の結果も past に入れて返す
+  async 'GET today'(req, env, q) {
     const now = Date.now(), day = dayOf(now), me = await who(req, env, false);
-    const n = await env.DB.prepare('SELECT t.ev, count(*) n FROM tries t JOIN users u ON u.id = t.user WHERE t.day = ? AND t.done = 1 AND u.blocked = 0 GROUP BY t.ev').bind(day).all();
-    const o = { day, left: (day + 1) * DAY - 9 * 3600000 - now, n: Object.fromEntries(n.results.map(r => [r.ev, r.n])) };
+    const heads = async d => Object.fromEntries((await env.DB.prepare('SELECT t.ev, count(*) n FROM tries t JOIN users u ON u.id = t.user WHERE t.day = ? AND t.done = 1 AND u.blocked = 0 GROUP BY t.ev').bind(d).all()).results.map(r => [r.ev, r.n]));
+    const o = { day, left: (day + 1) * DAY - 9 * 3600000 - now, n: await heads(day) };
+    if (q.get('day')) { const d = Math.floor(+q.get('day')); if (!(d < day && d > day - 400)) throw new Stop('day'); o.past = { day: d, n: await heads(d), mine: me ? await mine(env, me, d) : [] }; }
     if (me) Object.assign(o, { user: profile(me), mine: await mine(env, me, day), streak: await streak(env, me, day) }); return o;
+  },
+  async 'GET month'(req, env, q) {
+    const a = Math.floor(+q.get('from')), b = Math.floor(+q.get('to')); if (!(a > 0 && b >= a && b - a <= 31)) throw new Stop('day');
+    return { list: await span(env, await who(req, env), a, b) };
   },
   async 'GET board'(req, env, q) {
     const today = dayOf(Date.now()), day = Math.floor(+(q.get('day') || today)); if (!(day <= today && day > today - 400)) throw new Stop('day');
