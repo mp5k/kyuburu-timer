@@ -254,7 +254,7 @@
         <div class="note" style="--c:var(--blue)"><b>${aoName(n1()).toUpperCase()}</b><span>${fmt(ao(n1()))}</span></div>
         <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(ao(12))}</span></div>
       </div>
-      <div class="grid">${idx.slice(0, 400).map(i => { const x = S.times[i]; return `<button class="cell ${eff(x) === b ? 'best' : ''} ${x.pen === 2 ? 'dnf' : ''}" data-a="time" data-i="${i}"><b>${show(x)}</b><span>${dayText(x.at)}</span></button>`; }).join('')}</div>
+      <div class="grid">${idx.slice(0, 400).map(i => { const x = S.times[i]; return `<button class="cell ${eff(x) === b ? 'best' : ''} ${x.pen === 2 ? 'dnf' : ''} ${show(x).length > 7 ? 'long' : ''}" data-a="time" data-i="${i}"><b>${show(x)}</b><span>${dayText(x.at)}</span></button>`; }).join('')}</div>
     </div>`;
   }
 

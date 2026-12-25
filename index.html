@@ -144,11 +144,11 @@ body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-even
 .ring.sp #ilabel { font-size: 15px; font-weight: 700; letter-spacing: .06em; margin-right: 0; height: 24px; } .ring.sp #hint { letter-spacing: 0; }
 
 /* 記録 */
-.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .cell { border-radius: 10px; position: relative; padding: 19px 4px 9px; text-align: center; background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .cell b { display: block; font-family: var(--mono); font-size: 15px; font-weight: 500; }
 .cell span { position: absolute; left: 8px; top: 5px; font-size: 10px; line-height: 1.2; color: var(--muted); }
-.cell.best b { color: var(--accent); } .cell.dnf b { color: var(--red); }
+.cell.long b { font-size: 12px; letter-spacing: -.03em; line-height: 1.5; } .cell.best b { color: var(--accent); } .cell.dnf b { color: var(--red); }
 .goal-edit { justify-content: space-between; margin: 8px 0 14px; } .goal-edit b { font-size: 22px; } .goal-edit .btn { width: 56px; font-size: 20px; padding: 8px 0; }
 .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
