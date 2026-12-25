@@ -109,12 +109,22 @@
     const list = S.times.filter(x => x.at <= lim && typeof x.scr === 'string' && !x.re && isFinite(eff(x)) && !used.has(x.scr) && x.scr.length >= 12);
     return list.length ? pick(list) : null;
   }
-  function nextScr() { const o = pickOld(); if (!o) return Z.scramble(S.now.ev); rem = { scr: o.scr, t: eff(o), at: o.at }; return o.scr; }
+  // スクランブルは貯めてある大会方式のものを使う。初めて開いた直後などで間に合わないときだけ、でたらめに回したものを出し、
+  // 出してすぐ (2.5 秒以内) に大会方式のものが届いたら入れかえる
+  let stand = 0, held = null;
+  function fresh() { const s = Deck.take(S.now.ev); held = s; stand = !s && Deck.kindOf(S.now.ev) ? performance.now() : 0; return s || Z.scramble(S.now.ev); }
+  Deck.listen((kind, s) => {
+    if (!stand || kind !== Deck.kindOf(S.now.ev)) return false;
+    const ok = performance.now() - stand < 2500 && hi === hist.length - 1 && !rem && !R.ph && !R.insp && !U.modal; stand = 0; if (!ok) return false;
+    hist[hi] = scr = held = s; if (U.view === 0) render(); return true;
+  });
+  window.addEventListener('pagehide', e => { if (!e.persisted && held && held === scr && R.ph !== 3) { Deck.back(S.now.ev, held); held = null; } });
+  function nextScr() { stand = 0; held = null; const o = pickOld(); if (!o) return fresh(); rem = { scr: o.scr, t: eff(o), at: o.at }; return o.scr; }
   let scr = nextScr();
   // スクランブルの履歴: 前のものに戻れる
   const hist = [scr]; let hi = 0;
   function moveScr(d) {
-    if (d > 0) { hi++; if (hi >= hist.length) hist.push(Z.scramble(S.now.ev)); if (hist.length > 60) { hist.shift(); hi--; } }
+    if (d > 0) { hi++; if (hi >= hist.length) hist.push(fresh()); if (hist.length > 60) { hist.shift(); hi--; } }
     else if (hi > 0) hi--;
     scr = hist[hi];
   }
@@ -834,4 +844,5 @@
   window.__app = { S, U, R, M, ACT, render, press, release, REM, newScr, go, get scr() { return scr; }, get rem() { return rem; }, get P() { return P; } };   // 動作確認用
   H.init({ S, T, xmasLeft: k => F('xmasLeft', k), render: render0, view: () => U.view, modal: () => !!U.modal, busy: () => R.insp || R.ph > 0 || M.ph > 0 });
   setPlayer(); render(); requestAnimationFrame(frame);
+  setTimeout(Deck.warm, 1500);   // ほかの種目のぶんも、落ち着いてから裏で用意しておく
 })();
