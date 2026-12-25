@@ -234,11 +234,12 @@
     ctx.lineJoin = 'round';
     for (const s of f.list) { path(ctx, shrink(s.pts.map(p => [x0 + p[0] * k, y0 + p[1] * k]), 0.9)); ctx.fillStyle = col[a[s.i]]; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 0.6; ctx.stroke(); }
   }
-  const has3d = ev => !['sq1', 'clock'].includes(EV[ev].p);
+  // 立体で見るときの最初の向き。クロックは正面寄り
+  const view0 = ev => EV[ev].p === 'clock' ? { yaw: -24, pitch: 16 } : { yaw: -38, pitch: 28 };
+  const eye = o => { const cy = cos(o.yaw * TAU / 360), sy = sin(o.yaw * TAU / 360), cp = cos(o.pitch * TAU / 360), sp = sin(o.pitch * TAU / 360); return v => { const x = v[0] * cy + v[2] * sy, z = -v[0] * sy + v[2] * cy; return [x, v[1] * cp - z * sp, v[1] * sp + z * cp]; }; };
   function draw3d(ctx, ev, scr, w, h, o) {
-    const id = EV[ev].p; if (!has3d(ev)) return drawNet(ctx, ev, scr, w, h, o.palette);
-    const P = solid(id), a = solidState(id, scr), col = colors(id, o.palette), cy = cos(o.yaw * TAU / 360), sy = sin(o.yaw * TAU / 360), cp = cos(o.pitch * TAU / 360), sp = sin(o.pitch * TAU / 360);
-    const view = v => { const x = v[0] * cy + v[2] * sy, z = -v[0] * sy + v[2] * cy; return [x, v[1] * cp - z * sp, v[1] * sp + z * cp]; };
+    const id = EV[ev].p; if (id === 'sq1') return drawSq1Solid(ctx, scr, w, h, o); if (id === 'clock') return drawClockSolid(ctx, scr, w, h, o);
+    const P = solid(id), a = solidState(id, scr), col = colors(id, o.palette), view = eye(o);
     const size = min(w, h) / 2.12 / P.size, oy = id === 'pyram' ? h * 0.1 : 0, proj = v => { const q = view(v), k = 1 + q[2] * 0.05; return [w / 2 + q[0] * size * k, h / 2 + oy - q[1] * size * k]; };
     ctx.lineJoin = 'round';
     for (const s of P.st) {
@@ -248,20 +249,59 @@
       path(ctx, shrink(pts, 0.86)); ctx.fillStyle = col[a[P.st.indexOf(s)]]; ctx.fill(); ctx.fillStyle = `rgba(0,0,0,${(1 - light).toFixed(3)})`; ctx.fill();
     }
   }
+  // スクエア1 の 1 個: 角かどうか、外側の面の色、横の色 (並び順に 1 つか 2 つ)。色は pal の番号。横は 青 橙 緑 赤
+  const SIDE = [5, 4, 2, 1];
+  function sqPiece(q) {
+    const corner = q <= 7 ? q % 2 === 0 : q % 2 === 1, top = q <= 7 ? 3 : 0;
+    if (!corner) return { corner, top, side: [SIDE[(q <= 7 ? q - 1 : 14 - q) / 2]] };
+    const z = (q <= 7 ? q : 15 - q) / 2, x = SIDE[(z + 3) % 4], y = SIDE[z]; return { corner, top, side: q <= 7 ? [x, y] : [y, x] };
+  }
+  // 立体にする。上から見て x が右、z が手前。1 個ずつを柱として、[{layer 1 上 / 0 真ん中 / -1 下, mid 中心から見た向き (度), half 広がりの半分 (度), faces: [{n, poly, c}]}] で返す。c が null の面は本体の色
+  const SQH = 0.34;
+  function sq1Solid(scr) {
+    const { p, mid } = sq1State(scr), out = [], at = (rad, deg) => [rad * cos(deg * TAU / 360), rad * sin(deg * TAU / 360)], e = 1 / cos(TAU / 24);
+    const prism = (layer, mid, half, pts, y0, y1, cTop, cBottom, cols) => {
+      const mx = pts.reduce((s, q) => s + q[0], 0) / pts.length, mz = pts.reduce((s, q) => s + q[1], 0) / pts.length, faces = [];
+      faces.push({ n: [0, 1, 0], c: cTop, poly: pts.map(([x, z]) => [x, y1, z]) }, { n: [0, -1, 0], c: cBottom, poly: pts.map(([x, z]) => [x, y0, z]) });
+      pts.forEach(([x, z], i) => { const [u, v] = pts[(i + 1) % pts.length]; let n = unit([v - z, 0, x - u]); if (n[0] * (x - mx) + n[2] * (z - mz) < 0) n = mul(n, -1); faces.push({ n, c: cols[i] ?? null, poly: [[x, y0, z], [u, y0, v], [u, y1, v], [x, y1, z]] }); });
+      out.push({ layer, mid, half, faces });
+    };
+    for (const o of [0, 12]) for (let i = 0; i < 12;) {
+      const k = sqPiece(p[o + i]), s = o ? -1 : 1, a = s * (105 + 30 * i) + (o ? 210 : 0);   // 下の層は、下から見た並びなので逆回り
+      const rim = k.corner ? [at(e, a), at(sqrt(2), a + s * 30), at(e, a + s * 60)] : [at(e, a), at(e, a + s * 30)];
+      prism(o ? -1 : 1, a + s * (k.corner ? 30 : 15), k.corner ? 30 : 15, [...rim, [0, 0]], o ? -1 : SQH, o ? -SQH : 1, o ? null : k.top, o ? k.top : null, k.side); i += k.corner ? 2 : 1;
+    }
+    // 真ん中の層: 切れ目で 2 つに分かれ、右側は切るたびに裏返る (切れ目に沿った向きが逆になる)
+    const c1 = [-Math.tan(TAU / 24), 1], c2 = [Math.tan(TAU / 24), -1], t = at(1, 105), turn = ([x, z]) => { const d = 2 * (x * t[0] + z * t[1]); return [x - d * t[0], z - d * t[1]]; };
+    prism(0, 195, 90, [c1, [-1, 1], [-1, -1], c2], -SQH, SQH, null, null, [1, 5, 4]);
+    prism(0, 15, 90, [c2, [1, -1], [1, 1], c1].map(q => mid ? q : turn(q)), -SQH, SQH, null, null, [4, 2, 1]);
+    return out;
+  }
+  function drawSq1Solid(ctx, scr, w, h, o) {
+    const view = eye(o), size = min(w, h) / 2.12 / sqrt(3), proj = v => { const q = view(v), k = 1 + q[2] * 0.05; return [w / 2 + q[0] * size * k, h / 2 - q[1] * size * k]; };
+    // 奥から描く: 層は見ている側が最後。同じ層の中は、中心から見て手前を向いているものほど最後。
+    // 真正面の向きをまたぐ 1 個は必ず最後、真後ろをまたぐ 1 個は必ず最初
+    const near = o.pitch >= 0 ? 1 : -1, off = a => abs(((a % 360) + 540) % 360 - 180), front = p => { const d = off(p.mid - 90 - o.yaw); return d < p.half ? -1 : 180 - d < p.half ? 999 : d; };
+    ctx.lineJoin = 'round';
+    for (const p of sq1Solid(scr).sort((a, b) => (a.layer - b.layer) * near || front(b) - front(a))) for (const s of p.faces) {
+      const n = view(s.n); if (n[2] <= 0.02) continue;
+      const pts = s.poly.map(proj), light = 0.78 + 0.22 * max(n[1] * 0.6 + n[2] * 0.6, 0);
+      path(ctx, pts); ctx.fillStyle = ctx.strokeStyle = '#101216'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke(); if (s.c == null) continue;
+      path(ctx, shrink(pts, 0.86)); ctx.fillStyle = o.palette[s.c]; ctx.fill(); ctx.fillStyle = `rgba(0,0,0,${(1 - light).toFixed(3)})`; ctx.fill();
+    }
+  }
   function drawSq1(ctx, scr, w, h, pal) {
-    const { p, mid } = sq1State(scr), r = min(w / 4.12, h / 2), side = [pal[5], pal[4], pal[2], pal[1]], up = pal[3], down = pal[0];   // 横の色: 青 橙 緑 赤
+    const { p, mid } = sq1State(scr), r = min(w / 4.12, h / 2), side = SIDE.map(i => pal[i]);
     const P = (cx, cy, rad, deg) => [cx + rad * cos(deg * TAU / 360), cy + rad * sin(deg * TAU / 360)];
     ctx.lineJoin = 'round'; ctx.strokeStyle = '#101216'; ctx.lineWidth = max(r * 0.03, 0.8);
     const fill = (pts, c) => { path(ctx, pts); ctx.fillStyle = c; ctx.fill(); ctx.stroke(); };
     [0, 12].forEach((o, k) => {
       const cx = w / 2 + (k ? 1 : -1) * r * 1.05, cy = h / 2, a0 = k ? -105 : 105, e = r / (sqrt(2)), i1 = e * 0.72;
       for (let i = 0; i < 12;) {
-        const q = p[o + i], corner = q <= 7 ? q % 2 === 0 : q % 2 === 1, a = a0 + i * 30, top = q <= 7 ? up : down;
+        const k = sqPiece(p[o + i]), corner = k.corner, c = k.side.map(x => pal[x]), a = a0 + i * 30, top = pal[k.top];
         // 辺のとがった先までの長さを 1 とすると、角の頂点は √2 cos15° 倍の所
         const R = rad => corner ? [P(cx, cy, rad, a), P(cx, cy, rad * sqrt(2) * cos(TAU / 24), a + 30), P(cx, cy, rad, a + 60)] : [P(cx, cy, rad, a), P(cx, cy, rad, a + 30)];
         const s = e * 1.0, A = R(i1), B = R(s);
-        let c;
-        if (corner) { const z = q <= 7 ? q : 15 - q, x = side[(z / 2 + 3) % 4], y = side[z / 2]; c = q <= 7 ? [x, y] : [y, x]; } else c = [side[((q <= 7 ? q : 14 - q) - (q <= 7 ? 1 : 0)) / 2]];
         for (let j = 0; j < A.length - 1; j++) fill([A[j], A[j + 1], B[j + 1], B[j]], c[j]);
         fill([[cx, cy], ...A], top);
         i += corner ? 2 : 1;
@@ -276,18 +316,40 @@
   function drawClock(ctx, scr, w, h, pal) {
     const { a, front } = clockState(scr), r = min(w / 4.12, h / 2);
     for (let k = 0; k < 2; k++) {
-      const cx = w / 2 + (k ? 1 : -1) * r * 1.05, cy = h / 2, isF = (k === 0) === front, body = isF ? pal[5] : '#414757', face = isF ? '#23262e' : pal[5], g = r * 0.56;
-      ctx.fillStyle = body; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.beginPath(); ctx.arc(cx + x * g, cy + y * g, r * 0.29, 0, TAU); ctx.fill(); }
-      ctx.beginPath(); ctx.arc(cx, cy, r * 0.93, 0, TAU); ctx.fill();
-      for (let i = 0; i < 9; i++) {
-        const x = cx + (i % 3 - 1) * g, y = cy + (Math.floor(i / 3) - 1) * g, d = r * 0.225, t = a[k * 9 + i] * TAU / 12;
-        ctx.fillStyle = face; ctx.beginPath(); ctx.arc(x, y, d, 0, TAU); ctx.fill();
-        ctx.fillStyle = pal[3]; ctx.beginPath(); ctx.arc(x, y - d * 0.86, max(d * 0.12, 0.8), 0, TAU); ctx.fill();
-        ctx.save(); ctx.translate(x, y); ctx.rotate(t); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(0, -d * 0.82); ctx.lineTo(d * 0.24, d * 0.1); ctx.arc(0, d * 0.1, d * 0.24, 0, TAU / 2); ctx.closePath(); ctx.fill(); ctx.restore();
-      }
+      ctx.save(); ctx.translate(w / 2 + (k ? 1 : -1) * r * 1.05, h / 2); clockFace(ctx, a.slice(k * 9, k * 9 + 9), (k === 0) === front, r, pal); ctx.restore();
     }
   }
+  const dim = (c, k) => { const n = parseInt(c.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * k)).join()})`; };
+  const clockBody = (isF, pal) => isF ? pal[5] : '#414757';
+  // 片面: 本体と 9 個の時計。中心が原点、半径 r
+  function clockFace(ctx, a, isF, r, pal) {
+    const g = r * 0.56, d = r * 0.225;
+    ctx.fillStyle = clockBody(isF, pal); for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.beginPath(); ctx.arc(x * g, y * g, r * 0.29, 0, TAU); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.93, 0, TAU); ctx.fill();
+    for (let i = 0; i < 9; i++) {
+      const x = (i % 3 - 1) * g, y = (Math.floor(i / 3) - 1) * g;
+      ctx.fillStyle = isF ? '#23262e' : pal[5]; ctx.beginPath(); ctx.arc(x, y, d, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal[3]; ctx.beginPath(); ctx.arc(x, y - d * 0.86, max(d * 0.12, 0.8), 0, TAU); ctx.fill();
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a[i] * TAU / 12); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(0, -d * 0.82); ctx.lineTo(d * 0.24, d * 0.1); ctx.arc(0, d * 0.1, d * 0.24, 0, TAU / 2); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  }
+  // 本体の外形 (円と、四すみのふくらみ) を細かい多角形にしたもの
+  const RIM = Array.from({ length: 144 }, (_, i) => { const a = i * TAU / 144, x = cos(a), y = sin(a); let r = 0.93; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const b = 0.56 * (x * u + y * v), c = 0.56 * 0.56 * 2 - 0.29 * 0.29, q = b * b - c; if (b > 0 && q >= 0) r = max(r, b + sqrt(q)); } return [x * r, y * r]; });
+  function drawClockSolid(ctx, scr, w, h, o) {
+    const { a, front } = clockState(scr), view = eye(o), size = min(w, h) / 2.2, T = 0.13, X = view([1, 0, 0]), Y = view([0, 1, 0]), Z = view([0, 0, 1]);
+    const proj = v => { const q = view(v); return [w / 2 + q[0] * size, h / 2 - q[1] * size]; }, see = Z[2] >= 0 ? 1 : -1;
+    // 側面: 向こう側から順に。手前の半分は表の色、奥の半分は裏の色
+    const quads = [];
+    RIM.forEach((p, i) => { const q = RIM[(i + 1) % RIM.length], n = view(unit([q[1] - p[1], p[0] - q[0], 0])); if (n[2] <= 0) return; quads.push({ p, q, n, z: view([p[0] + q[0], p[1] + q[1], 0])[2] }); });
+    for (const { p, q, n } of quads.sort((s, t) => s.z - t.z)) for (const s of [-see, see]) {
+      path(ctx, [proj([...p, 0]), proj([...q, 0]), proj([...q, s * T]), proj([...p, s * T])]);
+      ctx.lineWidth = 0.8; ctx.fillStyle = ctx.strokeStyle = dim(clockBody((s > 0) === front, o.palette), 0.6 + 0.2 * max(n[1], 0)); ctx.fill(); ctx.stroke();
+    }
+    // 見えている面。裏は左右が入れかわる
+    const [cx, cy] = proj([0, 0, see * T]);
+    ctx.save(); ctx.transform(X[0] * see, -X[1] * see, -Y[0], Y[1], cx, cy); clockFace(ctx, a.slice(see > 0 ? 0 : 9, see > 0 ? 9 : 18), (see > 0) === front, size, o.palette); ctx.restore();
+  }
 
-  const api = { EVENTS, EV, scramble, ratio, drawNet, draw3d, has3d, solid, solidState, sq1State, clockState, read };
+  const api = { EVENTS, EV, scramble, ratio, drawNet, draw3d, view0, sq1Solid, solid, solidState, sq1State, clockState, read };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Puzzles = api;
 })(typeof window !== 'undefined' ? window : globalThis);

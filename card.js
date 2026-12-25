@@ -2,7 +2,7 @@
 (root => {
   'use strict';
   const TAU = Math.PI * 2;
-  // o: {css, sans, time, unit, title, sub, app, url, date, scr, icon: (ctx, w, h) => 絵, wide: 横長の絵か}
+  // o: {css, sans, time, unit, title, sub, app, url, date, scr, icon: (ctx, w, h) => 絵}
   function draw(cv, o) {
     const W = cv.width = cv.height = 1080, ctx = cv.getContext('2d'), css = o.css, mono = css('--mono');
     const text = (s, x, y, font, col, align = 'left', a = 1) => { ctx.font = font; ctx.fillStyle = css(col); ctx.textAlign = align; ctx.globalAlpha = a; ctx.fillText(s, x, y); ctx.globalAlpha = 1; };
@@ -24,11 +24,11 @@
     if (o.sub) text(o.sub, cx, cy + (o.unit ? 136 : 118), fitFont(o.sub, 360, 32, s => `500 ${s}px ${o.sans}`), '--green', 'center');
     // 下: スクランブルした立方体と、その手順
     ctx.fillStyle = css('--surface'); ctx.beginPath(); ctx.roundRect(48, 806, W - 96, 226, 32); ctx.fill();
-    const toks = o.scr ? o.scr.split(/\s+/) : [], iw = o.wide ? 380 : 210, x = toks.length ? iw + 70 : 88;
+    const toks = o.scr ? o.scr.split(/\s+/) : [], iw = 210, x = toks.length ? iw + 70 : 88;
     if (toks.length) {
       ctx.save(); ctx.translate(62, 814); o.icon(ctx, iw, 210); ctx.restore();
       // 長いスクランブルは行を増やし、それでも読めない大きさになるなら載せない
-      const rows = toks.length <= 24 && !o.wide ? 2 : 4, per = Math.ceil(toks.length / rows), lines = Array.from({ length: rows }, (_, i) => toks.slice(i * per, (i + 1) * per).join(rows === 2 ? '  ' : ' ')).filter(Boolean);
+      const rows = toks.length <= 24 && o.scr.length <= 90 ? 2 : 4, per = Math.ceil(toks.length / rows), lines = Array.from({ length: rows }, (_, i) => toks.slice(i * per, (i + 1) * per).join(rows === 2 ? '  ' : ' ')).filter(Boolean);
       const long = lines.reduce((a, b) => b.length > a.length ? b : a, ''), f = fitFont(long, W - 96 - x, rows === 2 ? 34 : 26, z => `${z}px ${mono}`);
       if (parseInt(f) >= 15) lines.forEach((l, i) => text(l, x, rows === 2 ? 862 + i * 50 : 842 + i * 34, f, '--fg'));
     }

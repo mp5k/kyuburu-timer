@@ -25,7 +25,7 @@
       rem: '過去の自分と再戦', rem0: 'たまに', remOff: 'なし', remNote: '昔のスクランブルが、ときどき黙って混ざります。再戦だったことは、解き終わってから明かします。', remTitle: '実は、再戦でした', remSame: 'ぴったり同じ！', remDnf: '今回は DNF。また今度',
       card: 'カード', makeCard: 'カードを作る', share: '共有する', saveImg: '画像を保存', record: '記録', pbLabel: '自己ベスト', firstRec: 'はじめての記録', goal: '目標', setGoal: '目標を決める', done: '決定', edit: '変える', noGoal: '目標をなくす', goalHint: '「この秒数を切る」という目標を決めると、グラフに線が出ます。', goalAll: '目標達成！ 次の目標へ',
       saveFail: '記録を保存できませんでした。端末の保存場所がいっぱいのようです。設定から記録を書き出して、控えを取ってください。', event: '種目', sess: '記録の仕分け', sessNote: '「練習用」「新しいキューブ」のように、同じ種目の記録を分けて残せます。', sessMain: 'メイン', sessNew: '＋ 新しく分ける', sessName: '名前', sessDel: 'この仕分けを消す', moveTo: '別の仕分けへ移す', memo: 'メモ', sol: '解答',
-      csT: 'csTimer から読み込む', csNote: 'csTimer の「ファイルに出力」で保存したファイルを選びます。いまの記録は残したまま、種目ごとに足します。', pickFile: 'ファイルを選ぶ', csNone: 'csTimer の記録が見つかりませんでした', csFull: '保存場所が足りないので、読み込みをやめました。いまの記録はそのままです', holdPyr: 'なぞって回す ・ 前 緑 / 右 青 / 左 赤 / 下 黄', holdSq1: '左が上の面（黄）、右が下の面（白）。手前は赤',
+      csT: 'csTimer から読み込む', csNote: 'csTimer の「ファイルに出力」で保存したファイルを選びます。いまの記録は残したまま、種目ごとに足します。', pickFile: 'ファイルを選ぶ', csNone: 'csTimer の記録が見つかりませんでした', csFull: '保存場所が足りないので、読み込みをやめました。いまの記録はそのままです', holdPyr: 'なぞって回す ・ 前 緑 / 右 青 / 左 赤 / 下 黄', holdSq1: 'なぞって回す ・ 上 黄 / 下 白 / 手前 赤 / 右 緑', holdClk: 'なぞって回す ・ 裏にも時計があります', flipView: '反対側を見る',
       fmTap: 'タップで解答を書く', fmHint: "回転記号で書きます（例 R U2 F' Rw x）。持ち替えは数えません。", fmLeft: '残り', fmOk: 'そろいました', fmBad: 'まだそろっていません', fmRead: '読めない記号があります', fmSave: '記録する', fmDnfAsk: 'この問題を DNF にして、次へ進みますか？', fmNote: '1 時間の目安です。過ぎても記録できます。' },
     en: { app: 'Kyuburu Timer', settings: 'Settings', language: 'Language', auto: 'Auto', close: 'Close', exportT: 'Export your data', importT: 'Import data', copy: 'Copy', copied: 'Copied',
       loadBtn: 'Import', loaded: 'Imported', badData: 'Could not read that', exportHint: 'Copy the text below and keep it somewhere. On a new device, paste it here and press Import.',
@@ -37,7 +37,7 @@
       rem: 'Rematch with your past self', rem0: 'Sometimes', remOff: 'Off', remNote: 'Now and then an old scramble slips in. You only find out after the solve.', remTitle: 'That was a rematch', remSame: 'Exactly the same!', remDnf: 'DNF this time',
       card: 'Card', makeCard: 'Make a card', share: 'Share', saveImg: 'Save image', record: 'Solve', pbLabel: 'Personal best', firstRec: 'First solve', goal: 'Goal', setGoal: 'Set a goal', done: 'Done', edit: 'Change', noGoal: 'Remove goal', goalHint: 'Pick a time to beat and it appears as a line on the chart.', goalAll: 'Goal reached! Set the next one',
       saveFail: 'Could not save. This device seems to be out of storage. Please export your data from Settings.', event: 'Event', sess: 'Sessions', sessNote: 'Keep separate lists for the same event, such as practice or a new cube.', sessMain: 'Main', sessNew: '+ New session', sessName: 'Name', sessDel: 'Delete this session', moveTo: 'Move to another session', memo: 'Note', sol: 'Solution',
-      csT: 'Import from csTimer', csNote: 'Choose the file saved with "Export to file" in csTimer. Your current times are kept; the new ones are added by event.', pickFile: 'Choose a file', csNone: 'No csTimer data found', csFull: 'Not enough storage, so nothing was imported', holdPyr: 'Drag to turn ・ green front / blue right / red left / yellow bottom', holdSq1: 'Left: top (yellow). Right: bottom (white). Red in front',
+      csT: 'Import from csTimer', csNote: 'Choose the file saved with "Export to file" in csTimer. Your current times are kept; the new ones are added by event.', pickFile: 'Choose a file', csNone: 'No csTimer data found', csFull: 'Not enough storage, so nothing was imported', holdPyr: 'Drag to turn ・ green front / blue right / red left / yellow bottom', holdSq1: 'Drag to turn ・ yellow top / white bottom / red front / green right', holdClk: 'Drag to turn ・ there are dials on the back too', flipView: 'Other side',
       fmTap: 'tap to write a solution', fmHint: "Use standard notation (R U2 F' Rw x). Rotations are not counted.", fmLeft: 'left', fmOk: 'Solved', fmBad: 'Not solved yet', fmRead: 'Unknown symbol', fmSave: 'Save', fmDnfAsk: 'Mark this scramble as DNF and move on?', fmNote: 'One hour is the usual limit. You can still save after it.' }
   };
   const unitJ = () => ev().moves ? '手' : '秒';
@@ -393,9 +393,10 @@
   // ---- 重ねて出す画面 ----
   const closeBtn = () => `<button class="btn" data-a="close" style="margin-top:14px">${T('close')}</button>`;
   function mScr() {
+    const e = S.now.ev, turn = e === 'clock' || e === 'sq1', hold = { pyram: 'holdPyr', sq1: 'holdSq1', clock: 'holdClk' }[e] || 'dragHint';
     return `<div class="label">${T('scramble')}</div><div class="alg pre" style="font-size:${scrSize(U.modal.scr) ? 13 : 17}px;margin:6px 0 4px">${esc(U.modal.scr)}</div>
-      <canvas id="mcv" class="cube ${Z.has3d(S.now.ev) ? 'drag' : ''}" data-v="mcv" style="height:min(${Z.has3d(S.now.ev) ? '52vh,360px' : '40vh,190px'})"></canvas>${Z.has3d(S.now.ev) ? `<div class="small muted" style="text-align:center">${S.now.ev === 'pyram' ? T('holdPyr') : T('dragHint')}</div>` : S.now.ev === 'sq1' ? `<div class="small muted" style="text-align:center;margin-top:6px">${T('holdSq1')}</div>` : ''}
-      <div class="row" style="margin-top:14px">${Z.has3d(S.now.ev) ? `<button class="btn grow" data-a="resetView">${T('resetView')}</button>` : ''}<button class="btn main grow" data-a="close">${T('close')}</button></div>`;
+      <canvas id="mcv" class="cube drag" data-v="mcv" style="height:min(52vh,360px)"></canvas><div class="small muted" style="text-align:center">${T(hold)}</div>
+      <div class="row" style="margin-top:14px">${turn ? `<button class="btn soft grow" data-a="flipView">${T('flipView')}</button>` : ''}<button class="btn grow" data-a="resetView">${T('resetView')}</button><button class="btn main grow" data-a="close">${T('close')}</button></div>`;
   }
   function mTime() {
     const x = S.times[U.modal.i];
@@ -457,7 +458,7 @@
   function drawCard() {
     const i = U.modal.i, x = S.times[i], cv = $('#card'), v = eff(x), pb = isPb(i), old = S.times.slice(i + 1).map(eff).filter(isFinite), prev = old.length ? Math.min(...old) : null;
     const up = x.re && remDiff(x) > 0 ? F('remUp', ago(+x.re.at), remDiff(x).toFixed(2)) : pb && prev != null ? F('pbUp', (prev - v).toFixed(2)) : '';
-    Card.draw(cv, { css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily, time: fmt(v), title: (S.now.ev === '333' ? '' : evName() + (lang() === 'ja' ? ' ' : ' · ')) + (pb ? T(prev == null ? 'firstRec' : 'pbLabel') : T('record')), unit: ev().moves ? T('moves') : '', icon: (ctx, w, h) => Z.draw3d(ctx, S.now.ev, x.scr, w, h, { yaw: -38, pitch: 28, palette: stickers() }), wide: !Z.has3d(S.now.ev), sub: up, app: T('app'), url: 'kyuburu.amanolab.jp', date: new Date(x.at * 1000).toLocaleDateString(lang(), { year: 'numeric', month: 'numeric', day: 'numeric' }), scr: x.scr });
+    Card.draw(cv, { css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily, time: fmt(v), title: (S.now.ev === '333' ? '' : evName() + (lang() === 'ja' ? ' ' : ' · ')) + (pb ? T(prev == null ? 'firstRec' : 'pbLabel') : T('record')), unit: ev().moves ? T('moves') : '', icon: (ctx, w, h) => Z.draw3d(ctx, S.now.ev, x.scr, w, h, { ...Z.view0(S.now.ev), palette: stickers() }), sub: up, app: T('app'), url: 'kyuburu.amanolab.jp', date: new Date(x.at * 1000).toLocaleDateString(lang(), { year: 'numeric', month: 'numeric', day: 'numeric' }), scr: x.scr });
     // 共有は押した直後でないと断られるので、画像は先に作っておく
     cardFile = null;
     cv.toBlob(b => {
@@ -750,8 +751,13 @@
     tab(i) { if (R.ph || R.insp) return; const d = i > U.view ? 1 : -1; U.view = i; R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
     settings() { U.msg = ''; U.modal = { type: 'settings' }; renderModal(); },
     close() { U.modal = null; render0(); },
-    scr3d() { U.modal = { type: 'scr', scr }; renderModal(); paint(); },
-    resetView() { VW.cv = { yaw: -38, pitch: 28 }; VW.mcv = { yaw: -38, pitch: 28 }; paint(); },
+    scr3d() { if (VW.ev !== S.now.ev) { VW.ev = S.now.ev; VW.mcv = Z.view0(VW.ev); } U.modal = { type: 'scr', scr }; renderModal(); paint(); },
+    resetView() { cancelAnimationFrame(VW.raf); VW.cv = { yaw: -38, pitch: 28 }; VW.mcv = Z.view0(S.now.ev); paint(); },
+    // 反対側: クロックは左右に、スクエア1 は上下にくるりと回す
+    flipView() {
+      cancelAnimationFrame(VW.raf); const v = VW.mcv, a = { ...v }, clock = S.now.ev === 'clock', to = clock ? { yaw: a.yaw + 180, pitch: a.pitch } : { yaw: a.yaw, pitch: Math.abs(a.pitch) < 10 ? -28 : -a.pitch }, t0 = now();
+      const step = () => { const k = calm.matches ? 1 : Math.min((now() - t0) / 450, 1), e = ease(k); v.yaw = a.yaw + (to.yaw - a.yaw) * e; v.pitch = a.pitch + (to.pitch - a.pitch) * e; paint(); if (k < 1 && VW.mcv === v) VW.raf = requestAnimationFrame(step); }; step();
+    },
     insp() { S.insp = !S.insp; save(); render(); },
     split() { S.split = S.split ? 0 : 1; save(); render(); },
     splitSet(i) { S.split = i; save(); render0(); },
@@ -834,7 +840,7 @@
     U.msg = F('csDone', res.times, res.sess, res.slim); render(); say(U.msg);
   }
   // 種目の一覧の小さな絵
-  function paintIcons() { document.querySelectorAll('canvas[data-ev]').forEach(cv => { const [ctx, w, h] = fit(cv); Z.draw3d(ctx, cv.dataset.ev, '', w, h, { yaw: -38, pitch: 28, palette: stickers() }); }); }
+  function paintIcons() { document.querySelectorAll('canvas[data-ev]').forEach(cv => { const [ctx, w, h] = fit(cv); Z.draw3d(ctx, cv.dataset.ev, '', w, h, { ...Z.view0(cv.dataset.ev), palette: stickers() }); }); }
   function setP() { setPlayer(); }
   function swap(dir) { const m = $('#view'); m.style.setProperty('--dir', dir); m.classList.remove('fade'); render0(); void m.offsetWidth; m.classList.add('fade'); m.scrollTop = 0; }
   function checkAlg() {
@@ -858,7 +864,7 @@
     if (e.target.closest('#cancel')) return;
     if (e.target.closest('.pad, #catch')) { e.preventDefault(); return press(); }
     const mt = e.target.closest('.mt'); if (mt) { e.preventDefault(); return mtPress(mt); }
-    const cv = e.target.closest('canvas.drag'); if (cv) drag = { v: cv.dataset.v, x: e.clientX, y: e.clientY, id: e.pointerId };
+    const cv = e.target.closest('canvas.drag'); if (cv) cancelAnimationFrame(VW.raf), drag = { v: cv.dataset.v, x: e.clientX, y: e.clientY, id: e.pointerId };
   });
   document.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
