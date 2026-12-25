@@ -927,6 +927,26 @@
   document.addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input, textarea'))) e.preventDefault(); });
   window.addEventListener('resize', () => { if (U.view === 0) $(innerWidth < 860 ? '.note' : '.ring').append($('#xtree')); paint(); paintIcons(); tick(); });
 
+  // スマホの「戻る」: 開いているものを 1 段ずつ閉じ、計測の画面まで戻ったら、次でアプリを出る。
+  // 段の数だけ履歴を積んでおく。触れる前に積んだ履歴は Chrome が「戻る」で飛ばすので、指を離したあとにそろえる
+  let step = (history.state && history.state.step) || 0, moving = false;
+  const depth = () => (U.view ? 1 : Daily.on(scr) ? 2 : 0) + (U.modal ? 1 : 0) + (R.insp || R.ph ? 1 : 0);
+  function syncBack() {
+    if (moving) return; const d = depth();
+    if (d < step) { moving = true; history.go(d - step); return; }
+    while (step < d) history.pushState({ step: ++step }, '');
+  }
+  function stepBack() {
+    if (R.ph === 3) { R.sp = null; tap(); } else if (R.ph || R.insp) cancelInsp();
+    else if (U.modal) ACT.close(); else if (U.view) ACT.tab(0); else if (Daily.on(scr)) ACT.dQuit();
+  }
+  window.addEventListener('popstate', e => {
+    step = (e.state && e.state.step) || 0;
+    if (moving) moving = false; else for (let k = 0; k < 5 && depth() > step; k++) { const d = depth(); stepBack(); if (depth() >= d) break; }
+    syncBack();
+  });
+  for (const ev of ['click', 'pointerup', 'keyup']) document.addEventListener(ev, () => setTimeout(syncBack, 0));
+
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__app = { S, U, R, M, ACT, render, press, release, REM, newScr, go, get scr() { return scr; }, get rem() { return rem; }, get P() { return P; } };   // 動作確認用
   H.init({ S, T, xmasLeft: k => F('xmasLeft', k), render: render0, view: () => U.view, modal: () => !!U.modal, busy: () => R.insp || R.ph > 0 || M.ph > 0 });
