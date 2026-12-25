@@ -37,7 +37,7 @@
   // 順位表を読みにいく。続けて押されたときは、最後のものだけを使う
   async function load() {
     const n = ++seq; brd = null; msg = ''; show();
-    try { const [a, b] = await Promise.all([call('GET', 'today'), back ? null : call('GET', 'board?ev=' + ev)]); if (n !== seq) return; info = a; info.at = Date.now(); brd = b || await call('GET', `board?ev=${ev}&day=${a.day - 1}`); if (n !== seq) return; if (me.pend && me.pend.day < a.day - 1) { delete me.pend; keep(); } }
+    try { const [a, b] = await Promise.all([call('GET', 'today'), back ? null : call('GET', 'board?ev=' + ev)]); if (n !== seq) return; info = a; info.at = Date.now(); if (a.mine && a.mine.some(m => m.done) && me.did !== a.day) { me.did = a.day; keep(); } brd = b || await call('GET', `board?ev=${ev}&day=${a.day - 1}`); if (n !== seq) return; if (me.pend && me.pend.day < a.day - 1) { delete me.pend; keep(); } }
     catch (e) { if (n !== seq) return; msg = why(e); }
     show();
   }
@@ -117,7 +117,7 @@
     dSendOpen() { msg = ''; modal({ type: 'dsend' }); },
     async dSend() {
       if (busy || !me.pend) return; busy = true; msg = ''; A.renderModal(); const p = me.pend;
-      try { const r = await call('POST', 'submit', p); delete me.pend; keep(); busy = false; ev = p.ev; back = 0; info = null; await load(); if (info) info.streak = r.streak; openResult(r.board); }
+      try { const r = await call('POST', 'submit', p); delete me.pend; me.did = p.day; keep(); busy = false; ev = p.ev; back = 0; info = null; await load(); if (info) info.streak = r.streak; openResult(r.board); }
       catch (e) { busy = false; if (['late', 'none', 'time', 'sol', 'auth', 'blocked'].includes(e.code)) { delete me.pend; keep(); msg = why(e); A.U.modal = null; alert(msg); msg = ''; info = null; A.U.view = 4; A.render(); } else { msg = why(e); if (A.U.modal) A.renderModal(); } }
     },
     dResult() { if (brd && brd.me) openResult(brd); },
@@ -135,5 +135,5 @@
     const a = me.act; if (!a || a.scr !== scr) return false;
     me.pend = { day: a.day, ev: a.ev, t: a.ev === '333fm' ? x.t : Math.round(x.t * 1000), pen: x.pen, at: x.at }; if (x.sol) me.pend.sol = x.sol; delete me.act; keep(); msg = ''; info = null; modal({ type: 'dsend' }); return true;
   }
-  root.Daily = { init(a) { A = a; Object.assign(a.ACT, ACT); const q = new URLSearchParams(location.search).get('today'); if (q == null) return false; if (Puzzles.EV[q]) ev = q; history.replaceState(null, '', location.pathname); return true; }, view, modals: M, draw, done, tab: () => X[A.lang()].tab, open() { info = null; msg = ''; }, on: scr => !!(me.act && me.act.scr === scr), bar: () => `<button class="evchip" data-a="dQuit"><b>${t('playing')} ・ ${esc(evN(me.act.ev))}</b><span>${t('quit')} ×</span></button>`, stop() { if (me.act) { delete me.act; keep(); } } };
+  root.Daily = { init(a) { A = a; Object.assign(a.ACT, ACT); const q = new URLSearchParams(location.search).get('today'); if (q == null) return false; if (Puzzles.EV[q]) ev = q; history.replaceState(null, '', location.pathname); return true; }, view, modals: M, draw, done, tab: () => X[A.lang()].tab, did: () => me.did === Math.floor((Date.now() + 32400000) / 86400000), open() { info = null; msg = ''; }, on: scr => !!(me.act && me.act.scr === scr), bar: () => `<button class="evchip play" data-a="dQuit"><div><b>${t('playing')} ・ ${esc(evN(me.act.ev))}</b><span>${t('quit')} ×</span></div></button>`, stop() { if (me.act) { delete me.act; keep(); } } };
 })(window);

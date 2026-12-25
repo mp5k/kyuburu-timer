@@ -20,7 +20,7 @@
       importWarn: '読み込むと、いまの記録は置き換わります。', paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中だけに保存されます。「今日の1問」に参加したときだけ、名前とその 1 本のタイムを送ります。',
       count: '回数', best: '最速', mean: '平均', ok: 'OK', dnf: 'DNF', scramble: 'スクランブル', last100: '直近 100', all: '全部', step: '手目', aufNote: '上の面の向きは毎回変わります',
       theme: 'いろ', cur: '現在', single: '単発', timeL: 'タイム', live: '計測中の表示', live0: '0.1 秒まで', live1: '秒だけ', live2: '隠す', kStart: '開始・停止', kCancel: '取り消し', kDel: '直前を消す', kScr: 'スクランブル', prevScr: '前の', nextScr: '次の', recent: '最近の記録', spaceStart: 'スペースキーでスタート', spaceHold: 'スペースキーを長押し', anyStop: 'どのキーでもストップ', delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5',
-      deco: 'ホリデーの飾り', deco1: 'いつも', deco2: 'なし', decoNote: '自動は 12 月 1 日〜31 日だけ。題名のツリーを押すと、サンタが来ます。', decoShake: 'スマホを振ると吹雪になります。', merry: 'メリークリスマス！',
+      deco: 'ホリデーの飾り', deco1: 'いつも', deco2: 'なし', decoNote: '自動は 12 月 1 日〜31 日だけ。計測の画面のツリーを押すと、サンタが来ます。', decoShake: 'スマホを振ると吹雪になります。', merry: 'メリークリスマス！',
       sp: '段階ごとのタイム', spOn: '段階ごと ON', spOff: '段階ごと OFF', spNote: 'クロス・F2L・OLL が終わるたびに画面をタップすると、段階ごとのタイムが残ります。4 回目のタップで止まります。タップし忘れたら、長押しでその場で終わります (3×3 と片手)。', spNext: 'タップで次へ ・ 長押しで終了', spNextK: 'どのキーでも次へ ・ 長押しで終了', spLast: 'タップでストップ', spNone: '段階ごとのタイムを入れて解くと、どこに時間がかかっているかがここに出ます。', spMean: '平均', spShare: '割合', spBest: '最速', spGo: '練習する',
       rem: '過去の自分と再戦', rem0: 'たまに', remOff: 'なし', remNote: '昔のスクランブルが、ときどき黙って混ざります。再戦だったことは、解き終わってから明かします。', remTitle: '実は、再戦でした', remSame: 'ぴったり同じ！', remDnf: '今回は DNF。また今度',
       card: 'カード', makeCard: 'カードを作る', share: '共有する', saveImg: '画像を保存', record: '記録', pbLabel: '自己ベスト', firstRec: 'はじめての記録', goal: '目標', setGoal: '目標を決める', done: '決定', edit: '変える', noGoal: '目標をなくす', goalHint: '「この秒数を切る」という目標を決めると、グラフに線が出ます。', goalAll: '目標達成！ 次の目標へ',
@@ -32,7 +32,7 @@
       importWarn: 'Importing replaces what is stored now.', paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored only on this device. Only when you join the Daily, your name and that one time are sent.',
       count: 'Solves', best: 'Best', mean: 'Mean', ok: 'OK', dnf: 'DNF', scramble: 'Scramble', last100: 'Last 100', all: 'All', step: '', aufNote: 'The top layer is turned differently each time',
       theme: 'Colours', cur: 'current', single: 'single', timeL: 'time', live: 'While timing, show', live0: 'tenths', live1: 'seconds', live2: 'nothing', kStart: 'start / stop', kCancel: 'cancel', kDel: 'delete last', kScr: 'scramble', prevScr: 'prev', nextScr: 'next', recent: 'Recent', spaceStart: 'press space to start', spaceHold: 'hold space', anyStop: 'any key stops', delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5',
-      deco: 'Holiday decorations', deco1: 'Always', deco2: 'Off', decoNote: 'Auto shows them from 1 to 31 December. Press the tree in the title to call Santa.', decoShake: 'Shake the phone for a blizzard.', merry: 'Merry Christmas!',
+      deco: 'Holiday decorations', deco1: 'Always', deco2: 'Off', decoNote: 'Auto shows them from 1 to 31 December. Press the tree beside the timer to call Santa.', decoShake: 'Shake the phone for a blizzard.', merry: 'Merry Christmas!',
       sp: 'Split times', spOn: 'splits ON', spOff: 'splits OFF', spNote: 'Tap each time you finish the cross, F2L and OLL to keep a time for every step. The fourth tap stops the timer. Missed a tap? Hold to finish right there (3×3 and one-handed).', spNext: 'tap: next step ・ hold: finish', spNextK: 'any key: next ・ hold: finish', spLast: 'tap to stop', spNone: 'Solve with split times on, and this shows where your time goes.', spMean: 'mean', spShare: 'share', spBest: 'best', spGo: 'Practise',
       rem: 'Rematch with your past self', rem0: 'Sometimes', remOff: 'Off', remNote: 'Now and then an old scramble slips in. You only find out after the solve.', remTitle: 'That was a rematch', remSame: 'Exactly the same!', remDnf: 'DNF this time',
       card: 'Card', makeCard: 'Make a card', share: 'Share', saveImg: 'Save image', record: 'Solve', pbLabel: 'Personal best', firstRec: 'First solve', goal: 'Goal', setGoal: 'Set a goal', done: 'Done', edit: 'Change', noGoal: 'Remove goal', goalHint: 'Pick a time to beat and it appears as a line on the chart.', goalAll: 'Goal reached! Set the next one',
@@ -180,15 +180,20 @@
   }
 
   // ---- 描く ----
-  const TABS = [0, 4, 1, 2, 3];   // 下に並べる順。4 は今日の 1 問
+  const TABS = [0, 1, 2, 3], ORDER = [0, 1, 2, 3, 4];   // 下に並べる画面。4 (今日の 1 問) は右上のボタンから開く
   function render() {
     document.documentElement.lang = lang(); applyTheme(); H.sync();
-    $('#title').textContent = T('app');
+    const play = U.view === 0 && Daily.on(scr), day = $('#daybtn');
+    $('#title').innerHTML = T('app').replace('タイマー', '<wbr>タイマー');
+    $('#pick').innerHTML = play ? Daily.bar() : U.view < 3 ? evChip() : '';
+    day.textContent = Daily.tab(); day.hidden = play; day.className = U.view === 4 ? 'on' : Daily.did() ? 'did' : '';
     $('#cancel').textContent = T('stopInsp');
-    $('#tabs').innerHTML = TABS.map(i => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${i === 4 ? Daily.tab() : T(['timer', 'times', 'stats', 'practice'][i])}</button>`).join('');
+    $('#tabs').innerHTML = TABS.map(i => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${T(['timer', 'times', 'stats', 'practice'][i])}</button>`).join('');
+    const tree = $('#xtree'); $('header').append(tree);   // 描き直しで消えないよう、いったん見出しへ戻す
     $('#view').innerHTML = [vTimer, vTimes, vStats, vPractice, Daily.view][U.view]();
+    if (U.view === 0) $('.pad').append(tree);
     renderModal();
-    if (U.view === 4) paintIcons();
+    paintIcons();
     paint();
     tick();
   }
@@ -202,12 +207,12 @@
   }
 
   // いまの種目と仕分け。押すと切り替えの画面が出る
-  const evChip = () => `<button class="evchip" data-a="sess"><b>${esc(evName())}</b>${S.now.name || S.sess.filter(s => s.ev === S.now.ev).length > 1 ? `<span>${esc(sessName(S.now))}</span>` : ''}<i>▾</i></button>`;
+  const evChip = () => `<button class="evchip ${evName().length > 5 ? 'long' : ''}" data-a="sess"><canvas data-ev="${S.now.ev}"></canvas><div><b>${esc(evName())}</b>${S.now.name || S.sess.filter(s => s.ev === S.now.ev).length > 1 ? `<span>${esc(sessName(S.now))}</span>` : ''}</div><i>▼</i></button>`;
   const scrSize = s => { const n = s.split(/\s+/).length; return n > 75 ? 'xl' : n > 45 ? 'l' : n > 30 ? 'm' : ''; };
   function vTimer() {
     const a5 = ao(n1()), a12 = ao(12), b = bestOf(), last = S.times[0];
     return `<div class="timer">
-      <div class="top"><div class="evrow">${Daily.on(scr) ? Daily.bar() : evChip()}</div><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
+      <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
       <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div><div id="rem"></div></div></div>
       <div class="bottom">${R.fresh && splitOn() ? splitRow(0) : ''}
         <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}` : ''}</div>
@@ -235,11 +240,11 @@
   }
 
   function vTimes() {
-    if (!S.times.length) return `<div class="row"><div class="h grow">${T('times')}</div>${evChip()}</div><p class="muted" style="text-align:center;margin-top:60px">${T('noTimes')}</p>`;
+    if (!S.times.length) return `<div class="row"><div class="h grow">${T('times')}</div></div><p class="muted" style="text-align:center;margin-top:60px">${T('noTimes')}</p>`;
     const b = bestOf(), idx = S.times.map((x, i) => i);
     if (U.sort) idx.sort((p, q) => eff(S.times[p]) - eff(S.times[q]));
     return `<div class="stack">
-      <div class="row"><div class="h">${T('times')}</div><div class="grow">${evChip()}</div><div class="chips">${[T('byDate'), T('byTime')].map((t, i) => `<button class="chip ${U.sort === i ? 'on' : ''}" data-a="sort" data-i="${i}">${t}</button>`).join('')}</div></div>
+      <div class="row"><div class="h">${T('times')}</div><div class="grow"></div><div class="chips">${[T('byDate'), T('byTime')].map((t, i) => `<button class="chip ${U.sort === i ? 'on' : ''}" data-a="sort" data-i="${i}">${t}</button>`).join('')}</div></div>
       <div class="notes">
         <div class="note"><b>${T('count')}</b><span>${S.times.length}</span></div>
         <div class="note" style="--c:var(--accent)"><b>${T('best')}</b><span>${fmt(b)}</span></div>
@@ -262,7 +267,7 @@
     const b = bestOf(), since = b == null ? null : S.times.findIndex(x => eff(x) === b);
     const n = statsData().length;
     return `<div class="stack">
-      <div class="row"><div class="h">${T('stats')}</div><div class="grow">${evChip()}</div><div class="chips">${[T('all'), T('last100'), T('today')].map((x, i) => `<button class="chip ${U.range === i ? 'on' : ''}" data-a="range" data-i="${i}">${x}</button>`).join('')}</div></div>
+      <div class="row"><div class="h">${T('stats')}</div><div class="grow"></div><div class="chips">${[T('all'), T('last100'), T('today')].map((x, i) => `<button class="chip ${U.range === i ? 'on' : ''}" data-a="range" data-i="${i}">${x}</button>`).join('')}</div></div>
       <div class="notes">
         <div class="note" style="--c:var(--green)"><b>${T('today')}</b><span>${F('solves', S.times.filter(x => dayOf(x.at) === t).length)}</span></div>
         <div class="note" style="--c:var(--orange)"><b>${T('streak')}</b><span>${F('days', streak)}</span></div>
@@ -751,7 +756,7 @@
 
   // ---- 操作 ----
   const ACT = {
-    tab(i) { if (R.ph || R.insp) return; const d = TABS.indexOf(i) > TABS.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
+    tab(i) { if (R.ph || R.insp) return; const d = ORDER.indexOf(i) > ORDER.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
     settings() { U.msg = ''; U.modal = { type: 'settings' }; renderModal(); },
     close() { U.modal = null; render0(); },
     scr3d() { if (VW.ev !== S.now.ev) { VW.ev = S.now.ev; VW.mcv = Z.view0(VW.ev); } U.modal = { type: 'scr', scr }; renderModal(); paint(); },
@@ -865,7 +870,7 @@
   let drag = null;
   document.addEventListener('pointerdown', e => {
     if (e.target.closest('#cancel')) return;
-    if (e.target.closest('.pad, #catch')) { e.preventDefault(); return press(); }
+    if (e.target.closest('.pad, #catch') && !e.target.closest('#xtree')) { e.preventDefault(); return press(); }
     const mt = e.target.closest('.mt'); if (mt) { e.preventDefault(); return mtPress(mt); }
     const cv = e.target.closest('canvas.drag'); if (cv) cancelAnimationFrame(VW.raf), drag = { v: cv.dataset.v, x: e.clientX, y: e.clientY, id: e.pointerId };
   });

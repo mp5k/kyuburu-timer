@@ -46,9 +46,13 @@ body { font: 15px/1.5 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP",
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 input { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; width: 100%; user-select: text; -webkit-user-select: text; }
 canvas { display: block; }
-header { display: flex; align-items: center; padding: 10px 16px 4px; transition: transform .42s cubic-bezier(.2,.8,.2,1), opacity .3s; }
-header h1 { font-size: 15px; font-weight: 600; letter-spacing: .08em; margin: 0; flex: 1; color: var(--muted); }
-header button { font-size: 18px; color: var(--muted); padding: 4px 6px; }
+/* 左に名前、真ん中に種目、右に今日の 1 問と設定。長い種目名のときだけ真ん中がずれる */
+header { display: grid; grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr); gap: 8px; align-items: center; min-height: 54px; padding: 6px 10px 4px 16px; transition: transform .42s cubic-bezier(.2,.8,.2,1), opacity .3s; }
+header h1 { font-size: 13px; font-weight: 600; line-height: 1.3; letter-spacing: .02em; word-break: keep-all; margin: 0; color: var(--muted); }
+.gear { font-size: 18px; color: var(--muted); padding: 8px 6px; } .hr { display: flex; justify-content: flex-end; align-items: center; gap: 2px; }
+#daybtn { font-size: 12px; font-weight: 700; white-space: nowrap; padding: 6px 11px; border-radius: 999px; color: var(--bg); background: var(--accent); }
+#daybtn.did, #daybtn.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); } #daybtn.on { outline: 1.5px solid var(--accent); }
+.evchip:not(.play) div { flex: none; } #pick:has(.play) { min-width: 0; }
 main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px 16px 16px; -webkit-overflow-scrolling: touch; }
 main.fade > * { animation: in .26s cubic-bezier(.2,.8,.2,1); }
 @keyframes in { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 28px)); } to { opacity: 1; transform: none; } }
@@ -92,10 +96,11 @@ body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-even
 .scr { text-align: center; font-family: var(--mono); font-size: 17px; line-height: 1.45; word-spacing: .25em; padding: 4px 6px 10px; }
 #net { margin: 0 auto; }
 .scr.m { font-size: 14px; } .scr.l { font-size: 13px; line-height: 1.35; } .scr.xl { font-size: 11.5px; line-height: 1.3; word-spacing: .1em; padding-bottom: 6px; } .scr, .pre { white-space: pre-line; }
-@media (max-height: 689px) and (max-width: 859px) { .pad { min-height: 172px !important; } .ring { width: min(74vw, 300px, max(172px, 100cqh)) !important; } .evchip { padding: 2px 12px; } .scr { padding-bottom: 6px !important; } .pen { margin-bottom: 6px !important; } }
-.evrow { display: flex; justify-content: center; }
-.evchip { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 4px 12px; border-radius: 10px; font-size: 13px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.evchip b { white-space: nowrap; } .evchip span { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .evchip i { font-style: normal; color: var(--muted); font-size: 11px; }
+@media (max-height: 689px) and (max-width: 859px) { .pad { min-height: 172px !important; } .ring { width: min(74vw, 300px, max(172px, 100cqh)) !important; } .scr { padding-bottom: 6px !important; } .pen { margin-bottom: 6px !important; } }
+.evchip { display: flex; align-items: center; gap: 7px; max-width: 100%; min-height: 42px; padding: 3px 12px 3px 8px; border-radius: 13px; font-size: 17px; line-height: 1.2; text-align: left; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.evchip canvas { width: 28px; height: 28px; flex: none; } .evchip div { min-width: 0; } .evchip.play { font-size: 13px; padding: 3px 12px; }
+.evchip b { display: block; white-space: nowrap; } .evchip span { display: block; max-width: 110px; color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .evchip i { font-style: normal; color: var(--accent); font-size: 10px; } .evchip.play span { font-size: 12px; }
+@media (max-width: 389px) { header { gap: 6px; } header h1 { font-size: 12px; } .evchip { font-size: 15px; } .evchip.long canvas { display: none; } .evchip.long { gap: 5px; padding: 3px 9px; font-size: 14.5px; } #daybtn { padding: 6px 9px; font-size: 11.5px; } .gear { padding: 8px 3px; } }
 .evs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
 .evs button { min-width: 0; padding: 8px 2px 6px; border-radius: 12px; background: color-mix(in srgb, var(--fg) 6%, transparent); position: relative; }
 .evs button.on { background: color-mix(in srgb, var(--accent) 22%, transparent); outline: 1.5px solid var(--accent); }
@@ -104,7 +109,7 @@ body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-even
 .sesslist b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sesslist span { font-size: 12px; color: var(--muted); white-space: nowrap; } .sesslist .on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 #clock.long { font-size: clamp(34px, 11vw, 46px) !important; } @media (max-height: 689px) and (max-width: 859px) { .ring:not(.insp):not(.re) #clock { font-size: 37px; } #clock.long { font-size: 24px !important; } .ring.re #hint { font-size: 10px; letter-spacing: 0; } } @media (min-width: 860px) { #clock.long { font-size: clamp(44px, 4.6vw, 66px) !important; } }
 .wrap { display: flex; flex-wrap: wrap; gap: 6px; } .btn:disabled { opacity: .4; }
-.pad { flex: 1; min-height: 190px; container-type: size; display: flex; align-items: center; justify-content: center; }
+.pad { flex: 1; min-height: 190px; container-type: size; position: relative; display: flex; align-items: center; justify-content: center; }
 .ring { width: min(74vw, 300px, max(190px, 100cqh)); aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
 #ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 #ilabel { font-size: 10px; letter-spacing: .5em; margin-right: -.5em; height: 16px; position: relative; }
@@ -181,8 +186,9 @@ body.insp #cancel { display: block; }
 /* パソコンなどの広い画面: 左にメニュー、計測の右に最近の記録、練習は 2 列 */
 @media (min-width: 860px) {
   body { display: grid; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  header { grid-column: 1; grid-row: 1; padding: 22px 20px 14px; }
-  header h1 { color: var(--fg); font-size: 16px; }
+  header { grid-column: 1; grid-row: 1; padding: 22px 20px 14px; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  header h1 { color: var(--fg); font-size: 16px; padding-right: 34px; } .hr { display: block; } .gear { position: absolute; top: 15px; right: 14px; } #daybtn { width: 100%; padding: 10px; font-size: 13.5px; border-radius: 12px; } .evchip { width: 100%; } .evchip.long { font-size: 13px; gap: 5px; padding: 3px 8px; } .evchip.long canvas { width: 22px; height: 22px; } .evchip:not(.play) div, .evchip div { flex: 1; } #pick:empty { display: none; }
+  header { position: relative; }
   nav { grid-column: 1; grid-row: 2; flex-direction: column; border-top: 0; border-right: 1px solid var(--line); padding: 0 12px; gap: 2px; }
   header { border-right: 1px solid var(--line); }
   nav button { flex: none; text-align: left; padding: 10px 12px; font-size: 14px; border-radius: 10px; }
@@ -211,7 +217,7 @@ body.insp #cancel { display: block; }
   .keys kbd { font: 10px var(--mono); padding: 2px 5px; border-radius: 5px; border: 1px solid var(--line); color: var(--fg); margin-right: 3px; }
   .keys span { display: inline-block; margin-right: 10px; white-space: nowrap; }
   .bottom .notes { display: none; }
-  .scrnav { display: flex !important; }
+  .scrnav:not([hidden]) { display: flex !important; }
   body.away .side { opacity: 0; pointer-events: none; }
   body.away header, body.away nav { transform: none; }
   .scr { font-size: 22px; padding-bottom: 14px; } .scr.m { font-size: 18px; } .scr.l { font-size: 16px; } .scr.xl { font-size: 14px; }
@@ -232,25 +238,23 @@ body.insp #cancel { display: block; }
 body.xmas { background: none; }
 body.xmas #snow, body.xmas #fx, body.xmas #garland { display: block; }
 body.xmas header { position: relative; padding-bottom: 14px; }
-body.xmas header h1 { flex: none; }
-body.xmas #xtree { display: flex; flex: 1; min-width: 0; align-items: center; gap: 4px; margin-left: 4px; font-size: 12px; color: var(--yellow); white-space: nowrap; }
-#xdays { overflow: hidden; text-overflow: ellipsis; }
+/* ツリーは計測の輪の左下 (ほかの画面では出さない) */
+body.xmas .pad #xtree { display: flex; position: absolute; left: 0; bottom: 0; flex-direction: column; align-items: center; gap: 1px; padding: 4px; font-size: 10px; line-height: 1.3; color: var(--yellow); white-space: nowrap; transition: opacity .3s; }
+body.away #xtree { opacity: 0; pointer-events: none; } @container (max-height: 330px) { #xdays { display: none; } #xtree img { width: 32px; height: 32px; } }
 #garland { position: absolute; left: 0; bottom: -6px; width: 100%; height: 20px; pointer-events: none; }
 body.xmas .timer .note, body.xmas .sgrid { position: relative; }
 body.xmas .timer .note::before, body.xmas .sgrid::before { content: ""; position: absolute; left: 5px; right: 5px; top: -4px; height: 9px; pointer-events: none;
   background: radial-gradient(circle at 7px 5px, #fbfdff 3.6px, transparent 4.2px) 0 0 / 31px 9px, radial-gradient(circle at 20px 5px, #fbfdff 4.2px, transparent 4.8px) 0 0 / 43px 9px, linear-gradient(#fbfdff, #fbfdff) 0 3px / 100% 4px no-repeat; border-radius: 4px; }
 @media (min-width: 860px) {
-  body.xmas header { flex-wrap: wrap; padding-bottom: 26px; }
-  body.xmas header h1 { flex: 1; }
+  body.xmas header { padding-bottom: 26px; }
   #garland { bottom: 0; }
-  body.xmas #xtree { order: 3; flex: 1 0 100%; margin: 2px 0 0 -6px; }
 }
 textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px; user-select: text; -webkit-user-select: text; }
 [data-a] { cursor: pointer; }
 </style>
 </head>
 <body>
-<header><h1 id="title">キュブルタイマー</h1><button id="xtree" data-a="sleigh" aria-label="Santa"><img src="data:," alt="" width="18" height="18"><span id="xdays"></span></button><button data-a="settings" aria-label="settings">⚙</button><canvas id="garland" aria-hidden="true"></canvas></header>
+<header><h1 id="title">キュブルタイマー</h1><div id="pick"></div><div class="hr"><button id="daybtn" data-a="tab" data-i="4"></button><button class="gear" data-a="settings" aria-label="settings">⚙</button></div><button id="xtree" data-a="sleigh" aria-label="Santa"><img src="data:," alt="" width="40" height="40"><span id="xdays"></span></button><canvas id="garland" aria-hidden="true"></canvas></header>
 <main id="view"></main>
 <nav id="tabs"></nav>
 <div id="catch"></div>
