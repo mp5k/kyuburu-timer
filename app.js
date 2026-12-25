@@ -870,7 +870,7 @@
     U.msg = F('csDone', res.times, res.sess, res.slim); render(); say(U.msg);
   }
   // 種目の一覧の小さな絵
-  function paintIcons() { document.querySelectorAll('canvas[data-ev]').forEach(cv => { const [ctx, w, h] = fit(cv); Z.draw3d(ctx, cv.dataset.ev, '', w, h, { ...Z.view0(cv.dataset.ev), palette: stickers() }); }); }
+  function paintIcons() { document.querySelectorAll('canvas[data-ev]').forEach(cv => { const [ctx, w, h] = fit(cv); Look.icon(cv, ctx, w, h, cv.dataset.ev, stickers()); }); }
   function setP() { setPlayer(); }
   function swap(dir) { const m = $('#view'); m.style.setProperty('--dir', dir); m.classList.remove('fade'); render0(); void m.offsetWidth; m.classList.add('fade'); m.scrollTop = 0; }
   function checkAlg() {

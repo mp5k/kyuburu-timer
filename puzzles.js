@@ -238,7 +238,8 @@
   const view0 = ev => EV[ev].p === 'clock' ? { yaw: -24, pitch: 16 } : { yaw: -38, pitch: 28 };
   const eye = o => { const cy = cos(o.yaw * TAU / 360), sy = sin(o.yaw * TAU / 360), cp = cos(o.pitch * TAU / 360), sp = sin(o.pitch * TAU / 360); return v => { const x = v[0] * cy + v[2] * sy, z = -v[0] * sy + v[2] * cy; return [x, v[1] * cp - z * sp, v[1] * sp + z * cp]; }; };
   function draw3d(ctx, ev, scr, w, h, o) {
-    const id = EV[ev].p; if (id === 'sq1') return drawSq1Solid(ctx, scr, w, h, o); if (id === 'clock') return drawClockSolid(ctx, scr, w, h, o);
+    const id = EV[ev].p; if (root.Look && !o.flat && root.Look.puzzle(ctx, id, scr || '', w, h, o, colors)) return;
+    if (id === 'sq1') return drawSq1Solid(ctx, scr, w, h, o); if (id === 'clock') return drawClockSolid(ctx, scr, w, h, o);
     const P = solid(id), a = solidState(id, scr), col = colors(id, o.palette), view = eye(o);
     const size = min(w, h) / 2.12 / P.size, oy = id === 'pyram' ? h * 0.1 : 0, proj = v => { const q = view(v), k = 1 + q[2] * 0.05; return [w / 2 + q[0] * size * k, h / 2 + oy - q[1] * size * k]; };
     ctx.lineJoin = 'round';
@@ -350,6 +351,6 @@
     ctx.save(); ctx.transform(X[0] * see, -X[1] * see, -Y[0], Y[1], cx, cy); clockFace(ctx, a.slice(see > 0 ? 0 : 9, see > 0 ? 9 : 18), (see > 0) === front, size, o.palette); ctx.restore();
   }
 
-  const api = { EVENTS, EV, scramble, ratio, drawNet, draw3d, view0, sq1Solid, solid, solidState, sq1State, clockState, read };
+  const api = { EVENTS, EV, scramble, ratio, drawNet, draw3d, view0, sq1Solid, solid, solidState, sq1State, clockState, RIM, read };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Puzzles = api;
 })(typeof window !== 'undefined' ? window : globalThis);

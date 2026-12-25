@@ -136,6 +136,7 @@
     const anim = opts.anim && MOVES[opts.anim.m] ? opts.anim : null;
     const [aAxis, aLayers, aDir] = anim ? MOVES[anim.m] : [0, [], 0];
     const aAng = anim ? aDir * anim.k * anim.t * Math.PI / 2 : 0;
+    if (root.Look && !opts.flat && root.Look.cube(ctx, cube, w, h, { yaw: opts.yaw ?? -32, pitch: opts.pitch ?? 28 }, pal, anim && { axis: aAxis, layers: aLayers, a: aAng })) return;
     const proj = v => { const k = 1 + v[2] * 0.045; return [cx + v[0] * size * k, cy - v[1] * size * k]; };
     const items = [];
     for (const c of cube) {

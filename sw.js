@@ -1,6 +1,6 @@
 // オフラインでも開けるように、アプリのファイルを端末に置いておく。つながっているときは新しいものを取りに行く。
-const CACHE = 'kyuburu-v17';
-const FILES = ['./', 'app.js', 'cube.js', 'data.js', 'puzzles.js', 'store.js', 'holiday.js', 'card.js', 'deck.js', 'daily.js', 'worker.js', 'solver.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'kyuburu-v18';
+const FILES = ['./', 'app.js', 'cube.js', 'data.js', 'puzzles.js', 'look3d.js', 'store.js', 'holiday.js', 'card.js', 'deck.js', 'daily.js', 'worker.js', 'solver.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
