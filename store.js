@@ -7,7 +7,7 @@
 
   // 読み込んだものを、いまの形 (sess の並び) にそろえる。昔の形は times が 1 本だけだった
   function shape(d) {
-    const S = Object.assign({ insp: true, known: [], ptimes: [], cres: [], crossN: 0, myAlgs: [], qlog: [], lang: '', theme: 'sumi', live: 0, deco: 0, rem: 0 }, d);
+    const S = Object.assign({ insp: true, known: [], ptimes: [], cres: [], crossN: 0, myAlgs: [], qlog: [], lang: '', theme: 'sumi', live: 0, deco: 0, rem: 0, split: 0 }, d);
     const old = Array.isArray(d.times) ? d.times.filter(okTime) : [];
     let sess = Array.isArray(d.sess) ? d.sess.filter(s => s && EV[s.ev] && Array.isArray(s.times)).map((s, i) => ({ id: num(s.id, i + 1), ev: s.ev, name: String(s.name || ''), times: s.times.filter(okTime), goal: num(s.goal) })) : [];
     const ids = new Set(); for (const s of sess) { while (ids.has(s.id)) s.id++; ids.add(s.id); }
@@ -60,6 +60,8 @@
         const [pen, ms] = e[0]; let t = ms / 1000;
         if (ev === '333fm') t = Math.round(t < 1.5 ? t * 100 : t); else if (pen > 2000) t += (pen - 2000) / 1000;
         const x = { t, pen: pen < 0 ? 2 : pen > 0 ? 1 : 0, at: num(e[3], 0) || 946684800 + j }; if (e[1]) x.scr = String(e[1]).trim(); if (e[2]) x.c = String(e[2]);
+        // 段階に分けて計った記録 (4 段階のものだけ)。途中の時刻が後ろに並んでいる
+        const sp = e[0].slice(2).map(v => v / 1000).sort((a, b) => a - b); if (sp.length === 3 && (ev === '333' || ev === '333oh') && sp.every(v => v > 0 && v <= ms / 1000)) x.sp = sp;
         times.push(x);
       });
       if (times.length) out.push({ ev, name, times: times.reverse() });

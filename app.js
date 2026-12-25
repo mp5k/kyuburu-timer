@@ -21,6 +21,7 @@
       count: '回数', best: '最速', mean: '平均', ok: 'OK', dnf: 'DNF', scramble: 'スクランブル', last100: '直近 100', all: '全部', step: '手目', aufNote: '上の面の向きは毎回変わります',
       theme: 'いろ', cur: '現在', single: '単発', timeL: 'タイム', live: '計測中の表示', live0: '0.1 秒まで', live1: '秒だけ', live2: '隠す', kStart: '開始・停止', kCancel: '取り消し', kDel: '直前を消す', kScr: 'スクランブル', prevScr: '前の', nextScr: '次の', recent: '最近の記録', spaceStart: 'スペースキーでスタート', spaceHold: 'スペースキーを長押し', anyStop: 'どのキーでもストップ', delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5',
       deco: 'ホリデーの飾り', deco1: 'いつも', deco2: 'なし', decoNote: '自動は 12 月 1 日〜31 日だけ。題名のツリーを押すと、サンタが来ます。', decoShake: 'スマホを振ると吹雪になります。', merry: 'メリークリスマス！',
+      sp: '段階ごとのタイム', spOn: '段階ごと ON', spOff: '段階ごと OFF', spNote: 'クロス・F2L・OLL が終わるたびに画面をタップすると、段階ごとのタイムが残ります。4 回目のタップで止まります。タップし忘れたら、長押しでその場で終わります (3×3 と片手)。', spNext: 'タップで次へ ・ 長押しで終了', spNextK: 'どのキーでも次へ ・ 長押しで終了', spLast: 'タップでストップ', spNone: '段階ごとのタイムを入れて解くと、どこに時間がかかっているかがここに出ます。', spMean: '平均', spShare: '割合', spBest: '最速', spGo: '練習する',
       rem: '過去の自分と再戦', rem0: 'たまに', remOff: 'なし', remNote: '昔のスクランブルが、ときどき黙って混ざります。再戦だったことは、解き終わってから明かします。', remTitle: '実は、再戦でした', remSame: 'ぴったり同じ！', remDnf: '今回は DNF。また今度',
       card: 'カード', makeCard: 'カードを作る', share: '共有する', saveImg: '画像を保存', record: '記録', pbLabel: '自己ベスト', firstRec: 'はじめての記録', goal: '目標', setGoal: '目標を決める', done: '決定', edit: '変える', noGoal: '目標をなくす', goalHint: '「この秒数を切る」という目標を決めると、グラフに線が出ます。', goalAll: '目標達成！ 次の目標へ',
       saveFail: '記録を保存できませんでした。端末の保存場所がいっぱいのようです。設定から記録を書き出して、控えを取ってください。', event: '種目', sess: '記録の仕分け', sessNote: '「練習用」「新しいキューブ」のように、同じ種目の記録を分けて残せます。', sessMain: 'メイン', sessNew: '＋ 新しく分ける', sessName: '名前', sessDel: 'この仕分けを消す', moveTo: '別の仕分けへ移す', memo: 'メモ', sol: '解答',
@@ -32,6 +33,7 @@
       count: 'Solves', best: 'Best', mean: 'Mean', ok: 'OK', dnf: 'DNF', scramble: 'Scramble', last100: 'Last 100', all: 'All', step: '', aufNote: 'The top layer is turned differently each time',
       theme: 'Colours', cur: 'current', single: 'single', timeL: 'time', live: 'While timing, show', live0: 'tenths', live1: 'seconds', live2: 'nothing', kStart: 'start / stop', kCancel: 'cancel', kDel: 'delete last', kScr: 'scramble', prevScr: 'prev', nextScr: 'next', recent: 'Recent', spaceStart: 'press space to start', spaceHold: 'hold space', anyStop: 'any key stops', delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5',
       deco: 'Holiday decorations', deco1: 'Always', deco2: 'Off', decoNote: 'Auto shows them from 1 to 31 December. Press the tree in the title to call Santa.', decoShake: 'Shake the phone for a blizzard.', merry: 'Merry Christmas!',
+      sp: 'Split times', spOn: 'splits ON', spOff: 'splits OFF', spNote: 'Tap each time you finish the cross, F2L and OLL to keep a time for every step. The fourth tap stops the timer. Missed a tap? Hold to finish right there (3×3 and one-handed).', spNext: 'tap: next step ・ hold: finish', spNextK: 'any key: next ・ hold: finish', spLast: 'tap to stop', spNone: 'Solve with split times on, and this shows where your time goes.', spMean: 'mean', spShare: 'share', spBest: 'best', spGo: 'Practise',
       rem: 'Rematch with your past self', rem0: 'Sometimes', remOff: 'Off', remNote: 'Now and then an old scramble slips in. You only find out after the solve.', remTitle: 'That was a rematch', remSame: 'Exactly the same!', remDnf: 'DNF this time',
       card: 'Card', makeCard: 'Make a card', share: 'Share', saveImg: 'Save image', record: 'Solve', pbLabel: 'Personal best', firstRec: 'First solve', goal: 'Goal', setGoal: 'Set a goal', done: 'Done', edit: 'Change', noGoal: 'Remove goal', goalHint: 'Pick a time to beat and it appears as a line on the chart.', goalAll: 'Goal reached! Set the next one',
       saveFail: 'Could not save. This device seems to be out of storage. Please export your data from Settings.', event: 'Event', sess: 'Sessions', sessNote: 'Keep separate lists for the same event, such as practice or a new cube.', sessMain: 'Main', sessNew: '+ New session', sessName: 'Name', sessDel: 'Delete this session', moveTo: 'Move to another session', memo: 'Note', sol: 'Solution',
@@ -40,10 +42,10 @@
   };
   const unitJ = () => ev().moves ? '手' : '秒';
   const FN = {
-    ja: { xmasLeft: k => `あと ${k} 日`, solves: k => `${k} 回`, days: k => `${k} 日`, drilled: k => `${k} 問`, timed: (n, a, k) => `${n} 回 ・ 平均 ${a}（直近 ${k} 回）`, inARow: k => `${k} 連続成功`, problem: k => `問題 ${k}`, shortest: k => `最短 ${k} 手`,
+    ja: { spGap: (n, d) => `いちばんムラがあるのは ${n}。調子のいいときより、平均で ${d} 秒おそくなっています。`, spN: k => `${k} 回ぶん`, xmasLeft: k => `あと ${k} 日`, solves: k => `${k} 回`, days: k => `${k} 日`, drilled: k => `${k} 問`, timed: (n, a, k) => `${n} 回 ・ 平均 ${a}（直近 ${k} 回）`, inARow: k => `${k} 連続成功`, problem: k => `問題 ${k}`, shortest: k => `最短 ${k} 手`,
       rndFromKnown: k => `覚えた ${k} ケースから`, rndThis: (t, a, n) => `今回 ${t} ・ 平均 ${a}（${n} 回）`, rightAns: t => `正解  ${t} 秒`, wrongAns: n => `不正解 → ${n}`, secs: t => `${t} 秒`,
       past: (a, t) => `${a}の自分 ${t}`, faster: d => `${d} 秒 速くなった！`, slower: d => `${d} 秒 およばず`, sub: g => `${g} ${unitJ()}を切る`, goalHit: (g, k) => k === 'single' ? `${g} ${unitJ()}切り、達成！` : `${k} でも ${g} ${unitJ()}切り！`, csDone: (n, k, slim) => `${n} 件を読み込みました（新しい仕分け ${k}）${slim ? '。場所が足りないため、古い記録のスクランブルは省きました' : ''}`, sessDelAsk: n => n ? `この仕分けと、中の記録 ${n} 件を消しますか？ 元には戻せません。` : 'この仕分けを消しますか？', mv: n => `${n} 手`, under: (k, n) => `直近 ${n} 回のうち ${k} 回 切れた`, pbUp: d => ev().moves ? `前のベストより ${Math.round(d)} 手短い` : `前のベストより ${d} 秒速い`, remUp: (a, d) => `${a}の自分より ${d} 秒速い`, shareText: (t, pb) => `キュブルタイマーで${S.now.ev === '333' ? '' : ' ' + evName() + ' '}${pb ? '自己ベスト' : ''} ${t}${t.includes(':') ? '' : ' ' + unitJ()}！` },
-    en: { xmasLeft: k => `${k} ${k === 1 ? 'day' : 'days'} to go`, solves: k => `${k} solves`, days: k => `${k} d`, drilled: k => `${k} done`, timed: (n, a, k) => `${n} timed ・ mean ${a} (last ${k})`, inARow: k => `${k} in a row`, problem: k => `Problem ${k}`, shortest: k => `Best: ${k} moves`,
+    en: { spGap: (n, d) => `${n} varies the most: on average ${d} s slower than on your good solves.`, spN: k => `${k} solves`, xmasLeft: k => `${k} ${k === 1 ? 'day' : 'days'} to go`, solves: k => `${k} solves`, days: k => `${k} d`, drilled: k => `${k} done`, timed: (n, a, k) => `${n} timed ・ mean ${a} (last ${k})`, inARow: k => `${k} in a row`, problem: k => `Problem ${k}`, shortest: k => `Best: ${k} moves`,
       rndFromKnown: k => `From your ${k} learned cases`, rndThis: (t, a, n) => `This ${t} ・ mean ${a} (${n})`, rightAns: t => `Right  ${t} s`, wrongAns: n => `Wrong → ${n}`, secs: t => `${t} s`,
       past: (a, t) => `You, ${a}: ${t}`, faster: d => `${d} s faster!`, slower: d => `${d} s short`, csDone: (n, k, slim) => `Imported ${n} solves (${k} new sessions)${slim ? '. Older scrambles were left out to save space' : ''}`, sessDelAsk: n => n ? `Delete this session and its ${n} solves? This cannot be undone.` : 'Delete this session?', sub: g => `Sub-${g}`, goalHit: (g, k) => k === 'single' ? `Sub-${g} reached!` : `Sub-${g} ${k}!`, mv: n => `${n} moves`, under: (k, n) => `${k} of the last ${n} were under`, pbUp: d => ev().moves ? `${Math.round(d)} moves off my best` : `${d} s off my best`, remUp: (a, d) => `${d} s faster than ${a}`, shareText: (t, pb) => `${S.now.ev === '333' ? '' : evName() + ' '}${pb ? 'New personal best' : 'Solved'}: ${t}${t.includes(':') ? '' : ev().moves ? ' moves' : ' s'} on Kyuburu Timer!` }
   };
@@ -154,6 +156,29 @@
   const ptOf = id => S.ptimes.filter(x => x.id === id);
   const last5 = id => mean(ptOf(id).slice(0, 5).map(x => x.t));
 
+  // ---- 段階ごとのタイム ----
+  // 記録の sp は、クロス・F2L・OLL が終わった時点の秒数 3 つ。4 つの段階それぞれにかかった秒数に直す (なければ null)
+  const canSplit = () => S.now.ev === '333' || S.now.ev === '333oh', splitOn = () => !!S.split && canSplit();
+  function parts(x) { const p = x && x.sp; if (!Array.isArray(p) || p.length !== 3) return null; const a = [0, ...p, x.t]; return a.every((v, i) => typeof v === 'number' && isFinite(v) && (!i || v >= a[i - 1])) ? [0, 1, 2, 3].map(i => a[i + 1] - a[i]) : null; }
+  const splitBar = p => { const all = p.reduce((a, b) => a + b, 0) || 1; return `<div class="spbar" aria-hidden="true">${p.map((v, i) => `<i style="--c:${COLORS[i]};width:${v / all * 100}%"></i>`).join('')}</div>`; };
+  // 1 本ぶん。それより前の 12 回 (5 回以上あるとき) の平均との差もつける
+  function splitRow(i) {
+    const p = parts(S.times[i]); if (!p) return '';
+    const past = S.times.slice(i + 1).filter(x => isFinite(eff(x))).map(parts).filter(Boolean).slice(0, 12);
+    return `<div class="splits">${splitBar(p)}<div class="spcols">${p.map((v, k) => { const d = past.length >= 5 ? v - mean(past.map(q => q[k])) : null; return `<div style="--c:${COLORS[k]}"><b>${STEPS()[k]}</b><span>${fmt(v)}</span>${d == null ? '' : `<small class="${d <= 0 ? 'good' : ''}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</small>`}</div>`; }).join('')}</div></div>`;
+  }
+  function splitCard() {
+    if (!canSplit()) return '';
+    const list = statsData().map(parts).filter(Boolean);
+    if (!list.length) return S.split ? `<div class="card"><div class="label">${T('sp')}</div><div class="small muted" style="margin-top:4px">${T('spNone')}</div></div>` : '';
+    const m = [0, 1, 2, 3].map(k => mean(list.map(p => p[k]))), all = m.reduce((a, b) => a + b, 0) || 1;
+    // ムラ: 平均と、速いほうから 4 分の 1 の平均との差
+    const gap = m.map((v, k) => v - mean(list.map(p => p[k]).sort((a, b) => a - b).slice(0, Math.ceil(list.length / 4)))), g = gap.indexOf(Math.max(...gap));
+    return `<div class="card"><div class="row"><div class="label grow">${T('sp')}</div><span class="small muted">${F('spN', list.length)}</span></div>${splitBar(m)}
+      <div class="sptable"><span></span><b>${T('spMean')}</b><b>${T('spShare')}</b><b>${T('spBest')}</b>${m.map((v, k) => `<span style="color:${COLORS[k]}">${STEPS()[k]}</span><i>${fmt(v)}</i><i>${Math.round(v / all * 100)}%</i><i>${fmt(Math.min(...list.map(p => p[k])))}</i>`).join('')}</div>
+      ${list.length >= 8 && gap[g] >= 0.05 ? `<div class="row" style="margin-top:10px"><div class="grow small">${F('spGap', STEPS()[g], gap[g].toFixed(2))}</div><button class="pill" data-a="spGo" data-i="${g}" style="--c:${COLORS[g]}">${T('spGo')}</button></div>` : ''}</div>`;
+  }
+
   // ---- 描く ----
   function render() {
     document.documentElement.lang = lang(); applyTheme(); H.sync();
@@ -181,14 +206,14 @@
     return `<div class="timer">
       <div class="top"><div class="evrow">${evChip()}</div><div class="scrnav"><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
       <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div><div id="rem"></div></div></div>
-      <div class="bottom">
+      <div class="bottom">${R.fresh && splitOn() ? splitRow(0) : ''}
         <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}` : ''}</div>
         <div class="notes">
           <div class="note" style="--c:var(--blue)"><b>${aoName(n1()).toUpperCase()}</b><span>${fmt(a5)}</span></div>
           <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(a12)}</span></div>
           <div class="note" style="--c:var(--accent)"><b>${T('best').toUpperCase()}</b><span>${fmt(b)}</span></div>
         </div>
-        ${ev().noInsp ? '<div style="height:10px"></div>' : `<button class="btn" data-a="insp" style="margin-top:10px;font-size:12px;padding:8px 0;background:none">${S.insp ? T('inspOn') : T('inspOff')}</button>`}
+        ${ev().noInsp ? '<div style="height:10px"></div>' : `<div class="modes"><button class="btn" data-a="insp" ${S.insp ? 'data-on' : ''}>${S.insp ? T('inspOn') : T('inspOff')}</button>${canSplit() ? `<button class="btn" data-a="split" ${S.split ? 'data-on' : ''}>${S.split ? T('spOn') : T('spOff')}</button>` : ''}</div>`}
       </div>
       <div class="side">${sidePanel(b)}</div></div>`;
   }
@@ -243,6 +268,7 @@
       ${goalCard()}
       <div class="card">${n < 2 ? `<p class="muted small" style="text-align:center;margin:40px 0">${T('needTwo')}</p>` : `<canvas id="chart" style="width:100%;height:210px"></canvas>
         <div class="row small muted" style="margin-top:6px"><span style="color:var(--fg)">●</span>${ev().moves ? T('moves') : T('legendTime')}<span style="color:var(--accent)">━</span> ${T('ao5line')}<span class="grow"></span>${T('oldNew')}</div>`}</div>
+      ${splitCard()}
       <div class="card"><div class="label" style="margin-bottom:8px">${T('daily')}</div><canvas id="bars" style="width:100%;height:90px"></canvas></div>
     </div>`;
   }
@@ -376,6 +402,7 @@
     if (!x) return closeBtn();
     return `<div class="mono" style="font-size:44px;text-align:center;margin-top:20px">${show(x)}</div><div class="small muted" style="text-align:center">${dateText(x.at)}</div>
       <div class="seg" style="margin:18px 0 12px">${[T('ok'), '+2', T('dnf')].map((t, i) => ev().moves && i === 1 ? '' : `<button class="${x.pen === i ? 'on' : ''}" style="--c:${['var(--accent)', 'var(--orange)', 'var(--red)'][i]}" data-a="mpen" data-i="${i}">${t}</button>`).join('')}</div>
+      ${parts(x) ? `<div class="card" style="margin-bottom:12px"><div class="label">${T('sp')}</div>${splitRow(U.modal.i)}</div>` : ''}
       ${x.scr ? `<div class="card"><div class="label">${T('scramble')}</div><div class="alg pre" style="font-size:13px">${esc(x.scr)}</div></div>` : ''}
       ${x.sol ? `<div class="card" style="margin-top:12px"><div class="label">${T('sol')}</div><div class="alg" style="font-size:13px">${esc(x.sol)}</div></div>` : ''}${x.c ? `<div class="card" style="margin-top:12px"><div class="label">${T('memo')}</div>${esc(x.c)}</div>` : ''}
       ${x.re ? `<div class="card" style="margin-top:12px;--c:var(--blue)"><div class="label">${T('rem')}</div>${F('past', ago(+x.re.at), fmt(+x.re.t))}<div style="color:var(${remDiff(x) > 0 ? '--green' : '--blue'})">${remText(x)}</div></div>` : ''}
@@ -445,6 +472,8 @@
       <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="words">${THEMES.map(([v, ja, en]) => `<button class="${S.theme === v ? 'on' : ''}" data-a="theme" data-v="${v}">${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('live')}</div><div class="seg">${[T('live0'), T('live1'), T('live2')].map((t, i) => `<button class="${S.live === i ? 'on' : ''}" data-a="live" data-i="${i}">${t}</button>`).join('')}</div>
+      <div class="label" style="margin:18px 0 6px">${T('sp')}</div><div class="seg">${[T('spOff'), T('spOn')].map((t, i) => `<button class="${(S.split ? 1 : 0) === i ? 'on' : ''}" data-a="splitSet" data-i="${i}">${t}</button>`).join('')}</div>
+      <div class="small muted" style="margin-top:6px">${T('spNote')}</div>
       <div class="label" style="margin:18px 0 6px">${T('rem')}</div><div class="seg">${[T('rem0'), T('remOff')].map((t, i) => `<button class="${S.rem === i ? 'on' : ''}" data-a="rem" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="small muted" style="margin-top:6px">${T('remNote')}</div>
       <div class="label" style="margin:18px 0 6px">${T('deco')}</div><div class="seg">${[T('auto'), T('deco1'), T('deco2')].map((t, i) => `<button class="${S.deco === i ? 'on' : ''}" data-a="deco" data-i="${i}">${t}</button>`).join('')}</div>
@@ -562,6 +591,11 @@
         $('#ilabel').textContent = R.pb && end ? T('pb') : T('remTitle'); $('#ilabel').style.color = css(R.pb && end ? '--yellow' : '--blue');
         hint.textContent = F('past', ago(+re.at), fmt(+re.t)); hint.style.color = '';
       } else if (!away && R.fresh && R.goal) { hint.textContent = F('goalHit', S.goal, R.goal); hint.style.color = 'var(--green)'; }
+      if (R.ph === 3 && R.sp) {
+        const n = R.sp.length; $('#ilabel').textContent = STEPS()[n]; $('#ilabel').style.color = COLORS[n];
+        hint.textContent = T(n === 3 ? 'spLast' : k ? 'spNextK' : 'spNext');
+      }
+      ring.classList.toggle('sp', R.ph === 3 && !!R.sp);
       const rm = $('#rem'); rm.textContent = end ? remText(last) : ''; rm.style.color = end ? css(remDiff(last) > 0 ? '--green' : '--blue') : '';
       drawRing(tone, css(iTone), e, inI, re && last);
     }
@@ -590,7 +624,9 @@
     }
     const ri = r - 22, circle = (rad, col, a, lw, from = 0, to = TAU) => { ctx.globalAlpha = Math.max(a, 0); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(c, c, rad, from - TAU / 4, to - TAU / 4); ctx.stroke(); };
     circle(ri, css('--muted'), 0.18, 1);
-    if (R.ph === 3) circle(ri, tone, 0.7, 2, 0, (el % 60) / 60 * TAU);
+    // 段階ごとに計るときは、1 分で 1 周する線を段階の色で塗り分ける (1 分を過ぎたら、いまの段階の色だけ)
+    if (R.ph === 3 && R.sp) { const cols = ['--cyan', '--green', '--accent', '--purple'], b = [0, ...R.sp, el]; if (el < 60) for (let i = 0; i < b.length - 1; i++) circle(ri, css(cols[i]), 0.95, 4, b[i] / 60 * TAU, b[i + 1] / 60 * TAU); else circle(ri, css(cols[R.sp.length]), 0.95, 4, 0, (el % 60) / 60 * TAU); }
+    else if (R.ph === 3) circle(ri, tone, 0.7, 2, 0, (el % 60) / 60 * TAU);
     if (inI) {
       const beat = e >= 12 ? (e * 2) % 1 : e % 1;
       circle(ri + beat * 14, iTone, 0.55 * (1 - beat), 2);
@@ -628,7 +664,7 @@
     try { if (on && navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); else if (!on && lock) { await lock.release(); lock = null; } } catch (e) { /* 使えない端末ではそのまま */ }
   }
   function press() {
-    if (R.ph === 3) return stop();
+    if (R.ph === 3) return tap();
     if (now() - R.stopT < 400) return;
     if (ev().moves) { if (!U.fm || U.fm.scr !== scr) U.fm = { scr, val: '', t0: Date.now() }; U.modal = { type: 'fm', scr }; renderModal(); paint(); fmTick(); return; }
     if (inspOn() && !R.insp) { R.insp = true; R.i0 = now(); R.skip = true; R.pb = false; wake(true); return tick(); }
@@ -640,13 +676,25 @@
     if (R.skip) { R.skip = false; return; }
     if (R.ph === 2) {
       const e = R.insp ? (now() - R.i0) / 1000 : 0;
-      R.pen = e > 17 ? 2 : e > 15 ? 1 : 0; R.insp = false; R.ph = 3; R.t0 = now(); R.pb = false; wake(true);
+      R.pen = e > 17 ? 2 : e > 15 ? 1 : 0; R.insp = false; R.ph = 3; R.t0 = now(); R.pb = false; R.sp = splitOn() ? [] : null; R.tapT = R.t0; wake(true);
     } else if (R.ph === 1) R.ph = 0;
     tick();
   }
-  function stop() {
-    const t = (now() - R.t0) / 1000;
-    record({ t: Math.round(t * 1000) / 1000, pen: R.pen || 0, at: Math.floor(Date.now() / 1000), scr });
+  const ms = v => Math.round(v * 1000) / 1000;
+  // 計測中のタップ。段階ごとに計るときは 3 回目までが区切りで、4 回目で止まる。
+  // 両手で同時に触れたときに 2 回と数えないよう、0.25 秒以内の続きは無視する。0.7 秒押し続けたら、押した瞬間のタイムで終わる
+  function tap() {
+    if (!R.sp) return stop();
+    const t = now(); if (t - R.tapT < 250) return; R.tapT = t;
+    if (R.sp.length === 3) return stop();
+    R.sp.push(ms((t - R.t0) / 1000)); buzz(12); tick();
+    clearTimeout(R.hold); R.hold = setTimeout(() => { if (R.ph === 3 && R.tapT === t) { R.sp = null; stop(t); } }, 700);
+  }
+  const letGo = () => clearTimeout(R.hold);
+  function stop(at = now()) {
+    letGo(); const x = { t: ms((at - R.t0) / 1000), pen: R.pen || 0, at: Math.floor(Date.now() / 1000), scr };
+    if (R.sp && R.sp.length === 3) x.sp = R.sp; R.sp = null;
+    record(x);
   }
   // 1 本の記録を残して、自己ベストや目標の達成を調べる
   function record(x) {
@@ -705,6 +753,9 @@
     scr3d() { U.modal = { type: 'scr', scr }; renderModal(); paint(); },
     resetView() { VW.cv = { yaw: -38, pitch: 28 }; VW.mcv = { yaw: -38, pitch: 28 }; paint(); },
     insp() { S.insp = !S.insp; save(); render(); },
+    split() { S.split = S.split ? 0 : 1; save(); render(); },
+    splitSet(i) { S.split = i; save(); render0(); },
+    spGo(i) { U.pstep = i; U.view = 3; U.edit = false; setP(); swap(1); },
     pen(i) { setPen(i); },
     discard() { S.times.shift(); save(); R.fresh = false; R.pb = false; render(); },
     cancelInsp,
@@ -815,6 +866,7 @@
     drag.x = e.clientX; drag.y = e.clientY; paint();
   });
   const up = e => {
+    letGo();
     if (drag && e.pointerId === drag.id) { drag = null; return; }
     if (R.ph === 1 || R.ph === 2 || R.skip) release();
     if (M.ph === 1 || M.ph === 2) mtRelease();
@@ -823,7 +875,7 @@
   document.addEventListener('pointercancel', up);
   document.addEventListener('keydown', e => {
     if ((e.target.closest && e.target.closest('input, textarea')) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (R.ph === 3) { e.preventDefault(); return stop(); }                      // 計測中はどのキーでも止まる
+    if (R.ph === 3) { e.preventDefault(); if (e.code === 'Escape') R.sp = null; return tap(); }   // 計測中はどのキーでも止まる (段階ごとのときは次へ。Esc はその場で終わる)
     if (e.code === 'Escape') { if (R.insp || R.ph) cancelInsp(); else if (U.modal) ACT.close(); return; }
     if (U.view === 0 && !U.modal && !R.insp && !R.ph) {
       const d = ev().moves ? null : { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
@@ -834,6 +886,7 @@
     if (e.code === 'Space' && U.view === 0 && !U.modal) { e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); press(); }
   });
   document.addEventListener('keyup', e => {
+    letGo();
     if (e.code !== 'Space' || (e.target.closest && e.target.closest('input, textarea'))) return;
     if (U.view === 0 && !U.modal) { e.preventDefault(); release(); }       // 選ばれているボタンがスペースで押されないようにする
   });
