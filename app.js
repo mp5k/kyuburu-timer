@@ -495,6 +495,7 @@
       <div class="label" style="margin:18px 0 6px">${T('importT')}</div><div class="small muted" style="margin-bottom:6px">${T('importWarn')}</div>
       <textarea id="imp" placeholder="${T('paste')}" style="min-height:70px"></textarea><button class="btn" data-a="import" style="margin-top:6px">${T('loadBtn')}</button>
       <div class="small" id="setmsg" style="min-height:18px;margin-top:6px;color:var(--accent)">${esc(U.msg)}</div>
+      <button class="btn" data-a="dMoveOpen" style="margin-top:8px">${Daily.moveT()}</button>
       <div class="card small muted" style="margin-top:8px">${T('homeHint')}</div>${closeBtn()}`;
   }
 

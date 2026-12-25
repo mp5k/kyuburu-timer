@@ -10,14 +10,16 @@
       sendT: 'このタイムで登録しますか？', sendNote: '登録すると、あとから変えられません。', reg: '登録する', later: 'あとで', pend: 'まだ登録していないタイムがあります', wait: '送っています…',
       share: '共有する', copy: '文をコピー', copied: 'コピーしました', post: 'X に投稿', img: '画像を保存', board: '順位表を見る', best: '今のところ 1 位！', cardT: e => `今日の${e}`, invite: '同じ問題に挑戦できます', text: (e, r, n, t, u) => `今日の${e} ${r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : ''}${r}位（${n}人中）${t}\n同じ問題に挑戦 → ${u}\n#キュブルタイマー`, textD: (e, u) => `今日の${e}に挑戦しました\n同じ問題に挑戦 → ${u}\n#キュブルタイマー`,
       nameT: '順位表の名前', nameNote: '12 文字まで。変えられるのは 1 日 1 回です。本名や連絡先は書かないでください。', nameDay: '今日はもう変えています。明日また変えられます。', nameBad: 'この名前は使えません', nameHid: '通報があったため、名前を自動のものに戻しました。', nameAuto: '自動で付ける', ok: '決定', leave: '参加をやめて、記録を消す', leaveAsk: 'サーバーにある名前と順位の記録をすべて消しますか？ 元には戻せません。端末の中の記録は残ります。',
-      rep: n => `「${n}」を、ふさわしくない名前として通報しますか？`, repOk: '通報しました', repNo: '通報できるのは、今日の 1 問に参加したことがある人だけです。', close: '閉じる', busy: '少し待ってから、もう一度試してください。', blocked: 'この端末からは参加できません。', time: 'このタイムは登録できませんでした。', playing: '今日の1問' },
+      rep: n => `「${n}」を、ふさわしくない名前として通報しますか？`, repOk: '通報しました', repNo: '通報できるのは、今日の 1 問に参加したことがある人だけです。', close: '閉じる', busy: '少し待ってから、もう一度試してください。', blocked: 'この端末からは参加できません。', time: 'このタイムは登録できませんでした。', playing: '今日の1問',
+      mvT: '引き継ぎ', mvOpen: 'ほかの端末でも続ける（引き継ぎ）', mvFrom: '前の端末から引き継ぐ', mvMine: 'この端末の引き継ぎコード', mvNote: '新しい端末でこのコードを入れると、同じ人として続けられます。両方の端末で使うこともできます。端末が壊れたときのために、控えておくと安心です。', mvWarn: 'コードを知っている人は、あなたとして参加できてしまいます。人に見せないでください。', mvIn: 'コードを入れて引き継ぐ', mvGo: '引き継ぐ', mvPh: '前の端末のコード', mvCopy: 'コードをコピー', mvBad: 'このコードでは見つかりませんでした。打ちまちがいがないか確かめてください。', mvSame: 'この端末のコードです。', mvAsk: (n, o) => `「${n}」として続けますか？${o ? `\nこの端末でいま使っている「${o}」の順位は、この端末からは見られなくなります。` : ''}`, mvOk: n => `「${n}」として続けられます`, mvOnly: '引き継ぐのは今日の1問の名前と順位だけです。ふだんの計測の記録は、設定の「記録を書き出す」と「記録を読み込む」で移せます。' },
     en: { tab: 'Daily', next: h => `next in ${h}`, streak: n => `${n}-day streak`, hot: (e, n) => `Busiest: ${e} (${n})`, free: n => `Still empty: ${n}`, vs: (d, up) => `${d} ${up ? 'faster' : 'slower'} than yesterday`, vsM: (d, up) => `${d} ${up ? 'fewer' : 'more'} moves than yesterday`, vsE: 'Same as yesterday', empty: 'be the first', n: n => `${n} in`, resume: 'resume', today: 'Today', yest: 'Yesterday', older: 'Previous day', newer: 'Next day', pickDay: 'Open the calendar', calT: 'My ranks', calAll: 'All events', calSum: (d, a) => `${d} day${d === 1 ? '' : 's'}${a.map((n, i) => n ? ` · ${['🥇', '🥈', '🥉'][i]}${n}` : '').join('')}`, calNone: 'No results in this month yet', calNote: 'Press a day to open its board.', week: 'SMTWTFS', go: 'Take the challenge', goOn: 'Resume the challenge', none: 'Nobody yet. Solve now and you are first.', noneY: 'Nobody took part.',
       load: 'Loading…', fail: 'Could not connect. Please try again when you are online.', retry: 'Try again', rank: (r, n) => `#${r} of ${n}`, rankS: r => `#${r}`, mv: n => `${n} moves`, change: 'Change name', scr: 'Scramble of the day', you: 'you', late: 'time is up', lateNote: 'Time ran out, so today\'s attempt for this event is over.',
       startT: 'Daily challenge', rule1: 'Everyone solves the same scramble. You get one attempt per day.', rule2: m => `Solve and submit within ${m} minutes after seeing the scramble.`, send: 'If you take part, your name, this one time and a number that identifies this device are sent to the server, and the name and time appear on the board. Your other times are never sent. You start with an automatic name and can change it later.', see: 'Show the scramble', quit: 'Leave',
       sendT: 'Submit this time?', sendNote: 'You cannot change it afterwards.', reg: 'Submit', later: 'Later', pend: 'You have a time that is not submitted yet', wait: 'Sending…',
       share: 'Share', copy: 'Copy text', copied: 'Copied', post: 'Post on X', img: 'Save image', board: 'See the board', best: 'First so far!', cardT: e => `Daily ${e}`, invite: 'Try the same scramble', text: (e, r, n, t, u) => `Daily ${e}: ${r === 1 ? '🥇 ' : r === 2 ? '🥈 ' : r === 3 ? '🥉 ' : ''}#${r} of ${n}, ${t}\nSame scramble → ${u}\n#KyuburuTimer`, textD: (e, u) => `I took on today's ${e}\nSame scramble → ${u}\n#KyuburuTimer`,
       nameT: 'Name on the board', nameNote: 'Up to 12 characters, once a day. Please do not use your full name or contact details.', nameDay: 'You already changed it today. Try again tomorrow.', nameBad: 'That name cannot be used', nameHid: 'Your name was reported, so it was set back to an automatic one.', nameAuto: 'Automatic', ok: 'OK', leave: 'Leave and delete my results', leaveAsk: 'Delete your name and all results on the server? This cannot be undone. Times on this device stay.',
-      rep: n => `Report "${n}" as an inappropriate name?`, repOk: 'Reported', repNo: 'Only people who have taken part can report.', close: 'Close', busy: 'Please wait a moment and try again.', blocked: 'This device cannot take part.', time: 'This time could not be submitted.', playing: 'Daily' }
+      rep: n => `Report "${n}" as an inappropriate name?`, repOk: 'Reported', repNo: 'Only people who have taken part can report.', close: 'Close', busy: 'Please wait a moment and try again.', blocked: 'This device cannot take part.', time: 'This time could not be submitted.', playing: 'Daily',
+      mvT: 'Move to another device', mvOpen: 'Use on another device', mvFrom: 'Continue from another device', mvMine: 'Code of this device', mvNote: 'Enter this code on a new device to continue as the same person. You can use both devices. Keep a copy in case this device breaks.', mvWarn: 'Anyone with the code can take part as you. Do not show it to others.', mvIn: 'Enter a code', mvGo: 'Continue', mvPh: 'Code from the other device', mvCopy: 'Copy the code', mvBad: 'No one was found with this code. Please check it for typos.', mvSame: 'This is the code of this device.', mvAsk: (n, o) => `Continue as "${n}"?${o ? `\nThe ranks of "${o}", now used on this device, will no longer be visible here.` : ''}`, mvOk: n => `You can continue as "${n}"`, mvOnly: 'Only your daily name and ranks are moved. Your other times can be moved with export and import in the settings.' }
   };
   let A, me = {}, info = null, brd = null, ev = '333', back = 0, busy = false, loading = false, stale = false, msg = '', res = null, file = null, seq = 0;
   try { me = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { me = {}; }
@@ -27,8 +29,15 @@
   const today = () => Math.floor((Date.now() + 32400000) / 86400000);
   const evN = id => Puzzles.EV[id][A.lang()], time = (id, x) => x.pen === 2 ? 'DNF' : id === '333fm' ? t('mv', x.t) : A.fmtT((x.t + (x.pen === 1 ? 2000 : 0)) / 1000) + (x.pen === 1 ? '+' : '');
   const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-  async function call(method, path, body) {
-    const h = {}; if (me.uid) h.authorization = 'Bearer ' + me.uid; if (body) h['content-type'] = 'application/json';
+  // 引き継ぎコード: 合言葉 (16 進 32 桁) を、まちがえにくい英数字 26 文字にしたもの。0 と O、1 と I・L は同じに読む
+  const AB = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  function toCode(uid) { let n = BigInt('0x' + uid), s = ''; for (let i = 0; i < 26; i++) { s = AB[Number(n & 31n)] + s; n >>= 5n; } return s.match(/.{1,5}/g).join('-'); }
+  function fromCode(s) {
+    s = s.normalize('NFKC').toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, ''); if (s.length !== 26 || [...s].some(c => !AB.includes(c))) return null;
+    const n = [...s].reduce((a, c) => a * 32n + BigInt(AB.indexOf(c)), 0n); return n >> 128n ? null : n.toString(16).padStart(32, '0');
+  }
+  async function call(method, path, body, as = me.uid) {
+    const h = {}; if (as) h.authorization = 'Bearer ' + as; if (body) h['content-type'] = 'application/json';
     const c = new AbortController(), k = setTimeout(() => c.abort(), 12000);
     try { const r = await fetch('api/' + path, { method, headers: h, body: body && JSON.stringify(body), signal: c.signal, cache: 'no-store' }), o = await r.json(); if (!r.ok) throw Object.assign(Error(o.error), { code: o.error }); return o; }
     catch (e) { if (!e.code || typeof e.code !== 'string') e.code = 'net'; throw e; } finally { clearTimeout(k); }
@@ -43,7 +52,10 @@
   // 順位表を読みにいく。続けて押されたときは、最後のものだけを使う。quiet: いまの表示を残したまま、裏で新しくする
   async function load(quiet) {
     const n = ++seq; stale = false; msg = ''; if (!quiet) { brd = null; show(); }
-    try { const d = back ? 'day=' + dayAt() : '', [a, b] = await Promise.all([call('GET', 'today' + (d && '?' + d)), call('GET', 'board?ev=' + ev + (d && '&' + d))]); if (n !== seq) return; info = a; info.at = Date.now(); brd = b; me.name = a.user && a.user.name; keep(); if (a.mine && a.mine.some(m => m.done) && me.did !== a.day) { me.did = a.day; keep(); } if (me.pend && me.pend.day < a.day - 1) { delete me.pend; keep(); } }
+    const who = me.uid;
+    try { const d = back ? 'day=' + dayAt() : '', [a, b] = await Promise.all([call('GET', 'today' + (d && '?' + d)), call('GET', 'board?ev=' + ev + (d && '&' + d))]); if (n !== seq) return;
+      if (who && who === me.uid && !a.user && !busy) { me = {}; hist = {}; }   // 別の端末で「参加をやめる」を押したとき
+      info = a; info.at = Date.now(); brd = b; me.name = a.user && a.user.name; keep(); if (a.mine && a.mine.some(m => m.done) && me.did !== a.day) { me.did = a.day; keep(); } if (me.pend && me.pend.day < a.day - 1) { delete me.pend; keep(); } }
     catch (e) { if (n !== seq) return; msg = why(e); }
     show();
   }
@@ -73,6 +85,7 @@
     if (!brd) return h + `<p class="small muted" style="text-align:center">${info ? t('load') : '&nbsp;'}</p></div>`;
     h += brd.list.length ? `<div class="board">${brd.list.map(r => `<div class="${r.me ? 'me' : ''}"><i>${r.rank ? medal(r.rank) || r.rank : '—'}</i>${r.me ? `<b>${esc(r.name)}<small>${t('you')}</small></b>` : `<button data-a="dReport" data-i="${r.id}" data-v="${esc(r.name)}">${esc(r.name)}</button>`}<span>${time(ev, r)}</span></div>`).join('')}</div>` : `<p class="small muted" style="text-align:center">${t(back ? 'noneY' : 'none')}</p>`;
     if (brd.scr) h += `<div class="card"><div class="label">${t('scr')}</div><div class="alg pre" style="font-size:13px">${esc(brd.scr)}</div></div>`;
+    if (info && !u) h += `<button class="btn" data-a="dMoveOpen">${t('mvFrom')}</button>`;   // まだ参加していない端末だけに出す
     return h + '</div>';
   }
 
@@ -98,6 +111,9 @@
 
   // ---- 重ねて出す画面 ----
   const M = {
+    dmove: () => `<div class="h">${t('mvT')} ・ ${t('playing')}</div>${me.uid ? `<div class="label" style="margin:16px 0 6px">${t('mvMine')}</div><div class="card mono" id="dcode">${toCode(me.uid)}</div><button class="btn" data-a="dCodeCopy" style="margin-top:8px">${t('mvCopy')}</button><p class="small muted">${t('mvNote')}</p><p class="small" style="color:var(--orange)">${t('mvWarn')}</p>` : ''}
+      <div class="label" style="margin:22px 0 6px">${t('mvIn')}</div><input id="dcodein" maxlength="60" placeholder="${t('mvPh')}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${t('mvIn')}" value="${esc(typed)}"><div class="small" id="dmsg" role="status" style="min-height:20px;margin-top:6px;color:var(--orange)">${esc(msg)}</div>
+      <button class="btn main" data-a="dMove" ${busy ? 'disabled' : ''}>${busy ? t('wait') : t('mvGo')}</button><p class="small muted">${t('mvOnly')}</p><button class="btn" data-a="close">${t('close')}</button>`,
     dcal: calView,
     dstart: () => `<div class="h">${t('startT')} ・ ${esc(evN(ev))}</div><p>${t('rule1')}</p><p>${t('rule2', ev === '333fm' ? 70 : 30)}</p>${me.uid ? '' : `<div class="card small muted">${t('send')}</div>`}
       <div class="small" style="min-height:18px;margin-top:10px;color:var(--orange)">${esc(msg)}</div><div class="row"><button class="btn grow" data-a="close">${t('close')}</button><button class="btn main grow" data-a="dGo" ${busy ? 'disabled' : ''}>${busy ? t('wait') : t('see')}</button></div>`,
@@ -111,7 +127,7 @@
       <button class="btn" data-a="dBoard" style="margin-top:14px">${t('board')}</button>`; },
     dname: () => { const u = info.user; return `<div class="h">${t('nameT')}</div><p class="small muted">${t('nameNote')}</p>${u.canName ? `<input id="dnamein" maxlength="24" value="${u.auto ? '' : esc(u.name)}" placeholder="${esc(u.name)}" autocomplete="off" aria-label="${t('nameT')}">` : `<p>${t('nameDay')}</p>`}
       <div class="small" style="min-height:20px;margin-top:6px;color:var(--orange)" role="status">${esc(msg)}</div>${u.canName ? `<div class="row"><button class="btn grow" data-a="dNameAuto">${t('nameAuto')}</button><button class="btn main grow" data-a="dNameSet">${t('ok')}</button></div>` : ''}
-      <button class="btn" data-a="close" style="margin-top:14px">${t('close')}</button><button class="btn soft" data-a="dLeave" style="--c:var(--red);margin-top:28px">${t('leave')}</button>`; }
+      <button class="btn soft" data-a="dMoveOpen" style="margin-top:22px">${t('mvOpen')}</button><button class="btn" data-a="close" style="margin-top:8px">${t('close')}</button><button class="btn soft" data-a="dLeave" style="--c:var(--red);margin-top:28px">${t('leave')}</button>`; }
   };
   const link = () => SITE + '?today=' + res.ev, shareText = () => res.me.rank ? t('text', evN(res.ev), res.me.rank, res.n, time(res.ev, res.me), link()) : t('textD', evN(res.ev), link());
   function versus() {
@@ -130,7 +146,16 @@
 
   // ---- 操作 ----
   async function rename(body) { try { msg = ''; info.user = (await call('POST', 'name', { ...body, lang: A.lang() })).user; A.U.modal = null; A.render(); load(); } catch (e) { msg = why(e); A.renderModal(); } }
+  let typed = '';
   const ACT = {
+    dMoveOpen() { msg = typed = ''; modal({ type: 'dmove' }); },
+    async dCodeCopy(i, el) { try { await navigator.clipboard.writeText(toCode(me.uid)); el.textContent = t('copied'); } catch (e) { prompt('', toCode(me.uid)); } },
+    async dMove() {
+      if (busy) return; typed = document.querySelector('#dcodein').value; const uid = fromCode(typed); if (!typed.trim()) return; if (!uid || uid === me.uid) { msg = t(uid ? 'mvSame' : 'mvBad'); return A.renderModal(); }
+      busy = true; msg = ''; A.renderModal(); let a = null; try { a = await call('GET', 'today', null, uid); if (!a.user) msg = t('mvBad'); } catch (e) { msg = why(e); } busy = false;
+      if (!a || !a.user || !confirm(t('mvAsk', a.user.name, me.uid && me.name))) return A.U.modal && A.renderModal();
+      if (me.act) A.leave(); me = { uid, name: a.user.name }; keep(); hist = {}; typed = ''; info = null; brd = null; back = 0; A.U.modal = null; A.U.view = 4; A.render(); alert(t('mvOk', a.user.name));
+    },
     dLoad() { info = null; load(); }, dEv(i, el) { ev = el.dataset.v; load(); }, dDay(i) { goDay(back + i); }, dCal() { const d = new Date(dayAt() * 86400000); cal = { y: d.getUTCFullYear(), m: d.getUTCMonth(), all: cal ? cal.all : true }; modal({ type: 'dcal' }); month(); }, dCalM(i) { const d = new Date(Date.UTC(cal.y, cal.m + i, 1)); cal.y = d.getUTCFullYear(); cal.m = d.getUTCMonth(); A.renderModal(); month(); }, dCalAll(i) { cal.all = !!i; A.renderModal(); },
     dCalDay(i, el) { if (el.dataset.v) ev = el.dataset.v; A.U.modal = null; back = Math.max(0, base() - i); load(); A.renderModal(); },
     dStart() { msg = ''; modal({ type: 'dstart' }); },
@@ -168,5 +193,5 @@
     const a = me.act; if (!a || a.scr !== scr) return false;
     me.pend = { day: a.day, ev: a.ev, t: a.ev === '333fm' ? x.t : Math.round(x.t * 1000), pen: x.pen, at: x.at }; if (x.sol) me.pend.sol = x.sol; delete me.act; keep(); msg = ''; info = null; modal({ type: 'dsend' }); return true;
   }
-  root.Daily = { init(a) { A = a; Object.assign(a.ACT, ACT); const q = new URLSearchParams(location.search).get('today'); if (q == null) return false; if (Puzzles.EV[q]) ev = q; history.replaceState(null, '', location.pathname); return true; }, view, modals: M, draw, done, tab: () => X[A.lang()].tab, did: () => me.did === today(), open() { msg = ''; back = 0; brd = brd && info && brd.day === info.day ? brd : null; if (info && info.day !== today()) info = null; stale = true; }, on: scr => !!(me.act && me.act.scr === scr), bar: () => `<button class="evchip play" data-a="dQuit"><div><b>${t('playing')} ・ ${esc(evN(me.act.ev))}</b><span>${t('quit')} ×</span></div></button>`, stop() { if (me.act) { delete me.act; keep(); } } };
+  root.Daily = { moveT: () => `${t('playing')} ・ ${t('mvT')}`, init(a) { A = a; Object.assign(a.ACT, ACT); const q = new URLSearchParams(location.search).get('today'); if (q == null) return false; if (Puzzles.EV[q]) ev = q; history.replaceState(null, '', location.pathname); return true; }, view, modals: M, draw, done, tab: () => X[A.lang()].tab, did: () => me.did === today(), open() { msg = ''; back = 0; brd = brd && info && brd.day === info.day ? brd : null; if (info && info.day !== today()) info = null; stale = true; }, on: scr => !!(me.act && me.act.scr === scr), bar: () => `<button class="evchip play" data-a="dQuit"><div><b>${t('playing')} ・ ${esc(evN(me.act.ev))}</b><span>${t('quit')} ×</span></div></button>`, stop() { if (me.act) { delete me.act; keep(); } } };
 })(window);

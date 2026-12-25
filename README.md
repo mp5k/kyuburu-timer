@@ -16,7 +16,7 @@
 - 練習: クロス 100 問、F2L 41・OLL 57・PLL 21 の手順を 3D で再生、自分の手順への差し替え、ランダム出題、PLL 判別クイズ
 - 12 月はホリデー仕様: 雪、電飾、サンタのそり (設定でいつも・なしも選べます。Android ではスマホを振ると吹雪に)
 - 今日の 1 問: 14 種目それぞれで、全員が同じ問題を 1 日 1 回だけ解いて順位を競います。結果は画像と文で共有できます
-- 日本語と英語。記録は端末のブラウザの中だけに保存されます。「今日の 1 問」に参加したときだけ、名前・その 1 本のタイム・端末を見分ける番号をサーバーに送ります (参加をやめると消せます)
+- 日本語と英語。記録は端末のブラウザの中だけに保存されます。「今日の 1 問」に参加したときだけ、名前・その 1 本のタイム・端末を見分ける番号をサーバーに送ります (参加をやめると消せます)。引き継ぎコードで、別の端末でも同じ人として続けられます
 - 一度開けばオフラインでも動きます
 
 A speedcubing timer and trainer that runs in the browser: inspection, 3D scrambles, stats, and a practice tab for cross, F2L, OLL and PLL with animated algorithms you can replace with your own. Your times stay on your device; only if you join the daily challenge are your name, that one time and a device number sent.
