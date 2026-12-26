@@ -274,20 +274,55 @@
     const t = today(), days = new Set(S.times.map(x => dayOf(x.at)));
     let streak = 0; for (let d = days.has(t) ? t : t - 1; days.has(d); d--) streak++;
     const b = bestOf(), since = b == null ? null : S.times.findIndex(x => eff(x) === b);
-    const n = statsData().length;
     return `<div class="stack">
       <div class="row"><div class="h">${T('stats')}</div><div class="grow"></div><div class="chips">${[T('all'), T('last100'), T('today')].map((x, i) => `<button class="chip ${U.range === i ? 'on' : ''}" data-a="range" data-i="${i}">${x}</button>`).join('')}</div></div>
+      ${growCard()}
       <div class="notes">
         <div class="note" style="--c:var(--green)"><b>${T('today')}</b><span>${F('solves', S.times.filter(x => dayOf(x.at) === t).length)}</span></div>
         <div class="note" style="--c:var(--orange)"><b>${T('streak')}</b><span>${F('days', streak)}</span></div>
         <div class="note" style="--c:var(--accent)"><b>${T('sincePb')}</b><span>${since == null ? '—' : since === 0 ? T('todayBang') : F('solves', since)}</span></div>
       </div>
+      ${rateCard()}
       ${goalCard()}
-      <div class="card">${n < 2 ? `<p class="muted small" style="text-align:center;margin:40px 0">${T('needTwo')}</p>` : `<canvas id="chart" style="width:100%;height:210px"></canvas>
-        <div class="row small muted" style="margin-top:6px"><span style="color:var(--fg)">●</span>${ev().moves ? T('moves') : T('legendTime')}<span style="color:var(--accent)">━</span> ${T('ao5line')}<span class="grow"></span>${T('oldNew')}</div>`}</div>
       ${splitCard()}
       <div class="card"><div class="label" style="margin-bottom:8px">${T('daily')}</div><canvas id="bars" style="width:100%;height:90px"></canvas></div>
     </div>`;
+  }
+
+  // ---- 伸びのグラフ ----
+  // 上: ふだんの実力 (太い線)、タイムの幅 (縦の線)、自己ベスト (金の点と階段)。下: 決めた秒数を切れた割合
+  const GX = {
+    ja: { grow: k => `最近の平均（${k} 回）`, avg: '平均', up: d => `1 か月前より ${d} ${unitJ()}${ev().moves ? ' 少ない' : ' 速い'}`, lgAvg: k => `${k} 回の平均`, lgBar: 'タイムの幅', pb: '自己ベスト', nth: k => `${k} 回目`,
+      rate: (g, k) => `${lim(g)}を切れた割合（最近の ${k} 回）`, next: (g, p) => `次の ${lim(g)}切りは、いま ${p}%` },
+    en: { grow: k => `Recent average (${k})`, avg: 'Average', up: d => `${d} ${ev().moves ? 'fewer' : 's faster'} than a month ago`, lgAvg: k => `mean of ${k}`, lgBar: 'range', pb: 'Best', nth: k => `#${k}`,
+      rate: (g, k) => `Solves under ${lim(g)} (last ${k})`, next: (g, p) => `Next, sub-${lim(g)}: ${p}% now` }
+  };
+  const lim = g => !ev().moves && g >= 60 ? fmt(g).replace(/\.\d+$/, '') + (lang() === 'ja' ? ' ' : '') : lang() === 'ja' ? `${g} ${unitJ()}` : g;
+  const gx = () => GX[lang()] || GX.en;
+  const span = n => Math.min(50, Math.max(5, Math.round(n / 6)));
+  // i 回目までの、直近 N 回の f の平均。はじめは N の半分がたまってから
+  function rolling(v, N, f = x => x) { let sum = 0; const o = []; v.forEach((x, i) => { sum += f(x); if (i >= N) sum -= f(v[i - N]); o.push(i + 1 >= N / 2 ? sum / Math.min(i + 1, N) : null); }); return o; }
+  // その時点での自己ベストだった記録 (いちばん最初の 1 回は数えない)
+  function pbSet() { let b = Infinity; const o = new Set(); for (let i = S.times.length - 1; i >= 0; i--) { const t = eff(S.times[i]); if (t < b) { if (b < Infinity) o.add(S.times[i]); b = t; } } return o; }
+  function growCard() {
+    const v = statsData().map(eff), n = v.length, L = gx();
+    if (n < 2) return `<div class="card"><p class="muted small" style="text-align:center;margin:40px 0">${T('needTwo')}</p></div>`;
+    const k = Math.min(100, n), r1 = x => ev().moves ? x.toFixed(1) : x >= 60 ? fmt(x).slice(0, -1) : x.toFixed(1), b = mean(v.slice(-k));
+    // 1 か月前の時点での、同じ数え方の平均。速くなっているときだけ添える (今日だけを見ているときは比べない)
+    const ago = U.range === 2 ? [] : S.times.filter(x => x.at > 1e9 && x.at < Date.now() / 1000 - 30 * 86400 && isFinite(eff(x))).slice(0, k).map(eff), d = ago.length >= 5 ? +(mean(ago).toFixed(1) - b.toFixed(1)).toFixed(1) : 0;
+    return `<div class="card grow1"><div class="small muted">${L.grow(k)}</div><div class="big">${r1(b)}${d > 0 ? `<em>${L.up(d.toFixed(1))}</em>` : ''}</div>
+        <canvas id="chart" role="img" aria-label="${L.grow(k)} ${r1(b)}"></canvas>
+        <div class="lg small muted"><span><b style="background:var(--blue)"></b>${L.lgAvg(span(n))}</span><span><b class="v"></b>${L.lgBar}</span><span><b class="d"></b>${L.pb}</span></div></div>`;
+  }
+  // 区切り: 目標があればその秒数。なければ、最近の半分以上で切れている、きりのいい秒数
+  function cut(v) {
+    const r = v.slice(-100), k = r.length, m = r.slice().sort((a, b) => a - b)[r.length >> 1], st = goalStep(m), g = S.goal || (Math.floor(m / st) + 1) * st, rt = (a, g) => Math.round(a.filter(t => t < g).length / a.length * 100);
+    const s1 = goalStep(g), nx = +((Math.ceil(g / s1 - 1e-9) - 1) * s1).toFixed(1); return { g, k, b: rt(r, g), nx, np: rt(r, nx) };
+  }
+  function rateCard() {
+    const v = statsData().map(eff); if (v.length < 20) return '';
+    const c = cut(v), L = gx();
+    return `<div class="card grow1"><div class="small muted">${L.rate(c.g, c.k)}</div><div class="big">${c.b}%</div><canvas id="rate" role="img" aria-label="${L.rate(c.g, c.k)} ${c.b}%"></canvas>${c.nx > 0 ? `<div class="small muted" style="margin-top:6px">${L.next(c.nx, c.np)}</div>` : ''}</div>`;
   }
 
   // ---- 目標 ----
@@ -561,25 +596,55 @@
     const mcv = $('#mcv');
     if (mcv && U.modal) { const [ctx, w, h] = fit(mcv); Z.draw3d(ctx, S.now.ev, U.modal.scr, w, h, { ...VW.mcv, palette: stickers() }); }
     const ch = $('#chart'); if (ch) drawChart(ch);
+    const rate = $('#rate'); if (rate) drawRate(rate);
     const bars = $('#bars'); if (bars) drawBars(bars);
   }
   const ease = t => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
 
+  // 下の目盛り: 月の変わり目。1 か月に収まるなら日付。重なるものは省く
+  function drawDates(ctx, list, X, w, y) {
+    const d = list.map(x => new Date(x.at * 1000)), mo = d.some(x => x.getMonth() !== d[0].getMonth()), key = x => mo ? x.getFullYear() * 12 + x.getMonth() : x.toDateString();
+    if (d[0].getFullYear() < 2001) return;
+    ctx.fillStyle = css('--muted'); ctx.textAlign = 'left'; let end = -1;
+    d.forEach((x, i) => { if (i && key(x) === key(d[i - 1])) return; const t = mo ? x.toLocaleDateString(lang(), { month: 'short' }) : dayText(list[i].at), tw = ctx.measureText(t).width; if (X(i) < end || X(i) + tw > w) return; ctx.fillText(t, X(i), y); end = X(i) + tw + 8; });
+  }
+  function axis(ctx, w, ts, Y, name) { ctx.font = `10px ${css('--mono')}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineWidth = 1; ctx.lineCap = 'butt'; for (const t of ts) { ctx.strokeStyle = css('--line'); ctx.beginPath(); ctx.moveTo(38, Y(t)); ctx.lineTo(w, Y(t)); ctx.stroke(); ctx.fillStyle = css('--muted'); ctx.fillText(name(t), 0, Y(t)); } }
+  function trace(ctx, a, X, Y) { let on = false; ctx.beginPath(); a.forEach((t, i) => { if (t == null) return; on ? ctx.lineTo(X(i), Y(t)) : ctx.moveTo(X(i), Y(t)); on = true; }); }
+  const dot = (ctx, x, y, r, c) => { ctx.fillStyle = css('--bg'); ctx.beginPath(); ctx.arc(x, y, r + 2, 0, 7); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
   function drawChart(cv) {
-    const [ctx, w, h] = fit(cv), list = statsData(), v = list.map(eff);
-    const lo = Math.min(...v), hi = Math.max(...v), gl = S.goal || lo, gh = S.goal || hi, pad = (Math.max(hi, gh) - Math.min(lo, gl) || 1) * 0.12, y0 = Math.max(0, Math.min(lo, gl) - pad), y1 = Math.max(hi, gh) + pad, L = 38, B = 6, Tp = 6;
-    const X = i => L + (w - L - 6) * (v.length === 1 ? 0.5 : i / (v.length - 1)), Y = t => Tp + (h - Tp - B) * (1 - (t - y0) / (y1 - y0));
-    ctx.font = `10px ${css('--mono')}`; ctx.textBaseline = 'middle'; ctx.fillStyle = css('--muted'); ctx.strokeStyle = css('--line'); ctx.lineWidth = 1;
-    for (let k = 0; k <= 3; k++) { const t = y0 + (y1 - y0) * k / 3; ctx.beginPath(); ctx.moveTo(L, Y(t)); ctx.lineTo(w, Y(t)); ctx.stroke(); ctx.fillText(fmt(t), 0, Y(t)); }
-    if (S.goal) { ctx.strokeStyle = css('--green'); ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(L, Y(S.goal)); ctx.lineTo(w, Y(S.goal)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = css('--green'); ctx.fillText(F('sub', S.goal), L + 4, Y(S.goal) - 9); }
-    ctx.strokeStyle = css('--fg'); ctx.globalAlpha = 0.45; ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
-    ctx.beginPath(); v.forEach((t, i) => i ? ctx.lineTo(X(i), Y(t)) : ctx.moveTo(X(i), Y(t))); ctx.stroke(); ctx.globalAlpha = 1;
-    if (v.length <= 60) { ctx.fillStyle = css('--fg'); v.forEach((t, i) => { ctx.beginPath(); ctx.arc(X(i), Y(t), 2.2, 0, 7); ctx.fill(); }); }
-    ctx.strokeStyle = css('--accent'); ctx.lineWidth = 2; ctx.beginPath();
-    let on = false;
-    for (let i = 4; i < v.length; i++) { const s = v.slice(i - 4, i + 1).sort((a, b) => a - b).slice(1, -1), a = (s[0] + s[1] + s[2]) / 3; on ? ctx.lineTo(X(i), Y(a)) : ctx.moveTo(X(i), Y(a)); on = true; }
-    ctx.stroke();
-    const bi = v.indexOf(lo); ctx.fillStyle = css('--accent'); ctx.beginPath(); ctx.arc(X(bi), Y(lo), 4, 0, 7); ctx.fill();
+    const [ctx, w, h] = fit(cv), list = statsData(), v = list.map(eff), n = v.length, L = 38, bot = h - 20, blue = css('--blue'), gold = css('--yellow'), G = gx();
+    // 縦の範囲: とびぬけて遅い記録に引っぱられないよう、上は遅いほうの 5% を切る
+    const so = v.slice().sort((a, b) => a - b), lo = Math.min(so[0], S.goal || Infinity), hi = Math.max(so[Math.floor((n - 1) * 0.95)], S.goal || 0, so[0] * 1.05), pad = (hi - lo || 1), y0 = Math.max(0, lo - pad * 0.2), y1 = hi + pad * 0.06;
+    const X = i => L + 5 + (w - L - 12) * (n === 1 ? 0.5 : i / (n - 1)), Y = t => 6 + (bot - 12) * (1 - (Math.min(t, y1) - y0) / (y1 - y0));
+    const st = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600].find(s => (y1 - y0) / s <= 4.5) || 1200, ts = []; for (let t = Math.ceil(y0 / st) * st; t < y1; t += st) ts.push(t);
+    axis(ctx, w, ts, Y, t => ev().moves ? String(+t.toFixed(1)) : t >= 60 ? fmt(t).replace(/\.\d+$/, '') : String(+t.toFixed(1)));
+    if (S.goal) { ctx.strokeStyle = ctx.fillStyle = css('--green'); ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(L, Y(S.goal)); ctx.lineTo(w, Y(S.goal)); ctx.stroke(); ctx.setLineDash([]); }
+    // 縦の線: となり合う数回ぶんの、いちばん速い〜遅い
+    const m = Math.min(n, Math.floor((w - L) / 5)); ctx.strokeStyle = ctx.fillStyle = blue; ctx.globalAlpha = 0.42; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let b = 0; b < m; b++) { const i = Math.floor(b * n / m), j = Math.floor((b + 1) * n / m), s = v.slice(i, j), x = X((i + j - 1) / 2), p = Y(Math.max(...s)), q = Y(Math.min(...s)); ctx.beginPath(); if (q - p < 2) { ctx.arc(x, q, 2.2, 0, 7); ctx.fill(); } else { ctx.moveTo(x, p); ctx.lineTo(x, q); ctx.stroke(); } }
+    ctx.globalAlpha = 1; ctx.lineJoin = 'round';
+    // 自己ベストの階段
+    const set = pbSet(), pb = []; list.forEach((x, i) => { if (set.has(x)) pb.push(i); });
+    if (pb.length) { ctx.strokeStyle = gold; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.5; ctx.beginPath(); pb.forEach((i, k) => { k ? ctx.lineTo(X(i), Y(v[pb[k - 1]])) : 0; k ? ctx.lineTo(X(i), Y(v[i])) : ctx.moveTo(X(i), Y(v[i])); }); ctx.lineTo(X(n - 1), Y(v[pb.at(-1)])); ctx.stroke(); ctx.globalAlpha = 1; }
+    const av = rolling(v, span(n));
+    trace(ctx, av, X, Y); ctx.strokeStyle = css('--bg'); ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = blue; ctx.lineWidth = 3; ctx.stroke(); dot(ctx, X(n - 1), Y(av[n - 1]), 4.5, blue);
+    pb.forEach(i => dot(ctx, X(i), Y(v[i]), 3.5, gold));
+    if (S.goal) { const t = F('sub', S.goal); ctx.textAlign = 'right'; ctx.strokeStyle = css('--bg'); ctx.lineWidth = 4; ctx.strokeText(t, w - 2, Y(S.goal) + 10); ctx.fillStyle = css('--green'); ctx.fillText(t, w - 2, Y(S.goal) + 10); }
+    drawDates(ctx, list, X, w, h - 6);
+    const say = (t, x, y, c) => { ctx.font = `600 11px ${css('--mono')}`; const tw = ctx.measureText(t).width + 16; x = Math.max(L, Math.min(w - tw, x - tw / 2)); ctx.fillStyle = css('--bg'); ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x, y - 11, tw, 22, 11); ctx.fill(); ctx.stroke(); ctx.fillStyle = css('--fg'); ctx.textAlign = 'left'; ctx.fillText(t, x + 8, y + 0.5); };
+    // なぞっている間は、その 1 回。離しているときは、いちばん新しい自己ベスト
+    if (U.gx != null) {
+      let i = Math.max(0, Math.min(n - 1, Math.round((U.gx - L - 5) / (w - L - 12) * (n - 1)))); const near = pb.reduce((a, k) => Math.abs(X(k) - U.gx) < Math.abs(X(a ?? -1e6) - U.gx) ? k : a, null); if (near != null && Math.abs(X(near) - U.gx) < 9) i = near;
+      const is = pb.includes(i); ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(i), 6); ctx.lineTo(X(i), bot - 6); ctx.stroke(); dot(ctx, X(i), Y(v[i]), 4.5, is ? gold : css('--fg'));
+      say(`${dayText(list[i].at)}  ${is ? '★ ' + G.pb + ' ' : ''}${fmt(v[i])}${av[i] == null ? '' : `  ${G.avg} ${fmt(av[i])}`}`, X(i), 14, is ? gold : css('--line'));
+    } else if (pb.length) { const i = pb.at(-1); say(`${G.pb} ${fmt(v[i])}`, X(i), Math.min(bot - 8, Y(v[i]) + 20), gold); }
+  }
+  function drawRate(cv) {
+    const [ctx, w, h] = fit(cv), list = statsData(), v = list.map(eff), n = v.length, g = cut(v).g, a = rolling(v, Math.max(10, span(n)), t => t < g ? 100 : 0), c = css('--green'), Y = p => 8 + (h - 30) * (1 - p / 100), X = i => 43 + (w - 50) * i / (n - 1);
+    axis(ctx, w, [0, 50, 100], Y, p => p + '%');
+    trace(ctx, a, X, Y); ctx.lineTo(X(n - 1), Y(0)); ctx.lineTo(X(a.findIndex(x => x != null)), Y(0)); ctx.fillStyle = c; ctx.globalAlpha = 0.16; ctx.fill(); ctx.globalAlpha = 1;
+    trace(ctx, a, X, Y); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); dot(ctx, X(n - 1), Y(a[n - 1]), 4.5, c);
+    drawDates(ctx, list, X, w, h - 6);
   }
   function drawBars(cv) {
     const [ctx, w, h] = fit(cv), t = today(), n = Array.from({ length: 14 }, (_, k) => S.times.filter(x => dayOf(x.at) === t - 13 + k).length), mx = Math.max(...n, 1), bw = w / 14;
@@ -900,6 +965,10 @@
   document.addEventListener('change', async e => {
     if (e.target.id === 'csfile' && e.target.files[0]) { let t = ''; try { t = await e.target.files[0].text(); } catch (err) { /* 下で伝える */ } e.target.value = ''; readData(t); }
   });
+  // グラフをなぞると、その回のタイムを出す
+  const rub = e => { const c = e.target.id === 'chart' ? e.target : null, x = c && (e.type === 'pointerdown' || e.pointerType === 'mouse' || e.buttons) ? e.clientX - c.getBoundingClientRect().left : null; if (x === (U.gx ?? null)) return; U.gx = x; const ch = $('#chart'); if (ch) drawChart(ch); };
+  for (const k of ['pointerdown', 'pointermove']) document.addEventListener(k, rub);
+  for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, e => { if (U.gx != null && e.pointerType !== 'mouse') { U.gx = null; const ch = $('#chart'); if (ch) drawChart(ch); } });
   let drag = null;
   document.addEventListener('pointerdown', e => {
     if (e.target.closest('#cancel')) return;
