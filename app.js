@@ -173,7 +173,7 @@
   function splitRow(i) {
     const p = parts(S.times[i]); if (!p) return '';
     const past = S.times.slice(i + 1).filter(x => isFinite(eff(x))).map(parts).filter(Boolean).slice(0, 12);
-    return `<div class="splits">${splitBar(p)}<div class="spcols">${p.map((v, k) => { const d = past.length >= 5 ? v - mean(past.map(q => q[k])) : null; return `<div style="--c:${COLORS[k]}"><b>${STEPS()[k]}</b><span>${fmt(v)}</span>${d == null ? '' : `<small class="${d <= 0 ? 'good' : ''}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</small>`}</div>`; }).join('')}</div></div>`;
+    return `<div class="splits${S.times[i].re ? ' race' : ''}">${splitBar(p)}<div class="spcols">${p.map((v, k) => { const d = past.length >= 5 ? v - mean(past.map(q => q[k])) : null; return `<div style="--c:${COLORS[k]}"><b>${STEPS()[k]}</b><span>${fmt(v)}</span>${d == null ? '' : `<small class="${d <= 0 ? 'good' : ''}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</small>`}</div>`; }).join('')}</div></div>`;
   }
   function splitCard() {
     if (!canSplit()) return '';
@@ -209,7 +209,7 @@
   function renderModal() {
     const m = $('#modal');
     m.classList.toggle('on', !!U.modal);
-    m.innerHTML = U.modal ? `<div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, card: mCard, sess: mSess, fm: mFm, ...Daily.modals }[U.modal.type]()}</div>` : '';
+    m.innerHTML = U.modal ? `<div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, ...Daily.modals }[U.modal.type]()}</div>` : '';
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
     if (U.modal && U.modal.type === 'dresult') Daily.draw();
@@ -221,7 +221,7 @@
   function vTimer() {
     const a5 = ao(n1()), a12 = ao(12), b = bestOf(), last = S.times[0];
     return `<div class="timer">
-      <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net"></canvas></div>
+      <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${esc(scr)}</button><canvas id="net" data-a="scr3d"></canvas></div>
       <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div><div id="rem"></div></div></div>
       <div class="bottom">${R.fresh && splitOn() ? splitRow(0) : ''}
         <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}` : ''}</div>
@@ -526,11 +526,27 @@
   function dataFile() { const d = new Date(), p = v => String(v).padStart(2, '0'); return new File([JSON.stringify(S)], `kyuburu-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.txt`, { type: 'text/plain' }); }
   const canFile = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'kyuburu.txt', { type: 'text/plain' })] })); } catch (e) { return false; } };
 
+  // ---- アップデートの一覧 ----
+  const NEWS = window.UPDATES, tx = x => x[lang()] || x.en, newsNew = () => S.news !== NEWS.done[0].id;
+  const dayId = id => new Date(id + 'T12:00:00').toLocaleDateString(lang(), { year: 'numeric', month: 'long', day: 'numeric' });
+  const NT = { ja: { t: 'アップデート', done: 'これまで', next: 'これから', new: '新着', on: '準備中', idea: '考え中', note: '順番や中身は変わることがあります。' }, en: { t: 'Updates', done: 'So far', next: 'Coming up', new: 'New', on: 'In progress', idea: 'Idea', note: 'Order and details may change.' } };
+  const nt = k => (NT[lang()] || NT.en)[k];
+  // まだ見ていない更新があれば、設定の歯車に点を付ける。はじめて使う人には付けない
+  const gearDot = () => $('.gear').classList.toggle('new', newsNew());
+  function mNews() {
+    const nx = U.newsTab === 1;
+    return `<div class="h">${nt('t')}</div><div class="seg" style="margin:12px 0">${[nt('done'), nt('next')].map((t, i) => `<button class="${(nx ? 1 : 0) === i ? 'on' : ''}" data-a="newsTab" data-i="${i}">${t}</button>`).join('')}</div>
+      <div class="stack news">${nx ? NEWS.next.map(x => `<div class="card" style="--c:var(${x.on ? '--accent' : '--muted'})"><div class="row"><b class="grow">${esc(tx(x)[0])}</b><span class="tag">${nt(x.on ? 'on' : 'idea')}</span></div><p>${esc(tx(x)[1])}</p></div>`).join('') + `<div class="small muted">${nt('note')}</div>`
+        : NEWS.done.map((x, i) => `<div class="card"><div class="row small muted"><span class="grow">${dayId(x.id)}</span>${i === 0 && U.newsNew ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}</div><b>${esc(tx(x)[0])}</b><ul>${tx(x)[1].map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>${closeBtn()}`;
+  }
+
   function mSettings() {
     return `<div class="h">${T('settings')}</div>
+      <button class="btn soft newsbtn" data-a="news"><span class="grow">${nt('t')}</span>${newsNew() ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}<span class="muted">›</span></button>
       <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="words">${THEMES.map(([v, ja, en]) => `<button class="${S.theme === v ? 'on' : ''}" data-a="theme" data-v="${v}">${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('live')}</div><div class="seg">${[T('live0'), T('live1'), T('live2')].map((t, i) => `<button class="${S.live === i ? 'on' : ''}" data-a="live" data-i="${i}">${t}</button>`).join('')}</div>
+      <div class="label" style="margin:18px 0 6px">${lang() === 'ja' ? '下見（インスペクション）' : 'Inspection'}</div><div class="seg">${(lang() === 'ja' ? ['なし', '15 秒'] : ['Off', '15 s']).map((t, i) => `<button class="${(S.insp ? 1 : 0) === i ? 'on' : ''}" data-a="inspSet" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('sp')}</div><div class="seg">${[T('spOff'), T('spOn')].map((t, i) => `<button class="${(S.split ? 1 : 0) === i ? 'on' : ''}" data-a="splitSet" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="small muted" style="margin-top:6px">${T('spNote')}</div>
       <div class="label" style="margin:18px 0 6px">${T('rem')}</div><div class="seg">${[T('rem0'), T('remOff')].map((t, i) => `<button class="${S.rem === i ? 'on' : ''}" data-a="rem" data-i="${i}">${t}</button>`).join('')}</div>
@@ -682,8 +698,9 @@
       const re = !away && R.fresh && last && last.re, end = re && raceT() >= 1;
       ring.classList.toggle('re', !!re);
       if (re) {
-        $('#ilabel').textContent = R.pb && end ? T('pb') : T('remTitle'); $('#ilabel').style.color = css(R.pb && end ? '--yellow' : '--blue');
-        hint.textContent = F('past', ago(+re.at), fmt(+re.t)); hint.style.color = '';
+        // 輪の中は 3 行まで: 走っている間は「再戦」、着いたら 昔の自分 / 今回 / 差
+        $('#ilabel').textContent = end ? F('past', ago(+re.at), fmt(+re.t)) : T('remTitle'); $('#ilabel').style.color = css('--blue');
+        hint.textContent = R.pb && end ? '★ ' + T('pb') : ''; hint.style.color = R.pb ? 'var(--yellow)' : '';
       } else if (!away && R.fresh && R.goal) { hint.textContent = F('goalHit', S.goal, R.goal); hint.style.color = 'var(--green)'; }
       if (R.ph === 3 && R.sp) {
         const n = R.sp.length; $('#ilabel').textContent = STEPS()[n]; $('#ilabel').style.color = COLORS[n];
@@ -721,6 +738,9 @@
     // 段階ごとに計るときは、1 分で 1 周する線を段階の色で塗り分ける (1 分を過ぎたら、いまの段階の色だけ)
     if (R.ph === 3 && R.sp) { const cols = ['--cyan', '--green', '--accent', '--purple'], b = [0, ...R.sp, el]; if (el < 60) for (let i = 0; i < b.length - 1; i++) circle(ri, css(cols[i]), 0.95, 4, b[i] / 60 * TAU, b[i + 1] / 60 * TAU); else circle(ri, css(cols[R.sp.length]), 0.95, 4, 0, (el % 60) / 60 * TAU); }
     else if (R.ph === 3) circle(ri, tone, 0.7, 2, 0, (el % 60) / 60 * TAU);
+    // 解いた直後は、棒の代わりに輪を段階の色で塗り分ける (再戦の競走のときは、輪はそちらが使う)
+    const sp = !inI && !race && R.ph === 0 && R.fresh && splitOn() && S.times[0] && parts(S.times[0]);
+    if (sp) { const all = sp.reduce((a, b) => a + b, 0) || 1; let a = 0; sp.forEach((v, i) => { const z = a + v / all * TAU, g = Math.min(0.05, (z - a) / 3); circle(ri, css(['--cyan', '--green', '--accent', '--purple'][i]), 1, 5, a + g, z - g); a = z; }); }
     if (inI) {
       const beat = e >= 12 ? (e * 2) % 1 : e % 1;
       circle(ri + beat * 14, iTone, 0.55 * (1 - beat), 2);
@@ -742,7 +762,9 @@
   let prevT = now();
   function frame() {
     const t = now(), dt = (t - prevT) / 1000; prevT = t;
-    if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3 || t - R.stopT < REM.race + 200) tick();
+    const race = t - R.stopT < REM.race + 200;   // 終わった次の 1 回も描く (端末が重くて間があいても、結果が出ないまま止まらないように)
+    if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3 || race || R.tail) tick();
+    R.tail = race;
     if (P && P.playing) {
       P.t += dt / 0.3;
       if (P.t >= 1) { P.e.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } }
@@ -853,6 +875,9 @@
     },
     insp() { S.insp = !S.insp; save(); render(); },
     split() { S.split = S.split ? 0 : 1; save(); render(); },
+    inspSet(i) { S.insp = !!i; save(); render0(); },
+    news() { U.newsNew = newsNew(); U.newsTab = 0; S.news = NEWS.done[0].id; save(); U.modal = { type: 'news' }; render0(); gearDot(); $('#modal').scrollTop = 0; },
+    newsTab(i) { U.newsTab = i; renderModal(); $('#modal').scrollTop = 0; },
     splitSet(i) { S.split = i; save(); render0(); },
     spGo(i) { U.kitEv = S.now.ev; U.pstep = i; U.view = 3; U.edit = false; setP(); swap(1); },
     pen(i) { setPen(i); },
@@ -956,7 +981,10 @@
     msg.textContent = !el.value.trim() ? '' : ok ? T('algOk') : T('algBad'); msg.style.color = ok ? 'var(--green)' : 'var(--orange)';
   }
 
+  // 計測を止めた指を離すと、下から現れた画面のボタンが押されたことになる。その 1 回は受けない
+  let eat = false;
   document.addEventListener('click', e => {
+    if (eat && e.detail) { eat = false; return; }
     const el = e.target.closest('[data-a]'); if (!el) return;
     const f = ACT[el.dataset.a]; if (f) f(el.dataset.i == null ? undefined : +el.dataset.i, el);
   });
@@ -971,6 +999,7 @@
   for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, e => { if (U.gx != null && e.pointerType !== 'mouse') { U.gx = null; const ch = $('#chart'); if (ch) drawChart(ch); } });
   let drag = null;
   document.addEventListener('pointerdown', e => {
+    eat = !!e.target.closest('#catch');
     if (e.target.closest('#cancel')) return;
     if (e.target.closest('.pad, #catch') && !e.target.closest('#xtree')) { e.preventDefault(); return press(); }
     const mt = e.target.closest('.mt'); if (mt) { e.preventDefault(); return mtPress(mt); }
@@ -1038,6 +1067,7 @@
     play(id, s) { if (S.now.ev !== id) go((S.sess.find(x => x.ev === id) || Store.add(S, id)).id); rem = null; stand = 0; if (held && held === scr) Deck.back(id, held); held = null; scr = s; hist.splice(0, hist.length, scr); hi = 0; Object.assign(R, { fresh: false, pb: false, goal: '' }); U.modal = null; U.view = 0; render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
     leave() { newScr(); hist.splice(0, hist.length, scr); hi = 0; },
     pen(p, i) { const x = S.times.find(y => y.at === p.at); if (x) { x.pen = i; save(); } } })) U.view = 4;
-  setPlayer(); render(); requestAnimationFrame(frame);
+  if (S.news == null && !S.sess.some(x => x.times.length)) S.news = NEWS.done[0].id;
+  setPlayer(); render(); requestAnimationFrame(frame); gearDot();
   setTimeout(Deck.warm, 1500);   // ほかの種目のぶんも、落ち着いてから裏で用意しておく
 })();
