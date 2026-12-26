@@ -68,6 +68,33 @@
     }
     return out;
   }
+  // ---- LastCube X・Twisty Timer のバックアップ (; で区切った CSV) ----
+  const PUZ = { 333: '333', 222: '222', 444: '444', 555: '555', 666: '666', 777: '777', mega: 'minx', megaminx: 'minx', pyra: 'pyram', pyraminx: 'pyram', skewb: 'skewb', sq1: 'sq1', square1: 'sq1', clock: 'clock', rubiksclock: 'clock' };
+  function cells(text) {
+    const sep = /;/.test(text.slice(0, text.search(/\n|$/))) ? ';' : ',', rows = []; let row = [], v = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c !== '"') v += c; else if (text[i + 1] === '"') { v += c; i++; } else q = false; }
+      else if (c === '"') q = true; else if (c === sep) { row.push(v); v = ''; }
+      else if (c === '\n') { row.push(v); rows.push(row); row = []; v = ''; } else if (c !== '\r') v += c;
+    }
+    if (v || row.length) { row.push(v); rows.push(row); } return rows;
+  }
+  // 読めたら [{ev, name, times}] (skip に読めなかった件数)、この形でなければ null
+  function csv(text) {
+    if (!/^[^\n]*time\(millis\)[^\n]*date\(millis\)/i.test(text)) return null;
+    const [head, ...rows] = cells(text), col = (...n) => head.findIndex(h => n.includes(h.trim().toLowerCase())), at = { p: col('puzzle'), s: col('session', 'category'), t: col('time(millis)'), d: col('date(millis)'), scr: col('scramble'), pen: col('penalty'), c: col('remark', 'comment'), r: col('reconstruction') }, by = new Map(), out = []; out.skip = 0;
+    for (const r of rows) {
+      const g = k => (r[at[k]] || '').trim(); if (r.length < 2) continue;
+      const raw = g('s'), key = s => s.toLowerCase().replace(/([2-7])\s*[x×]\s*\1(\s*[x×]\s*\1)?/, '$1$1$1').replace(/[^a-z0-9]/g, ''), puz = key(g('p')), base = PUZ[puz] || (NAME.some(([re]) => re.test(g('p'))) ? guess('', g('p')) : null);
+      const pen = +g('pen'), ms = +g('t') - (pen === 1 ? 2000 : 0), day = +g('d');   // +2 のタイムは、2 秒を足した形で入っている
+      if (!base || base === '333fm' || !g('t') || !(ms >= 0) || !(day > 0) || ![0, 1, 2].includes(pen)) { out.skip++; continue; }
+      let ev = base; if (base === '333') { const e = guess('', raw); if (e === '333oh' || e === '333bf') ev = e; }
+      const name = !raw || /^normal$/i.test(raw) || key(raw) === puz ? '' : raw, k = ev + '|' + name; if (!by.has(k)) { const l = { ev, name, times: [] }; by.set(k, l); out.push(l); }
+      const x = { t: ms / 1000, pen, at: Math.floor(day / 1000) }, c = [g('c'), g('r')].filter(Boolean).join('\n'); if (g('scr')) x.scr = g('scr'); if (c) x.c = c; by.get(k).times.push(x);
+    }
+    return out;
+  }
   // 読み込んだものを足す。場所が足りなければ、読み込む側の古い記録のスクランブルとメモを省いてもう一度。それでもだめなら元に戻して false
   function addAll(S, list) {
     const before = S.sess.slice(), keep = before.map(s => s.times);
@@ -91,5 +118,5 @@
     S.crossN = Math.max(num(S.crossN), num(n.crossN));
     const res = addAll(S, n.sess.filter(s => s.times.length)); if (!res) { Object.assign(S, old); save(S); } return res;
   }
-  root.Store = { load, save, add, merge, shape, csTimer, addAll, addData };
+  root.Store = { load, save, add, merge, shape, csTimer, csv, addAll, addData };
 })(window);
