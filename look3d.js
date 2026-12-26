@@ -161,13 +161,13 @@ gl_FragColor=vec4(pow(min(C,1.),vec3(1./2.2)),1.);}`;
     const cols = P.st.map(s => { const n = P.faces[s.f], k = at.get(s.c.map((v, i) => Math.round(v * 1.5 - n[i] * 0.5)) + '|' + n); return k == null ? null : pal[k]; });
     return render(ctx, mesh('c3', () => solidMesh('c3')), w, h, o, min(w, h) / 5.1 * 1.5, sqrt(3), cols, 0, anim && { ax: [0, 1, 2].map(i => +(i === anim.axis)), a: anim.a, lo: (min(...anim.layers) - 0.5) / 1.5, hi: (max(...anim.layers) + 0.5) / 1.5 });
   }
-  function puzzle(ctx, id, scr, w, h, o, colors) {
+  function puzzle(ctx, id, scr, w, h, o, colors, mid) {
     if (!init()) return false;
     const k = min(w, h), pal = o.palette;
     if (id === 'sq1') return render(ctx, mesh('sq1|' + scr, () => sq1Mesh(scr)), w, h, o, k / 2.12 / sqrt(3), sqrt(3), pal);
     if (id === 'clock') return render(ctx, mesh('clock|' + scr, () => clockMesh(scr)), w, h, o, k / 2.2, 1.12, [pal[5], '#414757', '#23262e', pal[5], '#ffffff', pal[3], pal[3]]);
-    const P = root.Puzzles.solid(id), a = root.Puzzles.solidState(id, scr), col = colors(id, pal);
-    return render(ctx, mesh(id, () => solidMesh(id)), w, h, o, k / 2.12 / P.size, P.size, a.map(x => col[x]), id === 'pyram' ? h * 0.1 : 0);
+    const P = root.Puzzles.solid(id), a = Array.isArray(scr) ? scr : root.Puzzles.solidState(id, scr), col = colors(id, pal);
+    return render(ctx, mesh(id, () => solidMesh(id)), w, h, o, k / 2.12 / P.size, P.size, a.map(x => col[x]), id === 'pyram' ? h * 0.1 : 0, mid);
   }
 
   // ---- 小さな絵: 一度描いたものは取っておく。まだのものは先に平らな絵を出し、手が空いたときに 1 枚ずつ描く ----

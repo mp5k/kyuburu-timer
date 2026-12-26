@@ -237,15 +237,31 @@
   // 立体で見るときの最初の向き。クロックは正面寄り
   const view0 = ev => EV[ev].p === 'clock' ? { yaw: -24, pitch: 16 } : { yaw: -38, pitch: 28 };
   const eye = o => { const cy = cos(o.yaw * TAU / 360), sy = sin(o.yaw * TAU / 360), cp = cos(o.pitch * TAU / 360), sp = sin(o.pitch * TAU / 360); return v => { const x = v[0] * cy + v[2] * sy, z = -v[0] * sy + v[2] * cy; return [x, v[1] * cp - z * sp, v[1] * sp + z * cp]; }; };
+  // 練習の再生に使う: 手順を読む・崩した状態を作る・1 手まわす。状態は solidState と同じ色の並び
+  function engine(id) {
+    const P = solid(id);
+    const parse = s => String(s || '').split(/\s+/).flatMap(t => read(id, t).map(([k, n]) => ({ t: t.replace(/[’`]/g, "'"), k, n })));
+    const turn1 = (a, t) => { for (let i = 0; i < t.n % P.order(t.k); i++) turn(a, P.perm[t.k]).forEach((v, j) => { a[j] = v; }); return a; };
+    const flush = a => P.faces.every((_, f) => { const l = a.filter((_, i) => P.st[i].f === f); return l.every(v => v === l[0]); });
+    return {
+      id, auf: id === 'pyram' ? ['', 'U', "U'"] : ['', 'U', 'U2', "U'"], parse, make: s => solidState(id, s), clone: a => a.slice(), turn: turn1, apply: (a, ts) => { ts.forEach(t => turn1(a, t)); return a; },
+      // face: 上と下の面だけそろえばよい段階かどうか。そうでなければ、上の段の回し残しを許して全部の面を見る
+      done(a, face) { if (face) return a.every((v, i) => P.st[i].f % 3 || v === P.st[i].f); const b = a.slice(); return this.auf.some(u => flush(this.apply(b.slice(), parse(u)))); }
+    };
+  }
+  // 1 手の途中: 回す軸・角度・境目
+  const midTurn = (P, m) => { const v = P.moves[m.k], n = P.order(m.k), k = m.n % n; return { ax: v.n, a: -v.a * (k > n / 2 ? k - n : k) * m.t, lo: v.d, hi: 9 }; };
+  // scr にはスクランブルの文字か、状態 (色の並び) そのものを渡す。o.yellowTop は黄色を上に持った色、o.anim は途中の 1 手 {k, n, t}
   function draw3d(ctx, ev, scr, w, h, o) {
-    const id = EV[ev].p; if (root.Look && !o.flat && root.Look.puzzle(ctx, id, scr || '', w, h, o, colors)) return;
+    const id = EV[ev].p; if (o.yellowTop) { const p = o.palette; o = { ...o, palette: [p[3], p[4], p[2], p[0], p[1], p[5]] }; }
+    const mid = o.anim ? midTurn(solid(id), o.anim) : null; if (root.Look && !o.flat && root.Look.puzzle(ctx, id, scr || '', w, h, o, colors, mid)) return;
     if (id === 'sq1') return drawSq1Solid(ctx, scr, w, h, o); if (id === 'clock') return drawClockSolid(ctx, scr, w, h, o);
-    const P = solid(id), a = solidState(id, scr), col = colors(id, o.palette), view = eye(o);
+    const P = solid(id), a = Array.isArray(scr) ? scr : solidState(id, scr), col = colors(id, o.palette), view = eye(o), tf = s => { const go = mid && dot(s.c, mid.ax) > mid.lo; return go ? v => spin(v, mid.ax, mid.a) : v => v; };
     const size = min(w, h) / 2.12 / P.size, oy = id === 'pyram' ? h * 0.1 : 0, proj = v => { const q = view(v), k = 1 + q[2] * 0.05; return [w / 2 + q[0] * size * k, h / 2 + oy - q[1] * size * k]; };
     ctx.lineJoin = 'round';
-    for (const s of P.st) {
-      const n = view(P.faces[s.f]); if (n[2] <= 0.06) continue;
-      const pts = s.poly.map(proj), light = 0.78 + 0.22 * max(n[1] * 0.6 + n[2] * 0.6, 0);
+    for (const s of mid ? P.st.map(s => [s, view(tf(s)(s.c))[2]]).sort((p, q) => p[1] - q[1]).map(x => x[0]) : P.st) {
+      const g = tf(s), n = view(g(P.faces[s.f])); if (n[2] <= 0.06) continue;
+      const pts = s.poly.map(v => proj(g(v))), light = 0.78 + 0.22 * max(n[1] * 0.6 + n[2] * 0.6, 0);
       path(ctx, pts); ctx.fillStyle = ctx.strokeStyle = '#101216'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke();
       path(ctx, shrink(pts, 0.86)); ctx.fillStyle = col[a[P.st.indexOf(s)]]; ctx.fill(); ctx.fillStyle = `rgba(0,0,0,${(1 - light).toFixed(3)})`; ctx.fill();
     }
@@ -351,6 +367,6 @@
     ctx.save(); ctx.transform(X[0] * see, -X[1] * see, -Y[0], Y[1], cx, cy); clockFace(ctx, a.slice(see > 0 ? 0 : 9, see > 0 ? 9 : 18), (see > 0) === front, size, o.palette); ctx.restore();
   }
 
-  const api = { EVENTS, EV, scramble, ratio, drawNet, draw3d, view0, sq1Solid, solid, solidState, sq1State, clockState, RIM, read };
+  const api = { EVENTS, EV, scramble, ratio, drawNet, draw3d, view0, sq1Solid, solid, solidState, sq1State, clockState, RIM, read, engine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Puzzles = api;
 })(typeof window !== 'undefined' ? window : globalThis);

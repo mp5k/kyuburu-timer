@@ -158,6 +158,10 @@ body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-even
 .cases { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
 .cases.wide { grid-template-columns: repeat(4, 1fr); }
 .case { border-radius: 8px; padding: 7px 0; text-align: center; font-size: 12px; font-family: var(--mono); background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--muted); }
+.flow summary { cursor: pointer; font-size: 13px; color: var(--c); font-weight: 600; }
+.flow ol { margin: 8px 0 0; padding-left: 1.5em; font-size: 13px; line-height: 1.7; }
+.cases.few { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.cases.few .case { font-family: inherit; padding: 9px 4px 5px; }
 .case.known { background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--fg); }
 .case.cur { outline: 1.5px solid var(--c); }
 .case small { display: block; font-size: 9px; color: var(--accent); min-height: 13px; }
@@ -272,6 +276,7 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 <button id="cancel" class="pill" data-a="cancelInsp"></button>
 <div id="modal"></div>
 <script src="data.js"></script>
+<script src="kits.js"></script>
 <script src="cube.js"></script>
 <script src="puzzles.js"></script>
 <script src="look3d.js"></script>

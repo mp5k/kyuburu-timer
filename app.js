@@ -99,7 +99,7 @@
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* iPhone は振動できない */ } };
 
   // ---- 画面の状態 ----
-  const U = { view: 0, sort: 0, range: 0, pstep: 1, pm: 0, pcase: [0, 0, 0, 0], reveal: false, edit: false, modal: null, rnd: null, q: null, msg: '' };
+  const U = { view: 0, sort: 0, range: 0, pstep: 1, pm: 0, pcase: [0, 0, 0, 0, 0, 0, 0], kitAt: [], reveal: false, edit: false, modal: null, rnd: null, q: null, msg: '' };
   const R = { ph: 0, t0: 0, p0: 0, insp: false, i0: 0, skip: false, stopT: -1e9, pb: false, fresh: false, timer: 0, goal: '' };   // 計測: ph 0 待ち / 1 押している / 2 離せば始まる / 3 計測中
   const M = { ph: 0, t0: 0, val: null, id: '', timer: 0, stopT: -1e9 };                                                        // 練習の小さなタイマー
   const VW = { cv: { yaw: -38, pitch: 28 }, mcv: { yaw: -38, pitch: 28 } };
@@ -140,21 +140,27 @@
   let lock = null;
 
   // ---- 練習のデータ ----
-  const STEPS = () => [T('cross'), 'F2L', 'OLL', 'PLL'];
-  const COLORS = ['var(--cyan)', 'var(--green)', 'var(--accent)', 'var(--purple)'];
+  const STEPS = () => [T('cross'), 'F2L', 'OLL', 'PLL', 'OLL', 'PBL', T('stepPy')];
+  const COLORS = ['var(--cyan)', 'var(--green)', 'var(--accent)', 'var(--purple)', 'var(--accent)', 'var(--purple)', 'var(--green)'];
+  const kitOf = (step = U.pstep) => D.kits.find(k => k.steps.includes(step));
+  // 種目ごとの読み・回し・そろったかの判定。3×3 は cube.js、ほかは puzzles.js
+  const THREE = { parse: C.parse, make: C.make, clone: C.clone, turn: C.turn, apply: C.apply, auf: ['', 'U', 'U2', "U'"] }, ENG = {};
+  const eng = (step = U.pstep) => { const e = kitOf(step).ev; return e === '333' ? THREE : ENG[e] || (ENG[e] = Z.engine(Z.EV[e].p)); };
   const cases = () => D.cases[U.pstep - 1];
   const gname = g => D[lang()][g] ?? D.en[g] ?? g;
   const cid = (i, step = U.pstep) => `${step}:${i}`;
   const mine = (i, step = U.pstep) => S.myAlgs.find(x => x.id === cid(i, step));
   // かっこのくり返し (R U R' U')*3 をほどく
   const expand = a => { let s = String(a), p; do { p = s; s = s.replace(/\(([^()]*)\)\s*[*x×]?\s*(\d)/, (_, b, n) => Array(+n).fill(b).join(' ')); } while (s !== p); return s; };
-  const algOf = (i, step = U.pstep) => { const c = D.cases[step - 1][i], m = mine(i, step); return m ? { text: m.a, toks: C.parse(expand(m.a)), own: true } : { text: c.a, toks: C.parse(c.m), own: false }; };
+  const algOf = (i, step = U.pstep) => { const c = D.cases[step - 1][i], m = mine(i, step); return m ? { text: m.a, toks: eng(step).parse(expand(m.a)), own: true } : { text: c.a, toks: eng(step).parse(c.m), own: false }; };
   // 自分の手順が読めて、そのケースをそろえるか
   function algOK(text, i, step = U.pstep) {
-    const e = expand(text).replace(/[()\[\]]/g, ' ').trim(), toks = C.parse(e);
+    const e = expand(text).replace(/[()\[\]]/g, ' ').trim(), g = eng(step), toks = g.parse(e);
     if (!toks.length || toks.length !== e.split(/\s+/).filter(Boolean).length) return false;
-    return C.solvedTo(C.apply(C.make(D.cases[step - 1][i].s), toks), step);
+    const st = g.apply(g.make(D.cases[step - 1][i].s), toks); return g.id ? g.done(st, step === 4) : C.solvedTo(st, step);
   }
+  // 練習を開いたとき、計測の種目が変わっていたら、その種目の練習に合わせる
+  function followEv() { if (U.kitEv === S.now.ev) return; U.kitEv = S.now.ev; const i = Math.max(0, D.kits.findIndex(k => k.ev === S.now.ev)); if (D.kits[i] !== kitOf()) U.pstep = U.kitAt[i] ?? D.kits[i].steps[i ? 0 : 1]; }
   const ptOf = id => S.ptimes.filter(x => x.id === id);
   const last5 = id => mean(ptOf(id).slice(0, 5).map(x => x.t));
 
@@ -313,23 +319,25 @@
   const algHtml = toks => toks.map((t, k) => `<span data-k="${k}">${esc(t.t)}</span>`).join(' ');
 
   function vPractice() {
-    const col = COLORS[U.pstep];
-    let h = `<div class="stack" style="--c:${col}"><div class="row"><div class="h grow">${T('practice')}</div><div class="chips">${STEPS().map((t, i) => `<button class="chip ${U.pstep === i ? 'on' : ''}" data-a="pstep" data-i="${i}">${t}</button>`).join('')}</div></div>`;
+    const col = COLORS[U.pstep], kit = kitOf();
+    let h = `<div class="stack" style="--c:${col}"><div class="row"><div class="h grow">${T('practice')}</div><div class="chips">${kit.steps.map(i => `<button class="chip ${U.pstep === i ? 'on' : ''}" data-a="pstep" data-i="${i}">${STEPS()[i]}</button>`).join('')}</div></div>
+      <div class="seg">${D.kits.map((k, i) => `<button class="${k === kit ? 'on' : ''}" data-a="kit" data-i="${i}">${Z.EV[k.ev][lang()]}</button>`).join('')}</div>`;
+    if (kit.flow && pm() === 0) h += `<details class="card flow" ${U.flow ? 'open' : ''}><summary>${T('kitFlow')}</summary><ol>${kit.flow.map(k => `<li>${T(k)}</li>`).join('')}</ol></details>`;
     if (U.pstep >= 2) h += `<div class="seg">${[T('mLearn'), T('mRandom'), T('mQuiz')].slice(0, U.pstep === 3 ? 3 : 2).map((t, i) => `<button class="${pm() === i ? 'on' : ''}" data-a="pm" data-i="${i}">${t}</button>`).join('')}</div>`;
     h += U.pstep === 0 ? vCross() : pm() === 0 ? vLearn() : pm() === 1 ? vRandom() : vQuiz();
     const dr = D.drills[U.pstep] || [];
     if (pm() === 0 && dr.length) h += `<div class="label" style="margin-top:6px">${T('drills')}</div>` + dr.map(([t, x]) => `<div class="card"><div style="font-weight:600">${esc(T(t))}</div><div class="small muted">${esc(T(x))}</div></div>`).join('');
     return h + '</div>';
   }
-  const pm = () => U.pstep < 2 ? 0 : U.pstep === 2 ? Math.min(U.pm, 1) : U.pm;
+  const pm = () => U.pstep < 2 ? 0 : U.pstep === 3 ? U.pm : Math.min(U.pm, 1);
 
   function vLearn() {
     const cs = cases(), i = U.pcase[U.pstep], c = cs[i], a = algOf(i), known = S.known.includes(cid(i));
     const nk = cs.filter((_, k) => S.known.includes(cid(k))).length;
     let h = `<div><div class="row small"><span class="grow" style="color:var(--c)">${T('learned')}</span><span class="mono">${nk} / ${cs.length}</span></div><div class="bar" style="margin-top:5px"><i style="width:${nk / cs.length * 100}%"></i></div></div>`;
-    h += `<div class="split"><div class="card stack" style="gap:10px"><div class="row"><div class="h grow">${esc(c.n)}</div><span class="small muted">${esc(gname(c.g))}</span></div>
+    h += `<div class="split"><div class="card stack" style="gap:10px"><div class="row"><div class="h grow">${esc(gname(c.n))}</div><span class="small muted">${esc(gname(c.g))}</span></div>${c.h ? `<div class="small muted">${T(c.h)}</div>` : ''}
       <canvas id="cv" class="cube drag" data-v="cv"></canvas>
-      <div><div class="label">${T('setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>
+      <div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>
       <div><div class="label">${T('solution')}${a.own ? ' ✎' : ''}</div><div class="alg" id="algline">${algHtml(a.toks)}</div></div>
       ${playRow()}`;
     if (U.edit) h += `<input id="algin" value="${esc(U.editVal ?? a.text)}" placeholder="${T('algHint')}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
@@ -342,8 +350,8 @@
     for (const g of groups) {
       const ids = cs.map((x, k) => k).filter(k => cs[k].g === g);
       if (!ids.length) continue;
-      h += `<div><div class="label" style="margin-bottom:5px">${esc(gname(g))}</div><div class="cases ${U.pstep === 3 ? '' : ''}">${ids.map(k => {
-        const b = ptOf(cid(k)); return `<button class="case ${S.known.includes(cid(k)) ? 'known' : ''} ${k === i ? 'cur' : ''}" data-a="case" data-i="${k}">${esc(cs[k].n.replace(/^(F2L|OLL) /, ''))}<small>${b.length ? fmt(Math.min(...b.map(x => x.t))) : ''}</small></button>`;
+      h += `<div><div class="label" style="margin-bottom:5px">${esc(gname(g))}</div><div class="cases ${U.pstep > 3 ? 'few' : ''}">${ids.map(k => {
+        const b = ptOf(cid(k)); return `<button class="case ${S.known.includes(cid(k)) ? 'known' : ''} ${k === i ? 'cur' : ''}" data-a="case" data-i="${k}">${esc(gname(cs[k].n).replace(/^(F2L|OLL) /, ''))}<small>${b.length ? fmt(Math.min(...b.map(x => x.t))) : ''}</small></button>`;
       }).join('')}</div></div>`;
     }
     return h + '</div></div>';
@@ -372,15 +380,15 @@
     if (!r) h += `<div class="small muted">${T('rndHint')}</div><button class="btn main" data-a="rndNext">${T('rndStart')}</button>`;
     else {
       const c = cases()[r.c], a = algOf(r.c), id = 'r' + cid(r.c);
-      h += `<div><div class="label">${T('setupHint')}</div><div class="alg">${esc((c.s + ' ' + AUF[r.auf]).trim())}</div></div>
+      h += `<div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg">${esc((c.s + ' ' + eng().auf[r.auf]).trim())}</div></div>
         <canvas id="cv" class="cube drag" data-v="cv"></canvas>
         ${miniTimer(id, 'var(--c)')}
-        ${r.show ? `<div><div class="label">${esc(c.n)} ・ ${T('solution')}</div><div class="alg" id="algline">${algHtml(a.toks)}</div><div class="small muted">${T('aufNote')}</div></div>${playRow()}` : `<button class="btn soft" data-a="rndShow">${T('showAns')}</button>`}
+        ${r.show ? `<div><div class="label">${esc(gname(c.n))} ・ ${T('solution')}</div><div class="alg" id="algline">${algHtml(a.toks)}</div><div class="small muted">${T('aufNote')}</div></div>${playRow()}` : `<button class="btn soft" data-a="rndShow">${T('showAns')}</button>`}
         <button class="btn main" data-a="rndNext">${T('nextQ')}</button>`;
     }
     h += '</div>';
     const slow = cases().map((c, i) => ({ c, v: last5('r' + cid(i)) })).filter(x => x.v != null).sort((p, q) => q.v - p.v).slice(0, 6);
-    if (slow.length) h += `<div class="card"><div class="label" style="margin-bottom:6px">${T('slowTitle')}</div>${slow.map(x => `<div class="row" style="padding:3px 0"><span class="grow">${esc(x.c.n)}</span><span class="mono">${fmt(x.v)}</span></div>`).join('')}</div>`;
+    if (slow.length) h += `<div class="card"><div class="label" style="margin-bottom:6px">${T('slowTitle')}</div>${slow.map(x => `<div class="row" style="padding:3px 0"><span class="grow">${esc(gname(x.c.n))}</span><span class="mono">${fmt(x.v)}</span></div>`).join('')}</div>`;
     return h;
   }
 
@@ -521,18 +529,18 @@
   function scene() {
     if (U.view !== 3) return null;
     if (U.pstep === 0) return { base: C.make(D.cross[S.crossN % D.cross.length].s + ' z2'), toks: U.reveal ? C.parse(D.cross[S.crossN % D.cross.length].a) : [], yellowTop: false };
-    if (pm() === 0) { const i = U.pcase[U.pstep]; return { base: C.make(cases()[i].s), toks: algOf(i).toks, yellowTop: true }; }
-    if (pm() === 1) { const r = U.rnd; return r && r.step === U.pstep ? { base: C.make(cases()[r.c].s + ' ' + AUF[r.auf]), toks: [...C.parse(C.invert(AUF[r.auf])), ...algOf(r.c).toks], yellowTop: true, hold: !r.show } : null; }
+    if (pm() === 0) { const i = U.pcase[U.pstep]; return { base: eng().make(cases()[i].s), toks: algOf(i).toks, yellowTop: U.pstep !== 6 }; }
+    if (pm() === 1) { const r = U.rnd; return r && r.step === U.pstep ? { base: eng().make(cases()[r.c].s + ' ' + eng().auf[r.auf]), toks: [...eng().parse(C.invert(eng().auf[r.auf])), ...algOf(r.c).toks], yellowTop: U.pstep !== 6, hold: !r.show } : null; }
     const q = U.q; return q ? { base: C.make(D.cases[2][q.c].s + ' ' + AUF[q.auf] + ' ' + ['', 'y', 'y2', "y'"][q.rot]), toks: [], yellowTop: true, fixed: { yaw: -45, pitch: 14 } } : null;
   }
   function setPlayer() {
     const s = scene();
-    P = s ? { ...s, i: 0, t: 0, playing: false, cur: C.clone(s.base) } : null;
+    P = s ? { ...s, e: eng(), ev: kitOf().ev, i: 0, t: 0, playing: false, cur: eng().clone(s.base) } : null;
   }
   function seek(i) {
     if (!P) return;
     P.i = Math.max(0, Math.min(P.toks.length, i)); P.t = 0;
-    P.cur = C.apply(C.clone(P.base), P.toks.slice(0, P.i));
+    P.cur = P.e.apply(P.e.clone(P.base), P.toks.slice(0, P.i));
   }
 
   function paint() {
@@ -545,7 +553,8 @@
     const cv = $('#cv');
     if (cv && P) {
       const [ctx, w, h] = fit(cv), v = P.fixed || VW.cv;
-      C.draw(ctx, P.cur, w, h, { yaw: v.yaw, pitch: v.pitch, palette: stickers(), yellowTop: P.yellowTop, anim: P.playing && P.i < P.toks.length ? { ...P.toks[P.i], t: ease(P.t) } : null });
+      const o = { yaw: v.yaw, pitch: v.pitch, palette: stickers(), yellowTop: P.yellowTop, anim: P.playing && P.i < P.toks.length ? { ...P.toks[P.i], t: ease(P.t) } : null };
+      if (P.e.id) Z.draw3d(ctx, P.ev, P.cur, w, h, o); else C.draw(ctx, P.cur, w, h, o);
       const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
       document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && P.playing ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
     }
@@ -671,7 +680,7 @@
     if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3 || t - R.stopT < REM.race + 200) tick();
     if (P && P.playing) {
       P.t += dt / 0.3;
-      if (P.t >= 1) { C.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } }
+      if (P.t >= 1) { P.e.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } }
       paint();
     }
     if (U.modal && U.modal.type === 'fm') fmTick();
@@ -751,7 +760,7 @@
   function rndNext() {
     const p = pool(), prev = U.rnd && U.rnd.step === U.pstep ? U.rnd.c : -1;
     let c; do { c = pick(p); } while (p.length > 1 && c === prev);
-    U.rnd = { step: U.pstep, c, auf: Math.floor(Math.random() * 4), show: false }; M.val = null; M.ph = 0;
+    U.rnd = { step: U.pstep, c, auf: Math.floor(Math.random() * eng().auf.length), show: false }; M.val = null; M.ph = 0;
   }
   function qNext() {
     const cs = D.cases[2], prev = U.q ? U.q.c : -1;
@@ -767,7 +776,7 @@
 
   // ---- 操作 ----
   const ACT = {
-    tab(i) { if (R.ph || R.insp) return; const d = ORDER.indexOf(i) > ORDER.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
+    tab(i) { if (R.ph || R.insp) return; const d = ORDER.indexOf(i) > ORDER.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); if (i === 3) followEv(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
     settings() { U.msg = ''; U.imp = null; U.modal = { type: 'settings' }; renderModal(); },
     close() { U.modal = null; render0(); },
     scr3d() { if (VW.ev !== S.now.ev) { VW.ev = S.now.ev; VW.mcv = Z.view0(VW.ev); } U.modal = { type: 'scr', scr }; renderModal(); paint(); },
@@ -780,7 +789,7 @@
     insp() { S.insp = !S.insp; save(); render(); },
     split() { S.split = S.split ? 0 : 1; save(); render(); },
     splitSet(i) { S.split = i; save(); render0(); },
-    spGo(i) { U.pstep = i; U.view = 3; U.edit = false; setP(); swap(1); },
+    spGo(i) { U.kitEv = S.now.ev; U.pstep = i; U.view = 3; U.edit = false; setP(); swap(1); },
     pen(i) { setPen(i); },
     discard() { S.times.shift(); save(); R.fresh = false; R.pb = false; render(); },
     cancelInsp,
@@ -829,7 +838,8 @@
     moveTo(i) { const to = S.sess.find(s => s.id === i), x = S.times[U.modal.i]; if (!to || !x) return; S.times.splice(U.modal.i, 1); Store.merge(to, [x]); save(); U.modal = null; R.fresh = false; R.pb = false; render(); },
     fmSave() { const q = readFm(U.fm.val); if (!q.ok) return; const sol = U.fm.val.trim().replace(/\s+/g, ' '); U.modal = null; U.fm = null; record({ t: q.n, pen: 0, at: Math.floor(Date.now() / 1000), scr, sol }); },
     fmDnf() { if (!confirm(T('fmDnfAsk'))) return; U.modal = null; U.fm = null; record({ t: 0, pen: 2, at: Math.floor(Date.now() / 1000), scr }); },
-    pstep(i) { const d = i > U.pstep ? 1 : -1; U.pstep = i; U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
+    pstep(i) { const d = i > U.pstep ? 1 : -1; U.kitAt[D.kits.indexOf(kitOf(i))] = i; U.pstep = i; U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
+    kit(i) { const s = D.kits[i].steps; if (!s.includes(U.pstep)) ACT.pstep(U.kitAt[i] ?? s[i ? 0 : 1]); },
     pm(i) { U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
     case(i) { U.pcase[U.pstep] = i; U.edit = false; M.val = null; setP(); render0(); $('#view').scrollTo({ top: 0, behavior: 'smooth' }); },
     known() { const id = cid(U.pcase[U.pstep]), k = S.known.indexOf(id); k < 0 ? S.known.push(id) : S.known.splice(k, 1); save(); render0(); },
@@ -926,6 +936,7 @@
     if (e.code !== 'Space' || (e.target.closest && e.target.closest('input, textarea'))) return;
     if (U.view === 0 && !U.modal) { e.preventDefault(); release(); }       // 選ばれているボタンがスペースで押されないようにする
   });
+  document.addEventListener('toggle', e => { if (e.target.matches('.flow')) U.flow = e.target.open; }, true);
   document.addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input, textarea'))) e.preventDefault(); });
   window.addEventListener('resize', () => { if (U.view === 0) $(innerWidth < 860 ? '.note' : '.ring').append($('#xtree')); paint(); paintIcons(); tick(); });
 
