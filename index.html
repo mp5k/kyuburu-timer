@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#1f1f28">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="キュブル">
 <meta name="description" content="キュブルタイマー: 3D で手順が動く、キューブのタイマーと練習帳">
 <title>キュブルタイマー</title>
@@ -41,6 +40,7 @@
   --accent: #c2416f; --yellow: #b9801a; --green: #4c8f4a; --red: #cf3340; --orange: #cc6a1e; --blue: #4a6fb8; --cyan: #2f8a99; --purple: #8a55b0; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overscroll-behavior: none; }
+html.tall, html.tall body { height: 100vh; }
 body { font: 15px/1.5 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); user-select: none; -webkit-user-select: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -269,6 +269,17 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 </style>
 </head>
 <body>
+<script>
+// 前の版で iPhone のホーム画面に追加した人は、時計の裏まで広がる設定のまま残る。その設定だと iOS 26 が画面の高さを時計の分だけ短く伝え、下が余るので、そのときだけ高さを直す
+(() => {
+  if (navigator.standalone !== true) return;
+  const fit = () => {
+    const top = parseFloat(getComputedStyle(document.body).paddingTop) || 0, gap = screen.height - innerHeight;
+    if (top > 0 && gap > 0 && gap <= top + 4) document.documentElement.classList.add('tall');
+  };
+  fit(); addEventListener('load', fit); addEventListener('resize', fit);
+})();
+</script>
 <header><h1 id="title">キュブルタイマー</h1><div id="pick"></div><div class="hr"><button id="daybtn" data-a="tab" data-i="4"></button><button class="gear" data-a="settings" aria-label="settings">⚙</button></div><button id="xtree" data-a="sleigh" aria-label="Santa"><img src="data:," alt="" width="40" height="40"><span id="xdays"></span></button><canvas id="garland" aria-hidden="true"></canvas></header>
 <main id="view"></main>
 <nav id="tabs"></nav>
