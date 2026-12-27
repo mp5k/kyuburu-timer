@@ -626,8 +626,11 @@
         : NEWS.done.map((x, i) => `<div class="card"><div class="row small muted"><span class="grow">${dayId(x.id)}</span>${i === 0 && U.newsNew ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}</div><b>${esc(tx(x)[0])}</b><ul>${tx(x)[1].map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>`;
   }
 
+  // iPhone アプリの中か。Safari とホーム画面版では Bluetooth が使えないので、接続確認の入口はアプリだけに出す
+  const inApp = /KyuburuiOS/.test(navigator.userAgent);
   function mSettings() {
-    return `<button class="btn soft newsbtn" data-a="news"><span class="grow">${nt('t')}</span>${newsNew() ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}<span class="muted">›</span></button>
+    return `<button class="btn soft newsbtn" data-a="news"><span class="grow">${nt('t')}</span>${newsNew() ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}<span class="muted">›</span></button>${inApp ? `
+      <a class="btn soft newsbtn" href="cube-check.html" style="margin-top:6px;color:inherit;text-decoration:none"><span class="grow">${lang() === 'ja' ? 'スマートキューブの接続確認' : 'Smart cube connection check (in Japanese)'}</span><span class="muted">›</span></a>` : ''}
       <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="words">${THEMES.map(([v, ja, en]) => `<button class="${S.theme === v ? 'on' : ''}" data-a="theme" data-v="${v}">${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('live')}</div><div class="seg">${[T('live0'), T('live1'), T('live2')].map((t, i) => `<button class="${S.live === i ? 'on' : ''}" data-a="live" data-i="${i}">${t}</button>`).join('')}</div>
