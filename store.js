@@ -113,7 +113,7 @@
   function addData(S, d) {
     const n = shape(d), arr = v => Array.isArray(v) ? v.filter(Boolean) : [], old = {}, KS = ['known', 'ptimes', 'cres', 'myAlgs', 'qlog', 'crossN']; for (const k of KS) old[k] = S[k];
     const join = (k, key) => { const have = new Set(), l = [...arr(S[k]), ...arr(n[k])].filter(x => !have.has(key(x)) && have.add(key(x))); return l; }, newest = l => l.sort((a, b) => num(b.at) - num(a.at));
-    S.known = join('known', x => x); S.myAlgs = join('myAlgs', x => x.id);
+    S.known = join('known', x => x); S.myAlgs = join('myAlgs', x => x.id + '|' + x.a);
     S.ptimes = newest(join('ptimes', x => [x.id, x.at, Math.round(x.t * 1000)].join('|'))); S.cres = newest(join('cres', x => x.at + '|' + x.ok)); S.qlog = newest(join('qlog', x => x.at + '|' + x.c));
     S.crossN = Math.max(num(S.crossN), num(n.crossN));
     const res = addAll(S, n.sess.filter(s => s.times.length)); if (!res) { Object.assign(S, old); save(S); } return res;
