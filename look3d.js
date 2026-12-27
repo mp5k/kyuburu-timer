@@ -147,7 +147,7 @@ gl_FragColor=vec4(pow(min(C,1.),vec3(1./2.2)),1.);}`;
     gl.vertexAttribPointer(loc.c, 3, gl.UNSIGNED_BYTE, true, 4, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); ['p', 'n', 'q'].forEach((k, i) => gl.vertexAttribPointer(loc[k], 3, gl.FLOAT, false, 36, i * 12));
     const cy = cos(o.yaw * PI / 180), sy = sin(o.yaw * PI / 180), cp = cos(o.pitch * PI / 180), sp = sin(o.pitch * PI / 180), D = R * 4.6;
-    gl.uniformMatrix3fv(loc.uV, false, [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
+    gl.uniformMatrix3fv(loc.uV, false, o.rot || [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
     gl.uniform3fv(loc.uax, anim ? anim.ax : [0, 1, 0]); gl.uniform4f(loc.uan, anim ? cos(anim.a) : 1, anim ? sin(anim.a) : 0, anim ? anim.lo : 9, anim ? anim.hi : 9);
     gl.uniform4f(loc.uS, 2 * size / w, 2 * size / h, D, R * 1.2); gl.uniform2f(loc.uO, 0, -2 * oy / h); gl.uniform1f(loc.uD, D);
     gl.viewport(0, cv.height - H, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, m.n);

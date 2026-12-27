@@ -1,4 +1,5 @@
 // スマートキューブ: Bluetooth のキューブとつないで、スクランブルの案内、自動の計測、段階ごとの時刻、ふり返りを受けもつ。
+// 画面のキューブ (傾き・持ち替え) は smartview.js、形の練習と苦手な形は smartdrill.js。
 // 通信の部品 (smartcube.js) は重いので、つなぐときに初めて読み込む。
 (root => {
   'use strict';
@@ -7,7 +8,7 @@
   const NORMALS = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
   // 底にする面を下へ持ってくる持ち替え (U R F D L B の順)
   const TILT = ['z2', 'z', "x'", '', "z'", 'x'];
-  const KEY = 'kyuburu-moves', MAX = 300, PAUSE = 600, UNDO_MAX = 8;
+  const KEY = 'kyuburu-moves', MAX = 300, PAUSE = 600, UNDO_MAX = 8, REGRIP = 300;
   const now = () => performance.now();
   const ms = v => Math.round(v * 1000) / 1000;
 
@@ -17,18 +18,21 @@
       macT: 'MAC アドレスを入力してください', macNote: '自動で取れませんでした。Android の Chrome では、chrome://flags の「Experimental Web Platform features」を Enabled にすると自動で取れることがあります。手で調べるときは chrome://bluetooth-internals の Devices に出ます。', macBad: '2 桁ずつ 6 組 (例 AA:BB:CC:DD:EE:FF) で入力してください。', ok: '決定',
       name: '機器名', batt: '電池', state: 'いまの状態', wrong: '展開図が手もとのキューブと違うときは、キューブをそろえてから、下のボタンを押してください。', reset: 'そろった状態として覚え直す', resetAsk: 'キューブは本当にそろっていますか？ いまの状態を「そろった状態」としてキューブに覚えさせます。', resetFail: '覚え直せませんでした', cut: '切る',
       reading: 'キューブを読んでいます', lost: 'キューブの接続が切れました', lostRun: '接続が切れました\n画面を押してストップ', ready: '回すとスタート', readyDaily: '画面を押してスタート', next: m => `次の手 ${m}`, undo: m => `戻す: ${m}`, solveFirst: '一度そろえてから\n回し直してください',
-      time: 'タイム', moves: '手数', tps: '1 秒あたり', stage: '段階', perSec: '毎秒', paused: '止まった', long: 'いちばん長く止まった所', before: (s, n) => `${s} ・ ${n} 手目の前`, sec: v => `${v} 秒`, noPause: '0.6 秒を超えて止まった所はありません', waste: "すぐ打ち消した手（R R' など）", count: n => `${n} 回`,
-      note: '手数は、同じ面を同じ向きに 2 回続けると 1 手です。「毎秒」は 1 秒あたりの手数、「止まった」は手と手の間が 0.6 秒を超えた分の合計です。', replay: '手順の再生', replayNote: '底にした面を下にしています。1 秒より長い停止は 1 秒に縮めます。' },
+      time: 'タイム', moves: '手数', tps: '1 秒あたり', stage: '段階', perSec: '毎秒', paused: '止まった', long: 'いちばん長く止まった所', before: (s, n) => `${s} ・ 全体の ${n} 手目の前`, sec: v => `${v} 秒`, noPause: '0.6 秒を超えて止まった所はありません', waste: "すぐ打ち消した手（R R' など）", count: n => `${n} 回`,
+      note: '手数は、同じ面を同じ向きに 2 回続けると 1 手です。「毎秒」は 1 秒あたりの手数、「止まった」は手と手の間が 0.6 秒を超えた分の合計です。', replay: '手順の再生', replayNote: '底にした面を下にしています。1 秒より長い停止は 1 秒に縮めます。',
+      just: 'つながりました', low: n => `キューブの電池が\n残り ${n}% です`, cubeB: n => `キューブ（電池 ${n}%）`, regrip: '持ち替え', regripT: '持ち替えの前後で止まった時間', regripBy: '段階ごとの持ち替え', regripNote: '持ち替えをはさんだ手と手の間のうち、0.3 秒を超えた分の合計です。' },
     en: { title: 'Smart cube', review: 'Review', loading: 'Getting ready…', busy: 'Connecting…', pick: 'Select your cube', adv: 'Reading advertisements…', verify: 'Verifying connection…', testing: a => `Testing address (${a})…`,
       stop: 'Cancel', failed: 'Could not connect', retry: 'Try again', noLib: 'Could not load the Bluetooth parts. Try again while online', press: 'Please press again', not3: 'Please connect a 3×3 cube',
       macT: 'Enter the MAC address', macNote: 'It could not be read automatically. In Chrome on Android, enabling "Experimental Web Platform features" in chrome://flags may help. You can look it up under Devices in chrome://bluetooth-internals.', macBad: 'Six pairs of characters, like AA:BB:CC:DD:EE:FF.', ok: 'OK',
       name: 'Device', batt: 'Battery', state: 'Current state', wrong: 'If this picture does not match your cube, solve the cube and press the button below.', reset: 'Remember this as solved', resetAsk: 'Is your cube really solved? It will remember the current state as solved.', resetFail: 'Could not reset', cut: 'Disconnect',
       reading: 'Reading the cube', lost: 'Cube disconnected', lostRun: 'Disconnected\nTap to stop', ready: 'Turn to start', readyDaily: 'Tap to start', next: m => `Next ${m}`, undo: m => `Undo: ${m}`, solveFirst: 'Solve the cube,\nthen scramble again',
-      time: 'Time', moves: 'Moves', tps: 'Per second', stage: 'Step', perSec: 'TPS', paused: 'Paused', long: 'Longest pauses', before: (s, n) => `${s} ・ before move ${n}`, sec: v => `${v} s`, noPause: 'No pause longer than 0.6 s', waste: "Undone right away (R R' etc.)", count: n => `${n}`,
-      note: 'Two turns of the same face in the same direction count as one move. TPS is moves per second. "Paused" adds up the time beyond 0.6 s between moves.', replay: 'Replay', replayNote: 'The side you built on is at the bottom. Pauses longer than 1 s are shortened to 1 s.' }
+      time: 'Time', moves: 'Moves', tps: 'Per second', stage: 'Step', perSec: 'TPS', paused: 'Paused', long: 'Longest pauses', before: (s, n) => `${s} ・ before move ${n} overall`, sec: v => `${v} s`, noPause: 'No pause longer than 0.6 s', waste: "Undone right away (R R' etc.)", count: n => `${n}`,
+      note: 'Two turns of the same face in the same direction count as one move. TPS is moves per second. "Paused" adds up the time beyond 0.6 s between moves.', replay: 'Replay', replayNote: 'The side you built on is at the bottom. Pauses longer than 1 s are shortened to 1 s.',
+      just: 'Connected', low: n => `Cube battery is\ndown to ${n}%`, cubeB: n => `Cube (battery ${n}%)`, regrip: 'Regrips', regripT: 'Stopped around regrips', regripBy: 'Regrips by step', regripNote: 'Adds up the time beyond 0.3 s between the two moves around each regrip.' }
   };
   let A = null;
   const w = k => W[A.lang()][k];
+  const View = () => root.SmartView, Drill = () => root.SmartDrill;
 
   // ---- 形 ----
   // 展開図の何番目のマスが、どの駒の上にあるか
@@ -92,8 +96,9 @@
   const readMoves = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l.filter(r => r && r.k) : []; } catch (e) { return []; } };
   const recKey = x => `${A.S.now.ev}|${x.at}|${Math.round(x.t * 1000)}`;
   const has = x => !!x && (keys || (keys = new Set(readMoves().map(r => r.k)))).has(recKey(x));
-  function keep(x, scr, toks, rel) {
+  function keep(x, scr, toks, rel, regrips, doubt) {
     const rec = { k: recKey(x), s: scr, m: toks.map(t => t.t).join(' '), t: rel.map(Math.round) };
+    if (regrips) rec.r = regrips; if (doubt) rec.x = 1;
     let l = [rec, ...readMoves().filter(r => r.k !== rec.k)].slice(0, MAX);
     while (l.length) { try { localStorage.setItem(KEY, JSON.stringify(l)); keys = new Set(l.map(r => r.k)); return; } catch (e) { l = l.slice(0, Math.floor(l.length * 0.8)); } }   // 書けなければ古いものから減らす
   }
@@ -101,7 +106,9 @@
 
   // ---- 接続 ----
   let conn = null, sub = null, cur = null, serialHi = null, lastMoveAt = -1e9, askTimer = 0, lost = false;
-  let info = { name: '', battery: null }, ui = { phase: 'off', status: '', error: '', askMac: false, mac: '', macBad: false }, attempt = 0, macResolve = null, loading = null;
+  let info = { name: '', battery: null }, ui = { phase: 'off', status: '', error: '', askMac: false, mac: '', macBad: false, just: false }, attempt = 0, macResolve = null, loading = null;
+  let battTimer = 0, lowShown = false, lowPending = false, lowUntil = 0, holdTimer = 0, autoAt = -1e9;
+  const BATT_EVERY = 5 * 60 * 1000, HOLD = 60 * 1000;
   let guide = null, solve = null;
   const timing = () => !!(solve && A.R.smart && A.R.ph === 3);
   const inModal = k => !!(A.U.modal && A.U.modal.type === k);
@@ -140,7 +147,10 @@
       if (!root.SmartCube) { await load(); if (my !== attempt) return; }
       const c = await root.SmartCube.connectSmartCube({ macAddressProvider: (d, fb) => askMac(my, d, fb), onStatus: s => { if (my === attempt) { ui.status = statusText(s); refresh(); } } });
       if (my !== attempt) { c.disconnect().catch(() => {}); return; }
-      macDone(null); attach(c);
+      macDone(null);
+      const shown = inModal('cube'); ui.just = shown; attach(c);
+      // つながったことを短く見せて、画面を閉じる
+      if (shown) setTimeout(() => { if (conn !== c || !ui.just) return; ui.just = false; if (inModal('cube')) { A.ACT.close(); A.syncBack(); } }, 1000);
     } catch (e) {
       if (my !== attempt) return;
       macDone(null);
@@ -153,7 +163,10 @@
 
   function drop() {
     if (sub) sub.unsubscribe();
-    clearTimeout(askTimer); sub = null; conn = null; cur = null; guide = null; solve = null; serialHi = null; lastMoveAt = -1e9;
+    clearTimeout(askTimer); clearInterval(battTimer); sub = null; conn = null; cur = null; guide = null; solve = null; serialHi = null; lastMoveAt = -1e9;
+    lowShown = lowPending = false; lowUntil = 0;
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; A.wake(false, 'turn'); }
+    if (View()) View().reset(); if (Drill()) Drill().reset();
   }
   // つないだ相手を受けもつ。試験では、events$.subscribe と sendCommand を持つものを渡す
   function attach(c) {
@@ -162,24 +175,28 @@
     const caps = c.capabilities || {};
     cur = caps.facelets ? null : C.solved();
     sub = c.events$.subscribe({ next: e => { if (conn === c) onEvent(e); }, error: () => { if (conn === c) onLost(); }, complete: () => { if (conn === c) onLost(); } });
+    if (View()) View().attach(caps);
+    if (caps.battery) battTimer = setInterval(() => send('REQUEST_BATTERY'), BATT_EVERY);
     refresh();
     // つなぐ途中で届いた分は受け取れないので、ここでたずねる
     (async () => { for (const [type, ok] of [['REQUEST_HARDWARE', caps.hardware], ['REQUEST_FACELETS', caps.facelets], ['REQUEST_BATTERY', caps.battery]]) if (ok && conn === c) await send(type); })();
     if (caps.facelets) askTimer = setTimeout(() => { if (conn === c && !cur) send('REQUEST_FACELETS'); }, 1500);   // 返事がなかったときに、もう一度
   }
   function disconnect() {
-    const c = conn; drop(); lost = false; ui.phase = 'off';
+    const c = conn; drop(); lost = false; ui.phase = 'off'; ui.just = false;
     if (c && c.disconnect) c.disconnect().catch(() => {});
   }
   // 意図しない切断。計測中なら時計はそのまま動かして、画面を押して止める
   function onLost() {
     if (timing()) { A.R.smart = false; A.R.sp = null; }
-    drop(); lost = true; ui.phase = 'off'; refresh();
+    const practising = inModal('case');
+    drop(); lost = true; ui.phase = 'off'; ui.just = false; if (practising) A.render0(); else refresh();
   }
   function onEvent(e) {
     if (e.type === 'MOVE') onMove(e);
     else if (e.type === 'FACELETS') onFacelets(e);
-    else if (e.type === 'BATTERY') { info.battery = e.batteryLevel; if (inModal('cube')) A.renderModal(); }
+    else if (e.type === 'GYRO') { if (View()) View().gyro(e); }
+    else if (e.type === 'BATTERY') onBattery(e.batteryLevel);
     else if (e.type === 'DISCONNECT') onLost();
   }
   // serial が、いまの形にもう入っているものか (下 8 桁で比べる。取り直した手は 8 桁で来る)
@@ -188,9 +205,11 @@
     const tok = C.parse(e.move)[0]; if (!tok) return;
     root.dispatchEvent(new Event('kyuburu:turn'));
     lastMoveAt = now();
+    // 回している間は画面を消さない (最後の手から 1 分)。計測の分とは別に持つ
+    A.wake(true, 'turn'); clearTimeout(holdTimer); holdTimer = setTimeout(() => A.wake(false, 'turn'), HOLD);
     clearTimeout(askTimer); if (conn.capabilities.facelets) askTimer = setTimeout(() => send('REQUEST_FACELETS'), 300);
     const seen = e.serial != null && serialHi != null && (((e.serial - serialHi) & 255) === 0 || behind(e.serial, serialHi));
-    const turn = () => { if (!seen) { C.turn(cur, tok); if (e.serial != null) serialHi = e.serial; } };
+    const turn = () => { if (!seen) { C.turn(cur, tok); if (e.serial != null) serialHi = e.serial; if (View()) View().moved(tok); } };
     if (timing()) {
       turn(); solve.log.push({ e, tok }); progress();
       if (keyOf(cur) === SOLVED) finish();
@@ -199,8 +218,22 @@
     if (!cur) return;
     const g = ensure();
     if (!seen && canStart() && isReady(g)) { const start = C.clone(cur); turn(); return begin(e, tok, start); }
-    turn(); if (!seen) evaluate(tok);
+    turn(); if (!seen) { evaluate(tok); if (Drill()) Drill().moved(e, tok); }
     if (inModal('cube')) draw(); else A.tick();
+  }
+  function onBattery(level) {
+    info.battery = level;
+    if (level <= 20 && !lowShown) lowShown = lowPending = true;
+    paintBattery();
+    if (inModal('cube')) A.renderModal(); else A.tick();
+  }
+  // 下の「キューブ」のボタンに出す、電池の絵と読み上げる言葉
+  const cell = n => `<i class="bat${n <= 20 ? ' low' : n <= 40 ? ' mid' : ''}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, n))}%"></i></i>`;
+  const battery = () => conn && info.battery != null ? { html: cell(+info.battery), label: w('cubeB')(+info.battery) } : null;
+  function paintBattery() {
+    const b = document.querySelector('#view [data-a="cube"]'), v = battery(); if (!b || !v) return;
+    const old = b.querySelector('.bat'); if (old) old.remove();
+    b.insertAdjacentHTML('beforeend', v.html); b.setAttribute('aria-label', v.label);
   }
   function onFacelets(e) {
     if (typeof e.facelets === 'string' && e.facelets.length === 24) { disconnect(); ui.phase = 'failed'; ui.error = w('not3'); return refresh(); }
@@ -212,12 +245,13 @@
     const k = keyOf(st);
     if (cur && keyOf(cur) === k) return;
     cur = st;
+    if (View()) View().synced();
     if (timing()) {
       progress();
       if (k === SOLVED) finish();   // 手が抜けていても、そろったら止める
       return;
     }
-    ensure(); evaluate(null);
+    ensure(); evaluate(null); if (Drill()) Drill().synced();
     if (inModal('cube')) draw(); else A.tick();
   }
 
@@ -226,8 +260,12 @@
   function build(scr) {
     const toks = C.parse(scr), g = { scr, n: toks.length, map: null, info: null, last: null, good: null, off: [] };
     if (!toks.length || toks.length !== scr.trim().split(/\s+/).length || toks.some(t => !(t.m in AXIS))) return g;
-    g.map = new Map();
-    const st = C.solved();
+    g.map = mapOf(C.solved(), toks);
+    return g;
+  }
+  // start から toks を回していく途中の形 → 済んだ手 (done) と、2 回転の途中の手 (half)
+  function mapOf(start, toks) {
+    const map = new Map(), st = C.clone(start);
     for (let i = 0, j; i < toks.length; i = j) {
       for (j = i + 1; j < toks.length && AXIS[toks[j].m] === AXIS[toks[i].m]; j++);
       let list = [{ st: C.clone(st), done: [], half: -1 }];
@@ -236,12 +274,12 @@
         list = list.flatMap(v => (t.k === 2 ? [0, 1, -1, 2] : [0, t.k]).map(q => q ? { st: C.turn(C.clone(v.st), { m: t.m, k: q }), done: q === t.k ? [...v.done, k] : v.done, half: q === t.k ? v.half : k } : v));
       }
       for (const v of list) {
-        const done = new Set([...Array(i).keys(), ...v.done]), key = keyOf(v.st), old = g.map.get(key);
-        if (!old || done.size >= old.done.size) g.map.set(key, { done, half: v.half });
+        const done = new Set([...Array(i).keys(), ...v.done]), key = keyOf(v.st), old = map.get(key);
+        if (!old || done.size >= old.done.size) map.set(key, { done, half: v.half });
       }
       for (let k = i; k < j; k++) C.turn(st, toks[k]);
     }
-    return g;
+    return map;
   }
   // スクランブルが替わっていたら、いまの形から判定し直す
   function ensure() {
@@ -258,11 +296,11 @@
   }
   const isReady = g => !!(g.info && g.info.done.size === g.n);
   // 最後に合っていた形へ戻す手。戻せない・長すぎるときは null
-  function undo(g) {
+  function undo(g, st = cur) {
     if (!g.good) return null;
     const l = reduce(g.off); if (!l.length || l.length > UNDO_MAX) return null;
     const back = l.reverse().map(invert);
-    return keyOf(C.apply(C.clone(cur), back)) === g.good ? back : null;
+    return keyOf(C.apply(C.clone(st), back)) === g.good ? back : null;
   }
   // 描き直さずに、スクランブルの字の見た目だけ替える
   function mark(info) {
@@ -272,7 +310,15 @@
   }
   // 輪の中に出すもの。出すものがなければ null
   function view() {
+    if (View()) View().ping();   // 計測の前後で、画面のキューブの置き場所が替わる
     if (!A || A.U.view !== 0 || !A.canSplit()) return null;
+    const v = base(), R = A.R;
+    // 電池が少ない知らせは、接続ごとに 1 回だけ、手が空いているときに短く出す
+    if (lowPending && conn && !R.ph && !R.insp && !A.U.modal) { lowPending = false; lowUntil = now() + 5000; setTimeout(A.tick, 5100); }
+    if (conn && now() < lowUntil && !R.ph && !R.insp) return { ...v, hint: w('low')(info.battery), warn: true };
+    return v;
+  }
+  function base() {
     const R = A.R;
     if (R.ph === 1 || R.ph === 2 || R.insp) lost = false;   // 切れた知らせは、次の 1 本を始めるまで
     if (!conn) return lost && (R.ph === 3 || !R.ph) ? { hint: w(R.ph === 3 ? 'lostRun' : 'lost'), warn: true } : null;
@@ -296,8 +342,17 @@
     const sec = R.insp ? (n - R.i0) / 1000 : 0;
     Object.assign(R, { ph: 3, t0: Math.abs(n - at) < 3000 ? at : n, pen: sec > 17 ? 2 : sec > 15 ? 1 : 0, insp: false, pb: false, sp: [], smart: true });
     solve = { scr: A.scr(), start, log: [{ e, tok }], bottom: -1 };
+    if (View()) View().solveStart(tok);
     A.wake(true); progress(); A.tick(); A.syncBack();   // 画面に触れずに始まるので、「戻る」の段はここで積む
     if (keyOf(cur) === SOLVED) finish();
+  }
+  // 画面を押して (離して) 始めた計測。スクランブルの形になっていれば、そろった所で自動で止める
+  function handStart() {
+    if (!conn || !cur || !A.canSplit() || A.U.view !== 0 || A.daily()) return;
+    const g = ensure(); if (!g.map || !isReady(g)) return;
+    Object.assign(A.R, { sp: [], smart: true });
+    solve = { scr: A.scr(), start: C.clone(cur), log: [], bottom: -1, hand: true };
+    if (View()) View().solveStart();
   }
   // 計測中の輪の色分けのための、おおよその区切り。確定値は止まってから計算し直す
   function progress() {
@@ -325,35 +380,56 @@
     const x = both[0].i, y = both[both.length - 1].i, span = host[y] - host[x];
     return Math.abs(f[y] - f[x] - span) > Math.max(500, span * 0.05) ? rel : f;
   }
-  function finish() {
-    const s = solve, R = A.R, live = R.sp; solve = null;
-    let toks = s.log.map(m => m.tok), rel = timesOf(s.log), res = stages(s.start, toks);
-    // 手が 1 つ抜けたときは、そろう 1 手と場所を後ろから探して埋める。最後の手なら、直前の手の少し後とする
-    if (!res.solved) for (let at = toks.length; at >= 0; at--) {
-      const q = QUARTERS.find(q => keyOf(C.apply(C.clone(s.start), [...toks.slice(0, at), q, ...toks.slice(at)])) === SOLVED);
+  const hostOf = m => m.e.localTimestamp ?? m.e.timestamp;
+  // 始まりからのミリ秒。手で始めた計測は、押して離した時刻が 0。キューブで始めた計測は、最初の手が 0
+  function relOf(s) {
+    const rel = timesOf(s.log); if (!s.hand || !rel.length) return rel;
+    const off = Math.max(0, hostOf(s.log[0]) - A.R.t0); return rel.map(v => v + off);
+  }
+  // 手が 1 つ抜けたときは、そろう 1 手と場所を後ろから探して埋める。最後の手なら、直前の手の少し後とする
+  function fill(start, toks, rel, last, done) {
+    if (done(C.apply(C.clone(start), toks))) return { toks, rel, filled: false };
+    for (let at = toks.length; at >= 0; at--) {
+      const q = QUARTERS.find(q => done(C.apply(C.clone(start), [...toks.slice(0, at), q, ...toks.slice(at)])));
       if (!q) continue;
-      const last = s.log[s.log.length - 1].e, gap = Math.min(150, Math.max(0, now() - (last.localTimestamp ?? last.timestamp)));
-      const when = at === rel.length ? rel[at - 1] + gap : ((rel[at - 1] || 0) + rel[at]) / 2;
-      toks = [...toks.slice(0, at), q, ...toks.slice(at)]; rel = [...rel.slice(0, at), when, ...rel.slice(at)]; res = stages(s.start, toks); break;
+      const gap = Math.min(150, Math.max(0, now() - (last.localTimestamp ?? last.timestamp)));
+      const when = at === rel.length ? (rel[at - 1] || 0) + gap : ((rel[at - 1] || 0) + rel[at]) / 2;
+      return { toks: [...toks.slice(0, at), q, ...toks.slice(at)], rel: [...rel.slice(0, at), when, ...rel.slice(at)], filled: true };
     }
-    const t = ms(rel[rel.length - 1] / 1000), x = { t, pen: R.pen || 0, at: Math.floor(Date.now() / 1000), scr: s.scr };
+    return { toks, rel, filled: false };
+  }
+  // 持ち替えを、手の時刻と同じ数え方にする。傾きのない機種は null
+  const regripsOf = (s, list) => { if (!list) return null; const zero = s.hand || !s.log.length ? A.R.t0 : hostOf(s.log[0]); return list.map(([at, name]) => [Math.max(0, Math.round(at - zero)), name]); };
+  const stamp = () => Math.floor(Date.now() / 1000);
+  function finish() {
+    const s = solve, R = A.R, live = R.sp, turned = View() && View().solveEnd(); solve = null; autoAt = now();
+    if (!s.log.length) {   // 手が 1 つも届かなかった (状態の知らせだけでそろった)
+      R.sp = null; R.smart = false; guide = null; A.record({ t: ms((now() - R.t0) / 1000), pen: R.pen || 0, at: stamp(), scr: s.scr }); return done();
+    }
+    const got = fill(s.start, s.log.map(m => m.tok), relOf(s), s.log[s.log.length - 1].e, st => keyOf(st) === SOLVED), { toks, rel } = got, res = stages(s.start, toks);
+    const t = ms(rel[rel.length - 1] / 1000), x = { t, pen: R.pen || 0, at: stamp(), scr: s.scr };
     if (res.solved) x.sp = res.at.slice(0, 3).map(i => i ? ms(rel[i - 1] / 1000) : 0);
     else if (live && live.length === 3) x.sp = live.map(v => Math.min(v, t));
     R.sp = null; R.smart = false; guide = null;   // 計測中は案内を追っていないので、作り直す
-    keep(x, s.scr, toks, rel); A.record(x); A.syncBack();
+    const doubt = got.filled || !res.solved;   // 手が抜けていて、段階の区切りが怪しい
+    keep(x, s.scr, toks, rel, regripsOf(s, turned), doubt);
+    if (!doubt && x.pen !== 2 && Drill()) Drill().record(x, s.start, toks, rel, res);
+    A.record(x); done();
   }
-  // 計測中に画面を押した。3 手以内なら取り消し、それより多ければ DNF
+  // そろった瞬間の光。記録を出し直したあとの画面に当てる
+  function done() { A.syncBack(); if (View()) View().flash(A.R.pb); }
+  // 計測中に画面を押した。手で始めた計測はその場で止める。キューブで始めた計測は、3 手以内なら取り消し、それより多ければ DNF
   function press() {
     const R = A.R, s = solve; solve = null; R.smart = false; R.sp = null;
     if (!s) { R.ph = 0; return A.render(); }
-    const toks = s.log.map(m => m.tok);
-    if (htm(toks).length <= 3) {
+    const turned = View() && View().solveEnd(), toks = s.log.map(m => m.tok);
+    if (!s.hand && htm(toks).length <= 3) {
       Object.assign(R, { ph: 0, stopT: now(), fresh: false, pb: false }); A.wake(false);
       const g = ensure(); if (g.map) { g.off = toks; g.good = keyOf(s.start); g.last = g.map.get(g.good) || null; g.info = g.map.get(keyOf(cur)) || null; }
       return A.render();
     }
-    const x = { t: ms((now() - R.t0) / 1000), pen: 2, at: Math.floor(Date.now() / 1000), scr: s.scr };
-    guide = null; keep(x, s.scr, toks, timesOf(s.log)); A.record(x);
+    const x = { t: ms((now() - R.t0) / 1000), pen: s.hand ? R.pen || 0 : 2, at: stamp(), scr: s.scr };
+    guide = null; if (toks.length) keep(x, s.scr, toks, relOf(s), regripsOf(s, turned), keyOf(C.apply(C.clone(s.start), toks)) !== SOLVED); A.record(x);
   }
 
   // ---- つなぐ画面 ----
@@ -365,7 +441,9 @@
   }
   function mCube() {
     const esc = A.esc;
-    if (conn) return `<div class="card"><div class="row"><span class="label">${w('name')}</span><b class="grow sm-name">${esc(info.name || '-')}</b></div><div class="row"><span class="label grow">${w('batt')}</span><span class="mono">${info.battery == null ? '-' : esc(info.battery) + '%'}</span></div></div>
+    if (conn && ui.just) return `<p class="sm-just" role="status">${w('just')}</p><p class="muted small sm-err">${esc(info.name)}</p>`;
+    if (conn) return `<div class="card"><div class="row"><span class="label">${w('name')}</span><b class="grow sm-name">${esc(info.name || '-')}</b></div><div class="row"><span class="label grow">${w('batt')}</span>${info.battery == null ? '' : cell(+info.battery)}<span class="mono">${info.battery == null ? '-' : esc(info.battery) + '%'}</span></div></div>
+      ${View() ? View().panel() : ''}
       <div class="card" style="margin-top:12px"><div class="label" style="margin-bottom:8px">${w('state')}</div>${cur ? '<canvas id="cnet" role="img" aria-label="' + w('state') + '"></canvas>' : `<div class="small muted">${w('reading')}</div>`}</div>
       ${conn.capabilities.reset ? `<div class="small muted" style="margin:12px 0 6px">${w('wrong')}</div><button class="btn soft" data-a="cubeReset">${w('reset')}</button>` : ''}
       <button class="btn" data-a="cubeCut" style="margin-top:14px">${w('cut')}</button>`;
@@ -394,6 +472,18 @@
     let waste = 0; for (let i = 0; i + 1 < n; i++) if (toks[i].m === toks[i + 1].m && toks[i].k + toks[i + 1].k === 0) { waste++; i++; }
     return { toks, res, moves, steps, pauses, waste };
   }
+  // 持ち替えの回数と、持ち替えをはさんだ手と手の間のうち 0.3 秒を超えた分
+  function regripStats(rec, a) {
+    if (!Array.isArray(rec.r)) return null;
+    const by = [0, 0, 0, 0], gaps = new Set();
+    for (const [at] of rec.r) {
+      let i = rec.t.findIndex(v => v > at); if (i < 0) i = rec.t.length;
+      const k = a.res.at.findIndex(end => i < end); by[k < 0 ? 3 : k]++;
+      if (i > 0 && i < rec.t.length) gaps.add(i);
+    }
+    let paused = 0; for (const i of gaps) paused += Math.max(0, rec.t[i] - rec.t[i - 1] - REGRIP);
+    return { n: rec.r.length, by, paused };
+  }
   // 再生: 底の面が下に来るように持ち替えて見せる。速さは実際の間合いで、長い停止は 1 秒に縮める
   function playerOf(rec, a) {
     const tilt = TILT[a.res.b], held = C.facelets(C.apply(C.solved(), tilt)), name = {};
@@ -407,9 +497,15 @@
     const x = A.S.times[A.U.modal.i], rec = recordOf(x); if (!rec) return '';
     const a = analyze(rec), total = x.pen === 2 ? rec.t[rec.t.length - 1] / 1000 : x.t, names = A.STEPS(), colors = A.COLORS;
     const tps = (n, sec) => sec > 0 ? (n / sec).toFixed(2) : '—';
+    const turned = regripStats(rec, a);
     return `<div class="stack">
       <div class="notes"><div class="note"><b>${w('time')}</b><span>${A.show(x)}</span></div><div class="note" style="--c:var(--blue)"><b>${w('moves')}</b><span>${a.moves.length}</span></div><div class="note" style="--c:var(--green)"><b>${w('tps')}</b><span>${tps(a.moves.length, total)}</span></div></div>
       <div class="card"><div class="rvt"><b>${w('stage')}</b><b>${w('time')}</b><b>${w('moves')}</b><b>${w('perSec')}</b><b>${w('paused')}</b>${a.steps.map((s, k) => `<span style="color:${colors[k]}">${names[k]}</span>${s && (s.done || s.count) ? `<i>${A.fmtT(s.time / 1000)}</i><i>${s.count}</i><i>${tps(s.count, s.time / 1000)}</i><i>${(s.paused / 1000).toFixed(2)}</i>` : '<i>—</i><i>—</i><i>—</i><i>—</i>'}`).join('')}</div></div>
+      ${Drill() ? Drill().review(rec, a) : ''}
+      ${turned ? `<div class="card sm-regrip"><div class="row"><span class="label grow">${w('regrip')}</span><b class="mono">${w('count')(turned.n)}</b></div>
+        <div class="row small" style="margin-top:6px"><span class="grow muted">${w('regripT')}</span><b class="mono">${w('sec')((turned.paused / 1000).toFixed(2))}</b></div>
+        <div class="small muted" style="margin-top:6px">${w('regripBy')}: ${turned.by.map((n, k) => `<span style="color:${colors[k]}">${names[k]} ${n}</span>`).join(' ・ ')}</div>
+        <div class="small muted" style="margin-top:6px">${w('regripNote')}</div></div>` : ''}
       <div class="card"><div class="label">${w('long')}</div>${a.pauses.length ? a.pauses.map(p => `<button class="rvstop" data-a="rvJump" data-i="${p.no}"><span class="grow" style="color:${p.step < 0 ? 'var(--muted)' : colors[p.step]}">${w('before')(p.step < 0 ? '' : names[p.step], p.no + 1)}</span><b class="mono">${w('sec')((p.v / 1000).toFixed(2))}</b></button>`).join('') : `<div class="small muted" style="margin-top:4px">${w('noPause')}</div>`}
         <div class="row small" style="margin-top:10px"><span class="grow muted">${w('waste')}</span><b class="mono">${w('count')(a.waste)}</b></div></div>
       <div class="small muted">${w('note')}</div>
@@ -436,16 +532,29 @@
     rvJump(i) { A.jump(i); document.querySelector('#rvplay').scrollIntoView({ block: 'nearest' }); }
   };
   // 画面を閉じたとき
-  function closed(k) { if (k === 'cube') cancel(); if (k === 'review') A.setP(); }
+  function closed(k) { if (k === 'cube') { cancel(); ui.just = false; } if (k === 'review') A.setP(); if (k === 'case' && Drill()) Drill().close(); }
 
+  // smartview.js と smartdrill.js が使うもの
+  const core = { C, FACES, AXIS, NEED, TILT, SOLVED, keyOf, fits, stages, reduce, invert, tokOf, mapOf, undo, timesOf, fill, recKey: x => recKey(x), lang: () => A.lang(), get app() { return A; }, get cur() { return cur; }, get conn() { return conn; } };
   root.Smart = {
     init(a) {
       A = a; Object.assign(a.ACT, ACT);
+      if (View()) View().init(a); if (Drill()) Drill().init(a);
       document.addEventListener('submit', e => { if (e.target.id === 'macform') { e.preventDefault(); submitMac(); } });
       document.addEventListener('input', e => { if (e.target.id === 'macin') ui.mac = e.target.value; });
     },
+    core,
     usable: () => !!navigator.bluetooth, on: () => !!conn,
+    // 自動で止まった直後の「止めるつもりの」ひと押しは受けない
+    justStopped: () => now() - autoAt < 1200,
     modals: { cube: mCube, review: mReview }, titles: { cube: () => w('title'), review: () => w('review') },
-    attach, view, press, draw, closed, has, button, fromFacelets
+    attach, view, press, draw, closed, has, button, fromFacelets, handStart, battery,
+    // 画面のキューブと形の練習 (つないでいなければ、何も足さない)
+    liveOn: () => !!(conn && View() && View().on()),
+    liveDraw: () => View().draw(true),
+    timingCanvas: () => conn && View() ? View().timingCanvas() : '',
+    drill: (step, i) => Drill() ? Drill().panel(step, i) : '',
+    weak: step => Drill() ? Drill().weak(step) : '',
+    caseLine: (step, i) => Drill() ? Drill().line(step, i) : ''
   };
 })(window);

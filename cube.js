@@ -128,15 +128,18 @@
     return [x * c - y * s, x * s + y * c, z];
   }
 
-  // opts: yaw, pitch (度), yellowTop (黄色を上に持った色にする), anim {m, k, t: 0〜1} (回している途中の 1 手)
+  // 向きを行列 (x・y・z 軸の行き先を順に並べた 9 個) で渡すときの回し方
+  const matOf = m => v => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+
+  // opts: yaw, pitch (度), rot (向きの行列。あれば yaw と pitch の代わりに使う), yellowTop (黄色を上に持った色にする), anim {m, k, t: 0〜1} (回している途中の 1 手)
   function draw(ctx, cube, w, h, opts = {}) {
-    const view = mat((opts.yaw ?? -32) * Math.PI / 180, (opts.pitch ?? 28) * Math.PI / 180);
+    const view = opts.rot ? matOf(opts.rot) : mat((opts.yaw ?? -32) * Math.PI / 180, (opts.pitch ?? 28) * Math.PI / 180);
     const base = opts.palette || PALETTE, pal = opts.yellowTop ? [base[3], base[4], base[2], base[0], base[1], base[5], base[6]] : base;
     const size = Math.min(w, h) / 5.1, cx = w / 2, cy = h / 2;
     const anim = opts.anim && MOVES[opts.anim.m] ? opts.anim : null;
     const [aAxis, aLayers, aDir] = anim ? MOVES[anim.m] : [0, [], 0];
     const aAng = anim ? aDir * anim.k * anim.t * Math.PI / 2 : 0;
-    if (root.Look && !opts.flat && root.Look.cube(ctx, cube, w, h, { yaw: opts.yaw ?? -32, pitch: opts.pitch ?? 28 }, pal, anim && { axis: aAxis, layers: aLayers, a: aAng })) return;
+    if (root.Look && !opts.flat && root.Look.cube(ctx, cube, w, h, { yaw: opts.yaw ?? -32, pitch: opts.pitch ?? 28, rot: opts.rot }, pal, anim && { axis: aAxis, layers: aLayers, a: aAng })) return;
     const proj = v => { const k = 1 + v[2] * 0.045; return [cx + v[0] * size * k, cy - v[1] * size * k]; };
     const items = [];
     for (const c of cube) {

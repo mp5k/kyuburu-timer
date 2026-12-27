@@ -246,12 +246,12 @@
     split: [[0, 0.19], [0.19, 0.6], [0.6, 0.82], [0.82, 1]].map(([a, z], k) => `<circle cx="14" cy="14" r="10.6" pathLength="100" stroke-dasharray="${((z - a) * 100 - 5).toFixed(1)} 100" transform="rotate(${(a * 360 - 81).toFixed(1)} 14 14)" style="--k:${COLORS[k]};--d:${k * 90}ms"/>`).join(''),
     cube: '<path d="M14 3L24 8.5V19.5L14 25L4 19.5V8.5Z"/><path d="M4 8.5L14 14L24 8.5M14 14V25"/>'
   };
-  const modeSw = (a, on, t) => `<button class="sw${U.sw === a ? ' lit' : ''}" role="switch" aria-checked="${!!on}" data-a="${a}"><svg viewBox="0 0 28 28" aria-hidden="true">${MODEPIC[a]}</svg><span>${t}</span></button>`;
+  const modeSw = (a, on, t, more) => `<button class="sw${U.sw === a ? ' lit' : ''}" role="switch" aria-checked="${!!on}" data-a="${a}"${more ? ` aria-label="${more.label}"` : ''}><svg viewBox="0 0 28 28" aria-hidden="true">${MODEPIC[a]}</svg><span>${t}</span>${more ? more.html : ''}</button>`;
   function vTimer() {
     const a5 = ao(n1()), a12 = ao(12), b = bestOf(), last = S.times[0];
     const bt = canSplit() && Smart.usable();   // Bluetooth が使える端末だけ、キューブの入口を出す
     return `<div class="timer">
-      <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${scrHtml(scr)}</button><canvas id="net" data-a="scr3d"></canvas></div>
+      <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${scrHtml(scr)}</button>${Smart.liveOn() ? `<canvas id="live" data-a="scr3d" role="img" aria-label="${lang() === 'ja' ? '手もとのキューブ' : 'My cube'}"></canvas>` : '<canvas id="net" data-a="scr3d"></canvas>'}</div>
       <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div><div id="rem"></div></div></div>
       <div class="bottom">${R.fresh && splitShown() ? splitRow(0) : ''}
         <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}${Smart.button(0)}` : ''}</div>
@@ -260,9 +260,9 @@
           <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(a12)}</span></div>
           <div class="note" style="--c:var(--accent)"><b>${T('best').toUpperCase()}</b><span>${fmt(b)}</span></div>
         </div>
-        ${ev().noInsp ? '<div style="height:10px"></div>' : `<div class="modes${bt ? ' m3' : ''}">${modeSw('insp', S.insp, lang() === 'ja' ? 'インスペクション' : 'Inspection')}${canSplit() ? modeSw('split', S.split, lang() === 'ja' ? '段階ごと' : 'Splits') : ''}${bt ? modeSw('cube', Smart.on(), lang() === 'ja' ? 'キューブ' : 'Cube') : ''}</div>`}
+        ${ev().noInsp ? '<div style="height:10px"></div>' : `<div class="modes${bt ? ' m3' : ''}">${modeSw('insp', S.insp, lang() === 'ja' ? 'インスペクション' : 'Inspection')}${canSplit() ? modeSw('split', S.split, lang() === 'ja' ? '段階ごと' : 'Splits') : ''}${bt ? modeSw('cube', Smart.on(), lang() === 'ja' ? 'キューブ' : 'Cube', Smart.battery()) : ''}</div>`}
       </div>
-      <div class="side">${sidePanel(b)}</div></div>`;
+      <div class="side">${sidePanel(b)}</div>${Smart.timingCanvas()}</div>`;
   }
 
   // 広い画面で計測の右に出す: 現在と最高の成績、全記録の表 (その時点の ao5 / ao12 つき)、キー操作の早見
@@ -402,7 +402,7 @@
       <div class="seg psteps">${kit.steps.map(i => `<button class="${U.pstep === i ? 'on' : ''}" style="--c:${COLORS[i]}" data-a="pstep" data-i="${i}">${STEPS()[i]}<small>${got(i)}</small></button>`).join('')}</div>`;
     if (U.pstep >= 2) h += `<div class="words pmodes">${[pt('list'), T('mRandom'), T('mQuiz')].slice(0, U.pstep === 3 ? 3 : 2).map((t, i) => `<button class="${pm() === i ? 'on' : ''}" data-a="pm" data-i="${i}">${t}</button>`).join('')}</div>`;
     if (kit.flow && pm() === 0) h += `<details class="card flow" data-k="flow" ${U.flow ? 'open' : ''}><summary>${T('kitFlow')}</summary><ol>${kit.flow.map(k => `<li>${T(k)}</li>`).join('')}</ol></details>`;
-    h += U.pstep === 0 ? vCross() : pm() === 0 ? vLearn() : pm() === 1 ? vRandom() : vQuiz();
+    h += U.pstep === 0 ? vCross() : pm() === 0 ? Smart.weak(U.pstep) + vLearn() : pm() === 1 ? vRandom() : vQuiz();
     const dr = D.drills[U.pstep] || [];
     if (pm() === 0 && dr.length) h += `<details class="card flow" data-k="tips" ${U.tips ? 'open' : ''}><summary>${pt('tips')}</summary>${dr.map(([t, x]) => `<div style="margin-top:10px"><b>${esc(T(t))}</b><div class="small muted">${esc(T(x))}</div></div>`).join('')}</details>`;
     return h + '</div>';
@@ -424,9 +424,9 @@
       return `<button class="${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-a="algPick" data-v="${esc(x.id)}"><span class="alg" ${on ? 'id="algline"' : ''}>${on ? algHtml(x.toks) : esc(x.key)}</span><span class="meta"><span class="memo">${esc(x.memo)}</span><small class="mono">${pt('mv')(x.toks.filter(t => !/^[xyz]/.test(t.t)).length)}${l.length ? ` ・ ${pt('avg')(fmt(mean(l.map(p => p.t))))}` : ''}</small></span></button>`;
     }, gone = algsAll(U.pcase[U.pstep]).filter(x => x.off).length;
     const i = U.pcase[U.pstep], c = cases()[i], a = algOf(i), known = S.known.includes(cid(i)), arrow = (d, t, p) => `<button class="cside" style="${d < 0 ? 'left' : 'right'}:-6px" data-a="caseMove" data-i="${d}" aria-label="${t}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
-    let h = `<div class="stack mcase" style="--c:${COLORS[U.pstep]}"><div class="row"><div class="small muted grow">${esc(gname(c.g))}${c.h ? ` ・ ${T(c.h)}` : ''}</div>${canDim() ? `<button class="pill dimsw" role="switch" aria-checked="${!!S.dim}" data-a="dim"><i></i>${pt('dim')}</button>` : ''}</div>
+    let h = `<div class="stack mcase" style="--c:${COLORS[U.pstep]}"><div class="row"><div class="small muted grow">${esc(gname(c.g))}${c.h ? ` ・ ${T(c.h)}` : ''}</div>${canDim() ? `<button class="pill dimsw" role="switch" aria-checked="${!!S.dim}" data-a="dim"><i></i>${pt('dim')}</button>` : ''}</div>${Smart.caseLine(U.pstep, i)}
       <div style="position:relative"><canvas id="cv" class="cube drag" data-v="cv"></canvas>${arrow(-1, pt('prev'), 'M15 5L8 12L15 19')}${arrow(1, pt('next'), 'M9 5L16 12L9 19')}</div>
-      <div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>`;
+      ${Smart.drill(U.pstep, i) || `<div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>`}`;
     if (U.edit) h += `<div><div class="label" style="margin-bottom:4px">${pt(U.edit === 'new' ? 'addT' : 'fixT')}</div><input id="algin" value="${esc(U.editVal ?? '')}" placeholder="${T('algHint')}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
       <div class="small" id="algmsg" style="min-height:16px"></div><div class="label" style="margin:6px 0 4px">${pt('memo')}</div><textarea id="algmemo" maxlength="300" rows="3" placeholder="${pt('memoPh')}">${esc(U.memoVal ?? '')}</textarea></div>
       <div class="row"><button class="btn grow" data-a="algCancel">${pt('cancel')}</button>${U.edit === 'new' || opts.length < 2 ? '' : `<button class="btn grow" data-a="algDel" style="--c:var(--red);color:var(--red)">${pt('del')}</button>`}<button class="btn main grow" data-a="algSave">OK</button></div>${U.edit === 'new' && gone ? `<button class="btn" data-a="algBack">${pt('goneBack')(gone)}</button>` : ''}`;
@@ -693,7 +693,7 @@
   const SCRK = [0.85, 1, 1.25], NETK = [0.75, 1, 1.35], netK = () => NETK[S.netSz] || 1;
   const sizes = () => { const d = document.documentElement; d.style.setProperty('--sk', SCRK[S.scrSz] || 1); d.classList.toggle('nonet', S.netSz === 3); };
   // 計測の画面が、下にどれだけはみ出しているか。計測の前後は上下の部品がすべって動くので、動きを除いた置き場所で測る
-  function spill() { const t = $('.timer'), l = t ? [...t.children].filter(x => !x.matches('.side')) : []; return l.length ? Math.max(0, Math.max(...l.map(x => x.offsetTop + x.offsetHeight)) - Math.min(...l.map(x => x.offsetTop)) - t.clientHeight) : 0; }
+  function spill() { const t = $('.timer'), l = t ? [...t.children].filter(x => !x.matches('.side, #livet')) : []; return l.length ? Math.max(0, Math.max(...l.map(x => x.offsetTop + x.offsetHeight)) - Math.min(...l.map(x => x.offsetTop)) - t.clientHeight) : 0; }
   // スクランブルを、行が変わっても縦にそろうように並べる。1 行に入る数を数えて、各行の数をなるべく同じにする
   const scrHtml = s => { const l = s.trim().split(/ +/); return s.includes('\n') || S.now.ev === 'sq1' || l.length < 8 ? esc(s) : `<span class="sg" style="--w:${Math.max(...l.map(x => x.length))}">${l.map(x => `<span>${esc(x)}</span>`).join(' ')}</span>`; };
   function alignScr() {
@@ -703,13 +703,13 @@
     }
   }
   function paint() {
-    alignScr(); const net = S.netSz === 3 ? null : $('#net');
+    alignScr(); const net = S.netSz === 3 ? null : $('#net, #live');   // #live は手もとのキューブ (同じ場所・同じ大きさ)
     if (net) {
       const q = Z.ratio(S.now.ev), big = scrSize(scr), low = innerHeight < 690 && innerWidth < 860, h0 = Math.min((low ? (big ? 64 : 88) : big ? 104 : 135) * netK(), (net.parentElement.clientWidth - 20) / q);
       // 大きくしたときは、画面からはみ出すぶんだけ縮める
       net.style.height = h0 + 'px'; const vw = $('#view'), over = netK() > 1 ? spill() : 0, h = Math.max(60, h0 - over), w = h * q;
       net.style.width = w + 'px'; net.style.height = h + 'px';
-      const [ctx] = fit(net); Z.drawNet(ctx, S.now.ev, scr, w, h, stickers()); if (Math.abs(q - 4 / 3) < 0.01) H.capNet(ctx, w / 12);
+      if (net.id === 'live') Smart.liveDraw(); else { const [ctx] = fit(net); Z.drawNet(ctx, S.now.ev, scr, w, h, stickers()); if (Math.abs(q - 4 / 3) < 0.01) H.capNet(ctx, w / 12); }
     }
     const cv = $('#cv');
     if (cv && P) {
@@ -899,12 +899,18 @@
   // 再生が終わったときなど: 立方体の向きと再生位置を保ったまま描き直す
   function render0() { const keep = P; render(); if (keep) { P = keep; paint(); } }
 
-  async function wake(on) {
-    try { if (on && navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); else if (!on && lock) { await lock.release(); lock = null; } } catch (e) { /* 使えない端末ではそのまま */ }
+  // 画面を消さない理由 (計測 / キューブを回している) ごとに持つ。どれか 1 つでも残っていれば放さない
+  const awake = new Set(); let asking = false;
+  async function wake(on, why = 'time') {
+    if (on) awake.add(why); else awake.delete(why);
+    try {
+      if (awake.size && navigator.wakeLock && (!lock || lock.released) && !asking) { asking = true; try { lock = await navigator.wakeLock.request('screen'); } finally { asking = false; } }
+      if (!awake.size && lock) { const l = lock; lock = null; await l.release(); }
+    } catch (e) { /* 使えない端末ではそのまま */ }
   }
   function press() {
     if (R.ph === 3) return tap();
-    if (now() - R.stopT < 400) return;
+    if (now() - R.stopT < 400 || Smart.justStopped()) return;
     if (ev().moves) { if (!U.fm || U.fm.scr !== scr) U.fm = { scr, val: '', t0: Date.now() }; U.modal = { type: 'fm', scr }; renderModal(); paint(); fmTick(); return; }
     if (inspOn() && !R.insp) { R.insp = true; R.i0 = now(); R.skip = true; R.pb = false; wake(true); return tick(); }
     R.ph = 1; R.p0 = now(); R.skip = false; tick();
@@ -915,7 +921,7 @@
     if (R.skip) { R.skip = false; return; }
     if (R.ph === 2) {
       const e = R.insp ? (now() - R.i0) / 1000 : 0;
-      R.pen = e > 17 ? 2 : e > 15 ? 1 : 0; R.insp = false; R.ph = 3; R.smart = false; R.t0 = now(); R.pb = false; R.sp = splitOn() ? [] : null; R.tapT = R.t0; wake(true);
+      R.pen = e > 17 ? 2 : e > 15 ? 1 : 0; R.insp = false; R.ph = 3; R.smart = false; R.t0 = now(); R.pb = false; R.sp = splitOn() ? [] : null; R.tapT = R.t0; wake(true); Smart.handStart();
     } else if (R.ph === 1) R.ph = 0;
     tick();
   }
@@ -923,7 +929,7 @@
   // 計測中のタップ。段階ごとに計るときは 3 回目までが区切りで、4 回目で止まる。
   // 両手で同時に触れたときに 2 回と数えないよう、0.25 秒以内の続きは無視する。0.7 秒押し続けたら、押した瞬間のタイムで終わる
   function tap() {
-    if (R.smart) return Smart.press();   // キューブで始めた計測は、取り消しか DNF
+    if (R.smart) return Smart.press();   // キューブが見ている計測は、smart.js が止め方を決める
     if (!R.sp) return stop();
     const t = now(); if (t - R.tapT < 250) return; R.tapT = t;
     if (R.sp.length === 3) return stop();
@@ -1235,8 +1241,11 @@
     calm: () => !(R.insp || R.ph || M.ph || U.modal || U.edit || U.goalEdit || Daily.on(scr) || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)),
     synced(moved) { R.fresh = false; R.pb = false; if (moved) go(S.cur); if (U.view < 3) render(); },
     look: () => ({ css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily }) };
-  Smart.init({ ...app, R, canSplit, record, wake, tick, paint, setP, syncBack, playRow, algHtml, show, STEPS, COLORS, stickers,
-    scr: () => scr, daily: () => Daily.on(scr),
+  Smart.init({ ...app, R, canSplit, record, wake, tick, paint, setP, syncBack, playRow, algHtml, show, STEPS, COLORS, stickers, render0, algsOf, algOf, gname, cid,
+    scr: () => scr, daily: () => Daily.on(scr), manual: () => M.ph,
+    // キューブで計った手順のタイム。画面を押して計ったときと同じ形で残す
+    practiced(id, t, a) { M.id = id; M.val = t; S.ptimes.unshift({ id, t, at: Math.floor(Date.now() / 1000), a }); save(); buzz(25); render0(); },
+    openCase(step, i) { U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); ACT.case(i); },
     // ふり返りの再生は、練習の手順の再生をそのまま使う
     player(p) { P = { ...p, e: THREE, yellowTop: false, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: C.clone(p.base) }; VW.cv = { yaw: -38, pitch: 28 }; },
     jump(i) { if (!P) return; P.playing = false; P.step = 0; P.wait = 0; seek(i); render0(); } });
