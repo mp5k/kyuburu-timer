@@ -10,7 +10,9 @@
   // ---- 保存するもの ----
   const S = Store.load();
   let warned = false;
-  function save() { Backup.touch(); if (!Store.save(S) && !warned) { warned = true; alert(T('saveFail')); } }
+  Store.mark(S);
+  // 別のタブが先に書いていたら、合わせてから書く。そのまま書くと、向こうの記録が消えてしまう
+  function save() { Store.track(S); if (Store.changed()) { const d = Store.peek(); if (d) Store.sync(S, d); } Backup.touch(); if (!Store.save(S) && !warned) { warned = true; alert(T('saveFail')); } }
   const ev = () => Z.EV[S.now.ev], evName = (id = S.now.ev) => Z.EV[id][lang() === 'ja' ? 'ja' : 'en'];
 
   // ---- ことば ----
@@ -1008,7 +1010,7 @@
     fSave() { const f = dataFile(), a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say(T('fSaved')); },
     import() { readData($('#imp').value); },
     impStop() { U.imp = null; U.msg = ''; renderModal(); },
-    impAdd() { const d = U.imp.d; U.imp = null; const res = Store.addData(S, d); if (!res) { renderModal(); return say(T('csFull')); } save(); done(F('csDone', res.times, res.sess, res.slim)); },
+    impAdd() { fold(); const d = U.imp.d; U.imp = null; const res = Store.addData(S, d); if (!res) { renderModal(); return say(T('csFull')); } save(); done(F('csDone', res.times, res.sess, res.slim)); },
     impRep() {
       if (!confirm(T('resetAsk'))) return;
       const d = U.imp.d; U.imp = null; adopt(d); done(T('loaded'));
@@ -1054,11 +1056,22 @@
     qNext() { qNext(); setP(); render0(); },
     qPick(i) { const q = U.q; if (q.pick >= 0) return; q.pick = i; q.t = (now() - q.t0) / 1000; S.qlog.unshift({ c: q.c, ok: i === q.c, t: Math.round(q.t * 10) / 10, at: Math.floor(Date.now() / 1000) }); if (S.qlog.length > 2000) S.qlog.length = 2000; save(); buzz(i === q.c ? 15 : [30, 40, 30]); render0(); }
   };
+  // ほかのタブが書いたものに、手もとをそろえる。変更はそのつど保存しているので、書かれているほうが新しい
+  function fold() {
+    if (!Store.changed()) return; const cur = S.cur, ev = S.now.ev, m = U.modal, at = m && m.i != null ? S.times[m.i] : null, d = Store.load();
+    for (const k of Object.keys(S)) if (!(k in d)) delete S[k]; for (const k of Object.keys(d)) S[k] = d[k];
+    S.cur = (S.sess.find(s => s.id === cur && s.ev === ev) || S.sess.find(s => s.ev === ev) || S.sess[0]).id; Store.mark(S);
+    let lost = false; if (at) { m.i = S.times.findIndex(x => x.at === at.at && x.t === at.t); if (m.i < 0) { U.modal = null; lost = true; } }
+    if (!app.busy()) { R.fresh = false; R.pb = false; if (S.now.ev !== ev) go(S.cur); if (lost || app.calm() && U.view < 3) render(); }
+  }
+  addEventListener('storage', e => { if (e.key === Store.KEY) fold(); }); addEventListener('pageshow', fold); document.addEventListener('visibilitychange', () => { if (!document.hidden) fold(); });
   // 書き出しや控えの中身で、設定ごと置き換える
   function adopt(d) {
     const n = Store.shape(d); for (const k of Object.keys(n)) S[k] = n[k];
     for (const k of ['known', 'ptimes', 'cres', 'myAlgs', 'qlog']) if (!Array.isArray(S[k])) S[k] = [];
-    S.insp = S.insp !== false; S.crossN = +S.crossN || 0; S.live = +S.live || 0; S.deco = +S.deco || 0; S.rem = +S.rem || 0; go(S.cur);
+    S.insp = S.insp !== false; S.crossN = +S.crossN || 0; S.live = +S.live || 0; S.deco = +S.deco || 0; S.rem = +S.rem || 0;
+    // 置き換えでなくなった分は「消した」に数えない。いまある記録に、前の「消した」印が残らないようにもする
+    S.del = { ...d.del }; S.mod = { ...d.mod }; S.ren = { ...d.ren }; Store.mark(S); Store.undel(S); go(S.cur);
   }
   const say = m => { U.msg = m; const el = $('#setmsg'); if (el) { el.textContent = m; el.scrollIntoView({ block: 'center' }); } };
   const done = m => { U.msg = m; render(); say(m); };
@@ -1074,7 +1087,7 @@
   // ほかのタイマーの記録を足す
   function addCs(l) {
     if (!l.length) return say(T('csNone'));
-    const res = Store.addAll(S, l); if (!res) return say(T('csFull')); save();
+    fold(); const res = Store.addAll(S, l); if (!res) return say(T('csFull')); save();
     U.msg = F('csDone', res.times, res.sess, res.slim) + (l.skip ? F('csSkip', l.skip) : ''); render(); say(U.msg);
   }
   // 種目の一覧の小さな絵
@@ -1174,7 +1187,7 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__app = { S, U, R, M, ACT, render, press, release, REM, newScr, go, get scr() { return scr; }, get rem() { return rem; }, get P() { return P; } };   // 動作確認用
   H.init({ S, T, xmasLeft: k => F('xmasLeft', k), render: render0, view: () => U.view, modal: () => !!U.modal, busy: () => R.insp || R.ph > 0 || M.ph > 0 });
-  const app = { S, U, ACT, T, lang, esc, fmtT, render, renderModal, adopt, busy: () => R.insp || R.ph > 0 || M.ph > 0,
+  const app = { S, U, ACT, T, lang, esc, fmtT, render, renderModal, adopt, fold, busy: () => R.insp || R.ph > 0 || M.ph > 0,
     // ほかの端末の記録を合わせてもよいとき。何かを開いている間や、書いている間、今日の 1 問の間は待つ
     calm: () => !(R.insp || R.ph || M.ph || U.modal || U.edit || U.goalEdit || Daily.on(scr) || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)),
     synced(moved) { R.fresh = false; R.pb = false; if (moved) go(S.cur); if (U.view < 3) render(); },

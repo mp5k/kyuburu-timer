@@ -55,7 +55,7 @@
   }
 
   // ---- 送る・取り込む ----
-  let due = 0, want = false, seenAt = 0, last = [];
+  let mine = false, due = 0, want = false, seenAt = 0, last = [];
   const later = ms => { const at = Date.now() + ms; if (timer && due <= at) return; clearTimeout(timer); due = at; timer = setTimeout(() => { timer = 0; push(); }, ms); };
   const push = () => (run = run.then(cycle, cycle));
   const fresh = l => l.filter(x => x.dev !== b.dev && (b.saw || {})[x.dev] !== x.at);   // まだ取り込んでいない、ほかの端末の控え
@@ -64,7 +64,7 @@
   async function join(uid, l) {
     for (const x of l) {
       if (!A.calm()) return false; const [d] = await pull(uid, [x]); if (!A.calm() || D.uid() !== uid) return false;
-      const cur = A.S.cur, r = Store.sync(A.S, d); if (!r) { A.adopt(Store.load()); Store.mark(A.S); err = 'ng'; return true; }
+      A.fold(); const cur = A.S.cur, r = Store.sync(A.S, d); if (!r) { A.adopt(Store.load()); Store.mark(A.S); err = 'ng'; return true; }
       b.saw = { ...b.saw, [x.dev]: x.at }; const n = r.add + r.gone + r.upd; if (n) { b.dirty = 1; ver++; b.got = { n, at: Date.now() }; } keep(); if (n) A.synced(cur !== A.S.cur);
     }
     return true;
@@ -82,7 +82,7 @@
         // 消した覚えのない記録が半分より減っていたら、まちがいかもしれない。前の控えは残して、新しい控えを作る
         if (!b.dev || (b.n >= 20 && n + Object.keys(A.S.del || {}).length < b.n / 2)) { b.dev = newDev(); b.n = 0; keep(); }
         const r = await D.call('POST', 'backup', { dev: b.dev, n, data: await pack(JSON.stringify(A.S)) }, uid, 60000);
-        b.at = Date.now(); b.n = n; if (err !== 'ng') err = ''; if (ver === mark) b.dirty = 0; keep(); if (b.dirty) later(GAP);
+        b.at = Date.now(); b.n = n; if (err !== 'ng') err = ''; if (ver === mark) { b.dirty = 0; mine = false; } keep(); if (b.dirty) later(GAP);
         if (b.old) { await D.call('POST', 'unbackup', { dev: b.dev }, b.old); delete b.old; keep(); }   // 前のコードで置いた、この端末の控えを片付ける
         if (r.list && fresh(r.list).length) { want = true; later(5000); }
       }
@@ -124,11 +124,13 @@
         // 使っていたのに中身が空なら、端末の側で消えている。自分の前の控えも含めて、取り込み直す
         if (empty() && b.n && !Object.keys(A.S.del || {}).length) { b.dev = newDev(); b.n = b.at = 0; b.saw = {}; keep(); }
         Store.mark(A.S); want = true; later(1500); }
+      // ほかのタブで控えを始めた・やめたとき。このタブの送り残しは忘れない
+      addEventListener('storage', e => { if (e.key !== KEY) return; try { b = JSON.parse(e.newValue) || {}; } catch (x) { b = {}; } if (b.on && mine) b.dirty = 1; });
       addEventListener('online', () => { look(0); if (b.dirty) push(); }); document.addEventListener('visibilitychange', () => { look(20000); if (b.dirty) push(); });
       setInterval(() => look(290000), 300000);   // 開いたまま置いてある画面も、ときどき見にいく
     },
     // 記録を保存する前に呼ぶ
-    touch() { if (!b.on) return; Store.track(A.S); ver++; if (!b.dirty) { b.dirty = 1; keep(); } later(GAP); },
+    touch() { if (!b.on) return; ver++; mine = true; if (!b.dirty) { b.dirty = 1; keep(); } later(GAP); },
     settings, card, t, canPk, on: () => !!b.on, seen: () => !!b.seen,
     // ---- 戻す ----
     async peek(uid) { return (await D.call('GET', 'backup', null, uid)).list.filter(x => uid !== D.uid() || x.dev !== b.dev); },
@@ -136,7 +138,7 @@
     // 全部そろって読めてから、はじめて端末の記録にさわる
     async pull(uid, l) { const out = await pull(uid, l); last = l; return out; },
     // 足した数を返す。だめなら false。何もない端末には、いちばん新しい控えの設定ごと入れる
-    apply(ds) { const had = total(); if (empty() && ds.length) A.adopt(ds[0]); for (const d of ds) if (!Store.sync(A.S, d)) { A.adopt(Store.load()); Store.mark(A.S); return false; } return Math.max(0, total() - had); },
+    apply(ds) { A.fold(); const had = total(); if (empty() && ds.length) A.adopt(ds[0]); for (const d of ds) if (!Store.sync(A.S, d)) { A.adopt(Store.load()); Store.mark(A.S); return false; } return Math.max(0, total() - had); },
     joined(old, pk) { if (old && b.on && !b.old) b.old = old; if (old !== false) { delete b.pk; b.saw = {}; } b.saw = { ...b.saw, ...Object.fromEntries(last.map(x => [x.dev, x.at])) }; last = []; if (pk) b.pk = 1; Object.assign(b, { on: 1, seen: 1, dirty: 1 }); delete b.no; Store.mark(A.S); ver++; keep(); push(); }
   };
 })(window);

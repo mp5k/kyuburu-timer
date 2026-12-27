@@ -23,6 +23,7 @@
   };
   let A, me = {}, info = null, brd = null, ev = '333', back = 0, busy = false, loading = false, stale = false, msg = '', res = null, file = null, seq = 0;
   try { me = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { me = {}; }
+  addEventListener('storage', e => { if (e.key === KEY) try { me = JSON.parse(e.newValue) || {}; } catch (x) { me = {}; } });   // ほかのタブで参加した・引き継いだとき
   // 参加の記録がなくなったとき。記録の控えを使っている人の合言葉は残す
   const gone = () => { me = Backup.on() ? { uid: me.uid } : {}; };
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) { /* 残せなくても、その場では使える */ } };

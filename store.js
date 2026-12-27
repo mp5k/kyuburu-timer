@@ -19,16 +19,19 @@
     Object.defineProperties(S, { now: { get: () => S.sess.find(s => s.id === S.cur) }, times: { get: () => S.now.times, set: v => { S.now.times = v; } }, goal: { get: () => S.now.goal, set: v => { S.now.goal = v; } } });
     return S;
   }
+  // raw は、このタブが最後に読んだか書いた中身。いまの中身と違えば、ほかのタブが書いている
+  let raw = null;
+  const changed = () => { try { const v = localStorage.getItem(KEY); return v != null && v !== raw; } catch (e) { return false; } };
   function load() {
-    let raw = null, d = null; try { raw = localStorage.getItem(KEY); d = JSON.parse(raw); } catch (e) { /* 初めての人と同じに扱う */ }
+    let d = null; raw = null; try { raw = localStorage.getItem(KEY); d = JSON.parse(raw); } catch (e) { /* 初めての人と同じに扱う */ }
     if (d && !d.sess && d.times && d.times.length) try { localStorage.setItem(OLD, raw); } catch (e) { /* 控えが置けなくても進む */ }
     return shape(d || {});
   }
   // 保存できたら true。いっぱいのときは、移行前の控えを消してもう一度だけ試す
   function save(S) {
     const s = JSON.stringify(S);
-    try { localStorage.setItem(KEY, s); return true; } catch (e) { /* 下でもう一度 */ }
-    try { localStorage.removeItem(OLD); localStorage.setItem(KEY, s); return true; } catch (e) { return false; }
+    try { localStorage.setItem(KEY, s); raw = s; return true; } catch (e) { /* 下でもう一度 */ }
+    try { localStorage.removeItem(OLD); localStorage.setItem(KEY, s); raw = s; return true; } catch (e) { return false; }
   }
   function add(S, ev, name = '') { const s = { id: Math.max(0, ...S.sess.map(x => x.id)) + 1, ev, name, times: [], goal: 0 }; S.sess.push(s); return s; }
   // 同じ記録 (時刻とタイムが同じ) は足さない。新しい順に並べる。足した数を返す
@@ -127,6 +130,7 @@
   let base = null, names = null;
   const nameOf = S => new Map(S.sess.map(s => [s.id, [s.ev, s.name]]));
   const mark = S => { base = index(S); names = nameOf(S); };   // ここまでの違いは、消した・直したに数えない
+  const undel = S => { for (const k of base.keys()) if (S.del[k]) delete S.del[k]; };
   // 前に見たときとくらべて、なくなった記録と変わった記録に時刻を付ける
   function track(S) {
     if (!base) return mark(S); const cur = index(S), at = Date.now(); S.del = rec(S.del); S.mod = rec(S.mod);
@@ -180,5 +184,5 @@
     S.crossN = Math.max(num(S.crossN), num(n.crossN));
     if (!save(S)) return false; mark(S); return res;
   }
-  root.Store = { load, save, add, merge, shape, csTimer, csv, addAll, addData, mark, track, sync };
+  root.Store = { load, save, add, merge, shape, csTimer, csv, addAll, addData, mark, undel, track, sync, changed, KEY, peek: () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } } };
 })(window);
