@@ -646,7 +646,7 @@
   }
   function setPlayer() {
     const s = scene();
-    P = s ? { ...s, e: eng(), ev: kitOf().ev, i: 0, t: 0, playing: false, cur: eng().clone(s.base) } : null;
+    P = s ? { ...s, e: eng(), ev: kitOf().ev, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: eng().clone(s.base) } : null;
   }
   function seek(i) {
     if (!P) return;
@@ -669,10 +669,10 @@
     const cv = $('#cv');
     if (cv && P) {
       const [ctx, w, h] = fit(cv), v = P.fixed || VW.cv;
-      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], yellowTop: P.yellowTop, anim: P.playing && P.i < P.toks.length ? { ...P.toks[P.i], t: ease(P.t) } : null };
+      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], yellowTop: P.yellowTop, anim: P.t > 0 && P.i < P.toks.length ? { ...P.toks[P.i], t: ease(P.t) } : null };
       if (P.e.id) Z.draw3d(ctx, P.ev, P.cur, w, h, o); else C.draw(ctx, P.cur, w, h, o);
       const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
-      document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && P.playing ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
+      document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && (P.playing || P.step) ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
     }
     const pv = $('#pvnet');
     if (pv) { const q = Z.ratio(S.now.ev), h = Math.min((scrSize(scr) ? 104 : 135) * netK(), (pv.parentElement.clientWidth - 20) / q); pv.style.width = h * q + 'px'; pv.style.height = h + 'px'; const [ctx] = fit(pv); Z.drawNet(ctx, S.now.ev, scr, h * q, h, stickers()); }
@@ -836,9 +836,12 @@
     const race = t - R.stopT < REM.race + 200;   // 終わった次の 1 回も描く (端末が重くて間があいても、結果が出ないまま止まらないように)
     if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3 || race || R.tail) tick();
     R.tail = race;
-    if (P && P.playing) {
-      P.t += dt / 0.3;
-      if (P.t >= 1) { P.e.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } }
+    // 手順の再生。step は 1 手だけの送り (1) と戻し (-1)、wait は動き出す前に最初の形を見せておく秒数
+    if (P && P.playing && P.wait > 0) P.wait -= dt;
+    else if (P && P.step < 0) { P.t = Math.max(0, P.t - dt / 0.38); if (!P.t) P.step = 0; paint(); }
+    else if (P && (P.playing || P.step)) {
+      P.t += dt / (P.step ? 0.38 : 0.3);
+      if (P.t >= 1) { P.e.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; P.step = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } }
       paint();
     }
     if (U.modal && U.modal.type === 'fm') fmTick();
@@ -1005,12 +1008,14 @@
     kit(i) { const s = D.kits[i].steps; if (!s.includes(U.pstep)) ACT.pstep(U.kitAt[i] ?? s[i ? 0 : 1]); },
     pm(i) { VW.cv.yaw = -38; U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
     case(i) { U.pcase[U.pstep] = i; U.edit = false; U.editVal = null; M.val = null; U.modal = { type: 'case' }; VW.cv.yaw = cases()[i].l ? 38 : -38; VW.cv.pitch = 28; setP(); render0(); $('#modal').scrollTop = 0; },
-    dim() { S.dim = S.dim ? 0 : 1; save(); const { i, t, playing } = P; setP(); seek(i); P.t = t; P.playing = playing; render0(); },   // 再生の途中でも、その続きから
+    dim() { S.dim = S.dim ? 0 : 1; save(); const { i, t, playing, step, wait } = P; setP(); seek(i); Object.assign(P, { t, playing, step, wait }); render0(); },   // 再生の途中でも、その続きから
     caseMove(d) { const l = byGroup().flatMap(x => x[1]), k = l.indexOf(U.pcase[U.pstep]); ACT.case(l[(k + d + l.length) % l.length]); },
     known() { const id = cid(U.pcase[U.pstep]), k = S.known.indexOf(id); k < 0 ? S.known.push(id) : S.known.splice(k, 1); save(); render0(); },
-    play() { if (!P || !P.toks.length) return; if (P.i >= P.toks.length) seek(0); P.playing = !P.playing; render0(); },
-    stepF() { if (!P) return; P.playing = false; seek(P.i + 1); render0(); },
-    stepB() { if (!P) return; P.playing = false; seek(P.i - 1); render0(); },
+    // 最初から見るときは、始まりの形をひと呼吸見せてから動かす。「もう一度」は形が一気に戻るので長めに
+    play() { if (!P || !P.toks.length) return; const again = P.i >= P.toks.length; if (again) seek(0); P.step = 0; P.playing = !P.playing; P.wait = !P.playing || P.i || P.t ? 0 : again ? 1.1 : 0.4; render0(); },
+    // 1 手ずつ。動いている途中で押したら、同じ向きなら次の手へ、逆向きならその場から引き返す
+    stepF() { if (!P) return; if (P.step > 0) seek(P.i + 1); P.playing = false; P.wait = 0; P.step = P.i < P.toks.length ? 1 : 0; if (P.step && calm.matches) { seek(P.i + 1); P.step = 0; } render0(); },
+    stepB() { if (!P) return; const on = P.step > 0 || (P.t > 0 && !P.step); P.playing = false; P.wait = 0; if (!on && P.i) { seek(P.i - 1); P.t = 1; } else if (!on) P.t = 0; P.step = P.t ? -1 : 0; if (calm.matches) P.t = P.step = 0; render0(); },
     algEdit() { U.edit = true; U.editVal = null; render0(); const el = $('#algin'); el.focus(); checkAlg(); },
     algCancel() { U.edit = false; render0(); },
     algReset() { S.myAlgs = S.myAlgs.filter(x => x.id !== cid(U.pcase[U.pstep])); save(); U.edit = false; setP(); render0(); },
