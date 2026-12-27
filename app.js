@@ -182,6 +182,8 @@
   // ---- 段階ごとのタイム ----
   // 記録の sp は、クロス・F2L・OLL が終わった時点の秒数 3 つ。4 つの段階それぞれにかかった秒数に直す (なければ null)
   const canSplit = () => S.now.ev === '333' || S.now.ev === '333oh', splitOn = () => !!S.split && canSplit();
+  // 直前の 1 本の段階を出すか。キューブで計った記録は、切り替えがオフでも出す
+  const splitShown = () => splitOn() || Smart.has(S.times[0]);
   function parts(x) { const p = x && x.sp; if (!Array.isArray(p) || p.length !== 3) return null; const a = [0, ...p, x.t]; return a.every((v, i) => typeof v === 'number' && isFinite(v) && (!i || v >= a[i - 1])) ? [0, 1, 2, 3].map(i => a[i + 1] - a[i]) : null; }
   const splitBar = p => { const all = p.reduce((a, b) => a + b, 0) || 1; return `<div class="spbar" aria-hidden="true">${p.map((v, i) => `<i style="--c:${COLORS[i]};width:${v / all * 100}%"></i>`).join('')}</div>`; };
   // 1 本ぶん。それより前の 12 回 (5 回以上あるとき) の平均との差もつける
@@ -227,11 +229,12 @@
     m.classList.toggle('on', !!U.modal);
     // どの画面も、上に題名と ✕ の帯を固定する。長い画面を下まで送らなくても閉じられる
     const k = U.modal && U.modal.type;
-    m.innerHTML = k ? `<div class="mtop"><div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : { scr: T('scramble'), time: T('record'), settings: T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, case: mCase, ...Daily.modals }[k]()}</div>` : '';
+    m.innerHTML = k ? `<div class="mtop"><div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
     if (U.modal && U.modal.type === 'settings') paint();
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
     if (U.modal && U.modal.type === 'dresult') Daily.draw();
+    if (U.modal && U.modal.type === 'cube') Smart.draw();
   }
 
   // いまの種目と仕分け。押すと切り替えの画面が出る
@@ -240,22 +243,24 @@
   // 計測の画面の下の切り替え。絵は計測の輪を小さくしたもの: 下見は 15 本の目盛り、段階ごとは 4 色の輪。押した直後だけ、時計回りに灯る
   const MODEPIC = {
     insp: Array.from({ length: 15 }, (_, k) => `<path d="M14 1.6V${k % 5 ? 4.6 : 5.8}" transform="rotate(${k * 24} 14 14)" style="--d:${k * 24}ms"/>`).join('') + '<text x="14" y="17.2" text-anchor="middle">15</text>',
-    split: [[0, 0.19], [0.19, 0.6], [0.6, 0.82], [0.82, 1]].map(([a, z], k) => `<circle cx="14" cy="14" r="10.6" pathLength="100" stroke-dasharray="${((z - a) * 100 - 5).toFixed(1)} 100" transform="rotate(${(a * 360 - 81).toFixed(1)} 14 14)" style="--k:${COLORS[k]};--d:${k * 90}ms"/>`).join('')
+    split: [[0, 0.19], [0.19, 0.6], [0.6, 0.82], [0.82, 1]].map(([a, z], k) => `<circle cx="14" cy="14" r="10.6" pathLength="100" stroke-dasharray="${((z - a) * 100 - 5).toFixed(1)} 100" transform="rotate(${(a * 360 - 81).toFixed(1)} 14 14)" style="--k:${COLORS[k]};--d:${k * 90}ms"/>`).join(''),
+    cube: '<path d="M14 3L24 8.5V19.5L14 25L4 19.5V8.5Z"/><path d="M4 8.5L14 14L24 8.5M14 14V25"/>'
   };
   const modeSw = (a, on, t) => `<button class="sw${U.sw === a ? ' lit' : ''}" role="switch" aria-checked="${!!on}" data-a="${a}"><svg viewBox="0 0 28 28" aria-hidden="true">${MODEPIC[a]}</svg><span>${t}</span></button>`;
   function vTimer() {
     const a5 = ao(n1()), a12 = ao(12), b = bestOf(), last = S.times[0];
+    const bt = canSplit() && Smart.usable();   // Bluetooth が使える端末だけ、キューブの入口を出す
     return `<div class="timer">
       <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${scrHtml(scr)}</button><canvas id="net" data-a="scr3d"></canvas></div>
       <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div><div id="rem"></div></div></div>
-      <div class="bottom">${R.fresh && splitOn() ? splitRow(0) : ''}
-        <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}` : ''}</div>
+      <div class="bottom">${R.fresh && splitShown() ? splitRow(0) : ''}
+        <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}${Smart.button(0)}` : ''}</div>
         <div class="notes">
           <div class="note" style="--c:var(--blue)"><b>${aoName(n1()).toUpperCase()}</b><span>${fmt(a5)}</span></div>
           <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(a12)}</span></div>
           <div class="note" style="--c:var(--accent)"><b>${T('best').toUpperCase()}</b><span>${fmt(b)}</span></div>
         </div>
-        ${ev().noInsp ? '<div style="height:10px"></div>' : `<div class="modes">${modeSw('insp', S.insp, lang() === 'ja' ? 'インスペクション' : 'Inspection')}${canSplit() ? modeSw('split', S.split, lang() === 'ja' ? '段階ごと' : 'Splits') : ''}</div>`}
+        ${ev().noInsp ? '<div style="height:10px"></div>' : `<div class="modes${bt ? ' m3' : ''}">${modeSw('insp', S.insp, lang() === 'ja' ? 'インスペクション' : 'Inspection')}${canSplit() ? modeSw('split', S.split, lang() === 'ja' ? '段階ごと' : 'Splits') : ''}${bt ? modeSw('cube', Smart.on(), lang() === 'ja' ? 'キューブ' : 'Cube') : ''}</div>`}
       </div>
       <div class="side">${sidePanel(b)}</div></div>`;
   }
@@ -544,7 +549,7 @@
     if (!x) return '';
     return `<div class="mono" style="font-size:44px;text-align:center;margin-top:6px">${show(x)}</div><div class="small muted" style="text-align:center">${dateText(x.at)}</div>
       <div class="seg" style="margin:18px 0 12px">${[T('ok'), '+2', T('dnf')].map((t, i) => ev().moves && i === 1 ? '' : `<button class="${x.pen === i ? 'on' : ''}" style="--c:${['var(--accent)', 'var(--orange)', 'var(--red)'][i]}" data-a="mpen" data-i="${i}">${t}</button>`).join('')}</div>
-      ${parts(x) ? `<div class="card" style="margin-bottom:12px"><div class="label">${T('sp')}</div>${splitRow(U.modal.i)}</div>` : ''}
+      ${parts(x) ? `<div class="card" style="margin-bottom:12px"><div class="label">${T('sp')}</div>${splitRow(U.modal.i)}</div>` : ''}${Smart.button(U.modal.i, 'btn main')}
       ${x.scr ? `<div class="card"><div class="label">${T('scramble')}</div><div class="alg pre" style="font-size:13px">${esc(x.scr)}</div></div>` : ''}
       ${x.sol ? `<div class="card" style="margin-top:12px"><div class="label">${T('sol')}</div><div class="alg" style="font-size:13px">${esc(x.sol)}</div></div>` : ''}${x.c ? `<div class="card" style="margin-top:12px"><div class="label">${T('memo')}</div>${esc(x.c)}</div>` : ''}
       ${x.re ? `<div class="card" style="margin-top:12px;--c:var(--blue)"><div class="label">${T('rem')}</div>${F('past', ago(+x.re.at), fmt(+x.re.t))}<div style="color:var(${remDiff(x) > 0 ? '--green' : '--blue'})">${remText(x)}</div></div>` : ''}
@@ -709,7 +714,7 @@
     const cv = $('#cv');
     if (cv && P) {
       const [ctx, w, h] = fit(cv), v = P.fixed || VW.cv;
-      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], yellowTop: P.yellowTop, anim: P.t > 0 && P.i < P.toks.length ? { ...P.toks[P.i], t: ease(P.t) } : null };
+      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], yellowTop: P.yellowTop, anim: P.t > 0 && P.i < P.toks.length && !(P.dur && calm.matches) ? { ...P.toks[P.i], t: ease(P.t) } : null };
       if (P.e.id) Z.draw3d(ctx, P.ev, P.cur, w, h, o); else C.draw(ctx, P.cur, w, h, o);
       const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
       document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && (P.playing || P.step) ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
@@ -787,16 +792,17 @@
     document.body.classList.toggle('insp', R.insp && R.ph === 0);
     const ring = $('.ring'), clock = $('#clock'), hint = $('#hint');
     if (ring) {
+      const cu = Smart.view(), ready = !!(cu && cu.ready);
       const inI = R.insp && R.ph !== 3, e = R.insp ? (now() - R.i0) / 1000 : 0, last = S.times[0];
       // 色: 下見は 水色 → 黄 (8 秒) → 橙 (12 秒) → 赤 (15 秒)。長押しは赤、準備ができたら緑、計測中は文字の色
       const iTone = e >= 15 ? '--red' : e >= 12 ? '--orange' : e >= 8 ? '--yellow' : '--cyan';
-      const tone = css(inI ? (R.ph === 2 ? '--green' : iTone) : R.ph === 1 ? '--red' : R.ph === 2 ? '--green' : R.ph === 3 ? '--fg' : R.pb ? '--yellow' : '--accent');
+      const tone = css(inI ? (R.ph === 2 ? '--green' : iTone) : ready ? '--green' : R.ph === 1 ? '--red' : R.ph === 2 ? '--green' : R.ph === 3 ? '--fg' : R.pb ? '--yellow' : '--accent');
       ring.classList.toggle('insp', inI);
       $('#ilabel').textContent = inI ? 'INSPECTION' : ''; $('#ilabel').style.color = css(iTone);
       clock.style.color = tone;
       if (R.ph === 3) { const el = (now() - R.t0) / 1000; clock.textContent = S.live === 2 ? '···' : S.live === 1 ? String(Math.floor(el)) : fmt(el).slice(0, -1); }
       else if (R.insp) clock.textContent = e > 17 ? 'DNF' : e > 15 ? '+2' : String(Math.ceil(15 - e));
-      else clock.textContent = last && R.fresh ? show(last) : ev().moves ? '—' : '0.00';
+      else clock.textContent = last && R.fresh && !ready ? show(last) : ev().moves ? '—' : '0.00';
       clock.classList.toggle('long', clock.textContent.length > 6);
       const k = desk.matches;
       hint.textContent = R.ph ? '\u00a0' : R.insp ? T(k ? 'spaceHold' : 'holdStart') : R.fresh && last && last.pen === 1 ? T('plus2') : R.pb ? T('pb') : ev().moves ? T('fmTap') : inspOn() ? T(k ? 'spaceStart' : 'tapStart') : T(k ? 'spaceHold' : 'holdStart');
@@ -814,8 +820,11 @@
         hint.textContent = T(n === 3 ? 'spLast' : k ? 'spNextK' : 'spNext');
       }
       ring.classList.toggle('sp', R.ph === 3 && !!R.sp);
+      // キューブの案内 (次の手・戻す手・回すとスタート) は、いつもの案内より先に出す
+      if (cu && cu.hint != null) { hint.textContent = cu.hint; hint.style.color = cu.warn ? css('--orange') : ready ? css('--green') : ''; }
+      hint.classList.toggle('cu', !!(cu && cu.hint != null));
       const rm = $('#rem'); rm.textContent = end ? remText(last) : ''; rm.style.color = end ? css(remDiff(last) > 0 ? '--green' : '--blue') : '';
-      drawRing(tone, css(iTone), e, inI, re && last);
+      drawRing(tone, css(iTone), e, inI, re && last, ready && !inI);
     }
     // 手順のタイムを計っている間は、画面いっぱいに出す。どこを押しても止まる
     const go3 = M.ph === 3, run = $('#run');
@@ -832,14 +841,14 @@
   // 下見中は残り時間のぶんだけ灯って時計回りに消えていき、1 秒ごとに内側の輪から波が広がる (残り 3 秒からは倍の速さ)
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const raceT = () => calm.matches ? 1 : Math.min((now() - R.stopT) / REM.race, 1);
-  function drawRing(tone, iTone, e, inI, race) {
+  function drawRing(tone, iTone, e, inI, race, ready) {
     const cv = $('#ring'); if (!cv) return;
     const [ctx, w] = fit(cv), c = w / 2, r = c - 6, t = now() / 1000, TAU = Math.PI * 2;
     const hold = R.ph === 1 ? Math.min((now() - R.p0) / 300, 1) : 0, el = R.ph === 3 ? (now() - R.t0) / 1000 : 0, sweep = (el % 1) * 60, left = Math.max(1 - e / 15, 0) * 60;
-    const xmas = H.on && !inI && R.ph === 0;   // 飾りがある間、待ちの目盛りは電球になる
+    const xmas = H.on && !inI && R.ph === 0 && !ready;   // 飾りがある間、待ちの目盛りは電球になる
     ctx.fillStyle = tone;
     for (let i = 0; i < 60; i++) {
-      const lit = inI ? (e >= 15 ? 0.35 + 0.3 * Math.sin(t * 10) : i >= 60 - left ? 1 : 0.12) : R.ph === 2 ? 1 : R.ph === 1 ? (i < hold * 60 ? 1 : 0.15) : R.ph === 3 ? Math.min(Math.max(1 - ((sweep - i + 60) % 60) / 24, 0.15), 1) : 0.22;
+      const lit = inI ? (e >= 15 ? 0.35 + 0.3 * Math.sin(t * 10) : i >= 60 - left ? 1 : 0.12) : R.ph === 2 || ready ? 1 : R.ph === 1 ? (i < hold * 60 ? 1 : 0.15) : R.ph === 3 ? Math.min(Math.max(1 - ((sweep - i + 60) % 60) / 24, 0.15), 1) : 0.22;
       ctx.save(); ctx.translate(c, c); ctx.rotate(i * TAU / 60); ctx.globalAlpha = lit;
       if (xmas) [ctx.fillStyle, ctx.globalAlpha] = H.bulb(i);
       ctx.beginPath(); if (xmas) ctx.roundRect(-1.5, -r, 3, i % 5 === 0 ? 12 : 8, 1.5); else ctx.roundRect(-1, -r, 2, i % 5 === 0 ? 12 : 7, 1); ctx.fill(); ctx.restore();
@@ -850,7 +859,7 @@
     if (R.ph === 3 && R.sp) { const cols = ['--cyan', '--green', '--accent', '--purple'], b = [0, ...R.sp, el]; if (el < 60) for (let i = 0; i < b.length - 1; i++) circle(ri, css(cols[i]), 0.95, 4, b[i] / 60 * TAU, b[i + 1] / 60 * TAU); else circle(ri, css(cols[R.sp.length]), 0.95, 4, 0, (el % 60) / 60 * TAU); }
     else if (R.ph === 3) circle(ri, tone, 0.7, 2, 0, (el % 60) / 60 * TAU);
     // 解いた直後は、棒の代わりに輪を段階の色で塗り分ける (再戦の競走のときは、輪はそちらが使う)
-    const sp = !inI && !race && R.ph === 0 && R.fresh && splitOn() && S.times[0] && parts(S.times[0]);
+    const sp = !inI && !race && !ready && R.ph === 0 && R.fresh && splitShown() && S.times[0] && parts(S.times[0]);
     if (sp) { const all = sp.reduce((a, b) => a + b, 0) || 1; let a = 0; sp.forEach((v, i) => { const z = a + v / all * TAU, g = Math.min(0.05, (z - a) / 3); circle(ri, css(['--cyan', '--green', '--accent', '--purple'][i]), 1, 5, a + g, z - g); a = z; }); }
     if (inI) {
       const beat = e >= 12 ? (e * 2) % 1 : e % 1;
@@ -880,8 +889,8 @@
     if (P && P.playing && P.wait > 0) P.wait -= dt;
     else if (P && P.step < 0) { P.t = Math.max(0, P.t - dt / 0.38); if (!P.t) P.step = 0; paint(); }
     else if (P && (P.playing || P.step)) {
-      P.t += dt / (P.step ? 0.38 : 0.3);
-      if (P.t >= 1) { P.e.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; P.step = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } }
+      P.t += dt / (P.step ? 0.38 : P.dur ? P.dur[P.i] : 0.3);
+      if (P.t >= 1) { P.e.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; P.step = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } else if (P.playing && P.rest) P.wait = P.rest[P.i]; }
       paint();
     }
     if (U.modal && U.modal.type === 'fm') fmTick();
@@ -906,7 +915,7 @@
     if (R.skip) { R.skip = false; return; }
     if (R.ph === 2) {
       const e = R.insp ? (now() - R.i0) / 1000 : 0;
-      R.pen = e > 17 ? 2 : e > 15 ? 1 : 0; R.insp = false; R.ph = 3; R.t0 = now(); R.pb = false; R.sp = splitOn() ? [] : null; R.tapT = R.t0; wake(true);
+      R.pen = e > 17 ? 2 : e > 15 ? 1 : 0; R.insp = false; R.ph = 3; R.smart = false; R.t0 = now(); R.pb = false; R.sp = splitOn() ? [] : null; R.tapT = R.t0; wake(true);
     } else if (R.ph === 1) R.ph = 0;
     tick();
   }
@@ -914,6 +923,7 @@
   // 計測中のタップ。段階ごとに計るときは 3 回目までが区切りで、4 回目で止まる。
   // 両手で同時に触れたときに 2 回と数えないよう、0.25 秒以内の続きは無視する。0.7 秒押し続けたら、押した瞬間のタイムで終わる
   function tap() {
+    if (R.smart) return Smart.press();   // キューブで始めた計測は、取り消しか DNF
     if (!R.sp) return stop();
     const t = now(); if (t - R.tapT < 250) return; R.tapT = t;
     if (R.sp.length === 3) return stop();
@@ -980,7 +990,7 @@
   const ACT = {
     tab(i) { if (R.ph || R.insp) return; const d = ORDER.indexOf(i) > ORDER.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); if (i === 3) followEv(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
     settings() { U.msg = ''; U.imp = null; U.modal = { type: 'settings' }; renderModal(); },
-    close() { U.modal = null; render0(); },
+    close() { const k = U.modal && U.modal.type; U.modal = null; Smart.closed(k); render0(); },
     scr3d() { if (VW.ev !== S.now.ev) { VW.ev = S.now.ev; VW.mcv = Z.view0(VW.ev); } U.modal = { type: 'scr', scr }; renderModal(); paint(); },
     resetView() { cancelAnimationFrame(VW.raf); VW.cv = { yaw: -38, pitch: 28 }; VW.mcv = Z.view0(S.now.ev); paint(); },
     // 反対側: クロックは左右に、スクエア1 は上下にくるりと回す
@@ -1225,6 +1235,11 @@
     calm: () => !(R.insp || R.ph || M.ph || U.modal || U.edit || U.goalEdit || Daily.on(scr) || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)),
     synced(moved) { R.fresh = false; R.pb = false; if (moved) go(S.cur); if (U.view < 3) render(); },
     look: () => ({ css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily }) };
+  Smart.init({ ...app, R, canSplit, record, wake, tick, paint, setP, syncBack, playRow, algHtml, show, STEPS, COLORS, stickers,
+    scr: () => scr, daily: () => Daily.on(scr),
+    // ふり返りの再生は、練習の手順の再生をそのまま使う
+    player(p) { P = { ...p, e: THREE, yellowTop: false, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: C.clone(p.base) }; VW.cv = { yaw: -38, pitch: 28 }; },
+    jump(i) { if (!P) return; P.playing = false; P.step = 0; P.wait = 0; seek(i); render0(); } });
   Backup.init(app, Daily.acct);
   // 今日の 1 問: その種目の仕分けに切りかえて、もらった問題を出す。解いた 1 本は、ふだんの記録にも残る
   if (Daily.init({ ...app,

@@ -166,6 +166,19 @@ body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-even
 @media (max-height: 689px) and (max-width: 859px) { .splits ~ .modes { display: none; } .splits { margin-bottom: 6px; } .spbar { margin: 4px 0; } .spcols small { display: none; } }
 .ring.sp #ilabel { font-size: 15px; font-weight: 700; letter-spacing: .06em; margin-right: 0; height: 24px; } .ring.sp #hint { letter-spacing: 0; }
 
+/* スマートキューブ: 下の切り替えが 3 つのときは、幅を言葉の長さに合わせる */
+.modes.m3 { gap: 6px; } .m3 .sw { flex: 1 1 auto; gap: 5px; padding: 0 5px; font-size: 11.5px; } .m3 .sw svg { width: 23px; height: 23px; }
+@media (max-width: 359px) { .m3 .sw { gap: 3px; padding: 0 3px; font-size: 10.5px; letter-spacing: -.02em; } .m3 .sw svg { width: 19px; height: 19px; } }
+.sg > span { border-radius: 4px; } .sg > .sm-done { opacity: .3; } .sg > .sm-next { color: var(--bg); background: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .sg > span { transition: opacity .2s; } }
+#hint.cu, .ring.re #hint.cu { white-space: pre-line; text-align: center; letter-spacing: 0; max-width: 74%; line-height: 1.35; font-size: min(12.5px, 5.6cqw); font-weight: 600; }
+/* ふり返りのボタンが増えるぶん、狭い画面では詰めて 1 行に収め、重なるツリーはしまう */
+.pen:has(.rv) { flex-wrap: wrap; } @media (max-width: 429px) { .pen:has(.rv) { gap: 4px; } .pen:has(.rv) .pill { padding: 5px 8px; } .timer:has(.rv) #xtree { display: none !important; } }
+@media (max-width: 359px) { .pen:has(.rv) { gap: 3px; } .pen:has(.rv) .pill { padding: 5px 6px; font-size: 11px; } }
+.sm-name { text-align: right; overflow-wrap: anywhere; } .sm-err { overflow-wrap: anywhere; text-align: center; } #cnet { margin: 0 auto; }
+.rvt { display: grid; grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)); gap: 6px 4px; font-size: 13px; text-align: right; align-items: baseline; } .rvt b:first-child { text-align: left; } .rvt b { font-size: 10px; font-weight: 500; color: var(--muted); } .rvt span { text-align: left; font-weight: 600; } .rvt i { font: 13px var(--mono); }
+.rvstop { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 6px; padding: 9px 11px; border-radius: 10px; font-size: 13px; text-align: left; background: color-mix(in srgb, var(--fg) 6%, transparent); }
+
 /* 記録 */
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .cell { border-radius: 10px; position: relative; padding: 19px 4px 9px; text-align: center; background: color-mix(in srgb, var(--fg) 6%, transparent); }
@@ -350,6 +363,7 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 <script src="updates.js"></script>
 <script src="daily.js"></script>
 <script src="backup.js"></script>
+<script src="smart.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
