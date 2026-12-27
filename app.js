@@ -364,8 +364,8 @@
   const algHtml = toks => toks.map((t, k) => `<span data-k="${k}">${esc(t.t)}</span>`).join(' ');
 
   // 練習の画面だけで使う言葉
-  const PT = { ja: { list: '一覧', open: '押すと、動き・手順・タイム計測が開きます', tips: '練習のコツ', stop: 'どこを押しても止まります', cancel: 'やめる', prev: '前の形', next: '次の形', know: '覚えた', tick: '✓ 覚えた', cross: '7 手以内' },
-    en: { list: 'All cases', open: 'Tap a case for its moves, animation and timer', tips: 'Practice tips', stop: 'Tap anywhere to stop', cancel: 'Cancel', prev: 'Previous case', next: 'Next case', know: 'Mark as learned', tick: '✓ Learned', cross: '7 moves' } };
+  const PT = { ja: { list: '一覧', open: '押すと、動き・手順・タイム計測が開きます', tips: '練習のコツ', stop: 'どこを押しても止まります', cancel: 'やめる', prev: '前の形', next: '次の形', know: '覚えた', tick: '✓ 覚えた', cross: '7 手以内', dim: '関係する色だけ' },
+    en: { list: 'All cases', open: 'Tap a case for its moves, animation and timer', tips: 'Practice tips', stop: 'Tap anywhere to stop', cancel: 'Cancel', prev: 'Previous case', next: 'Next case', know: 'Mark as learned', tick: '✓ Learned', cross: '7 moves', dim: 'Key pieces only' } };
   const pt = k => (PT[lang()] || PT.en)[k];
 
   // 上から、種目 → 段階 (覚えた数つき) → 練習のしかた → 中身
@@ -392,7 +392,7 @@
   // 1 つの形: 絵と動き、手順、タイム。‹ › で一覧の順にとなりへ移る
   function mCase() {
     const i = U.pcase[U.pstep], c = cases()[i], a = algOf(i), known = S.known.includes(cid(i)), arrow = (d, t, p) => `<button class="cside" style="${d < 0 ? 'left' : 'right'}:-6px" data-a="caseMove" data-i="${d}" aria-label="${t}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
-    let h = `<div class="stack mcase" style="--c:${COLORS[U.pstep]}"><div class="small muted">${esc(gname(c.g))}${c.h ? ` ・ ${T(c.h)}` : ''}</div>
+    let h = `<div class="stack mcase" style="--c:${COLORS[U.pstep]}"><div class="row"><div class="small muted grow">${esc(gname(c.g))}${c.h ? ` ・ ${T(c.h)}` : ''}</div>${canDim() ? `<button class="pill dimsw" role="switch" aria-checked="${!!S.dim}" data-a="dim"><i></i>${pt('dim')}</button>` : ''}</div>
       <div style="position:relative"><canvas id="cv" class="cube drag" data-v="cv"></canvas>${arrow(-1, pt('prev'), 'M15 5L8 12L15 19')}${arrow(1, pt('next'), 'M9 5L16 12L9 19')}</div>
       <div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>`;
     if (U.edit) h += `<div><div class="label" style="margin-bottom:4px">${T('solution')}</div><input id="algin" value="${esc(U.editVal ?? a.text)}" placeholder="${T('algHint')}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
@@ -414,13 +414,22 @@
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
     });
   }
+  // 3×3 で、その段階に関係ない色を 6 (無彩色) に替える。F2L は入れるペア、OLL は上の面の色、PLL は上の段だけを残す。真ん中の色は向きの目印に残す
+  function dim(st, step) {
+    let keep;
+    if (step === 1) {
+      const at = q => q.p.join() + q.st.map(s => s.n.join() + s.c).sort().join(), ok = new Set(C.make('').map(at)), off = st.find(q => q.st.length > 1 && !ok.has(at(q)) && q.st.every(s => s.c !== 0));
+      const side = off ? off.st.map(s => s.c).filter(x => x !== 3) : []; keep = q => side.every(x => q.st.some(s => s.c === x)) && q.st.every(s => s.c === 3 || side.includes(s.c));
+    } else keep = q => q.st.some(s => s.c === 0);
+    for (const q of st) if (q.st.length > 1) for (const s of q.st) if (!keep(q) || (step === 2 && s.c !== 0)) s.c = 6;
+    return st;
+  }
+  const canDim = () => U.pstep > 0 && U.pstep < 4;
   function thumb(ctx, w, h, step, k, pal, gray) {
     const c = D.cases[step - 1][k], st = eng(step).make(c.s);
     if (step > 3) return Z.draw3d(ctx, kitOf(step).ev, st, w, h, { ...VIEW0, palette: stickers(), yellowTop: step !== 6, flat: true });
     if (step === 1) {   // F2L: 入れるペアだけに色をつける
-      const home = C.make(''), at = q => q.p.join() + q.st.map(s => s.n.join() + s.c).sort().join(), ok = new Set(home.map(at)), off = st.find(q => q.st.length > 1 && !ok.has(at(q)) && q.st.every(s => s.c !== 0));
-      const side = off ? off.st.map(s => s.c).filter(x => x !== 3) : [];
-      for (const q of st) if (q.st.length > 1 && !(side.every(x => q.st.some(s => s.c === x)) && q.st.every(s => s.c === 3 || side.includes(s.c)))) for (const s of q.st) s.c = 6;
+      dim(st, 1);
       return C.draw(ctx, st, w, h, { yaw: c.l ? 38 : -38, pitch: 28, palette: pal, flat: true });
     }
     // OLL / PLL: 真上から見た図。まわりの細い帯は横の面の色
@@ -631,7 +640,7 @@
   function scene() {
     if (U.view !== 3) return null;
     if (U.pstep === 0) return { base: C.make(D.cross[S.crossN % D.cross.length].s + ' z2'), toks: U.reveal ? C.parse(D.cross[S.crossN % D.cross.length].a) : [], yellowTop: false };
-    if (pm() === 0) { const i = U.pcase[U.pstep]; return { base: eng().make(cases()[i].s), toks: algOf(i).toks, yellowTop: U.pstep !== 6 }; }
+    if (pm() === 0) { const i = U.pcase[U.pstep], st = eng().make(cases()[i].s); return { base: S.dim && canDim() ? dim(st, U.pstep) : st, toks: algOf(i).toks, yellowTop: U.pstep !== 6 }; }
     if (pm() === 1) { const r = U.rnd; return r && r.step === U.pstep ? { base: eng().make(cases()[r.c].s + ' ' + eng().auf[r.auf]), toks: [...eng().parse(C.invert(eng().auf[r.auf])), ...algOf(r.c).toks], yellowTop: U.pstep !== 6, hold: !r.show } : null; }
     const q = U.q; return q ? { base: C.make(D.cases[2][q.c].s + ' ' + AUF[q.auf] + ' ' + ['', 'y', 'y2', "y'"][q.rot]), toks: [], yellowTop: true, fixed: { yaw: -45, pitch: 14 } } : null;
   }
@@ -660,7 +669,7 @@
     const cv = $('#cv');
     if (cv && P) {
       const [ctx, w, h] = fit(cv), v = P.fixed || VW.cv;
-      const o = { yaw: v.yaw, pitch: v.pitch, palette: stickers(), yellowTop: P.yellowTop, anim: P.playing && P.i < P.toks.length ? { ...P.toks[P.i], t: ease(P.t) } : null };
+      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], yellowTop: P.yellowTop, anim: P.playing && P.i < P.toks.length ? { ...P.toks[P.i], t: ease(P.t) } : null };
       if (P.e.id) Z.draw3d(ctx, P.ev, P.cur, w, h, o); else C.draw(ctx, P.cur, w, h, o);
       const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
       document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && P.playing ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
@@ -996,6 +1005,7 @@
     kit(i) { const s = D.kits[i].steps; if (!s.includes(U.pstep)) ACT.pstep(U.kitAt[i] ?? s[i ? 0 : 1]); },
     pm(i) { VW.cv.yaw = -38; U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
     case(i) { U.pcase[U.pstep] = i; U.edit = false; U.editVal = null; M.val = null; U.modal = { type: 'case' }; VW.cv.yaw = cases()[i].l ? 38 : -38; VW.cv.pitch = 28; setP(); render0(); $('#modal').scrollTop = 0; },
+    dim() { S.dim = S.dim ? 0 : 1; save(); const { i, t, playing } = P; setP(); seek(i); P.t = t; P.playing = playing; render0(); },   // 再生の途中でも、その続きから
     caseMove(d) { const l = byGroup().flatMap(x => x[1]), k = l.indexOf(U.pcase[U.pstep]); ACT.case(l[(k + d + l.length) % l.length]); },
     known() { const id = cid(U.pcase[U.pstep]), k = S.known.indexOf(id); k < 0 ? S.known.push(id) : S.known.splice(k, 1); save(); render0(); },
     play() { if (!P || !P.toks.length) return; if (P.i >= P.toks.length) seek(0); P.playing = !P.playing; render0(); },

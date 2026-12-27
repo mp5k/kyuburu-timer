@@ -131,7 +131,7 @@
   // opts: yaw, pitch (度), yellowTop (黄色を上に持った色にする), anim {m, k, t: 0〜1} (回している途中の 1 手)
   function draw(ctx, cube, w, h, opts = {}) {
     const view = mat((opts.yaw ?? -32) * Math.PI / 180, (opts.pitch ?? 28) * Math.PI / 180);
-    const base = opts.palette || PALETTE, pal = opts.yellowTop ? [base[3], base[4], base[2], base[0], base[1], base[5]] : base;
+    const base = opts.palette || PALETTE, pal = opts.yellowTop ? [base[3], base[4], base[2], base[0], base[1], base[5], base[6]] : base;
     const size = Math.min(w, h) / 5.1, cx = w / 2, cy = h / 2;
     const anim = opts.anim && MOVES[opts.anim.m] ? opts.anim : null;
     const [aAxis, aLayers, aDir] = anim ? MOVES[anim.m] : [0, [], 0];
