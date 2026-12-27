@@ -118,5 +118,67 @@
     S.crossN = Math.max(num(S.crossN), num(n.crossN));
     const res = addAll(S, n.sess.filter(s => s.times.length)); if (!res) { Object.assign(S, old); save(S); } return res;
   }
-  root.Store = { load, save, add, merge, shape, csTimer, csv, addAll, addData };
+
+  // ---- 端末どうしでそろえる ----
+  // S.del は消した時刻、S.mod は直した (+2・メモ・仕分けの移動・入れ直し) 時刻。鍵は記録 1 件ごと。同じ記録で食いちがったら、あとの操作を採る
+  const LISTS = { known: x => 'k|' + x, myAlgs: x => 'a|' + x.id + '|' + x.a, ptimes: x => ['p', x.id, x.at, Math.round(x.t * 1000)].join('|') }, tkey = (ev, x) => ['t', ev, x.at, Math.round(x.t * 1000)].join('|'), rec = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const sig = (s, x) => [s.name, x.pen, x.c || '', x.sol || ''].join('|');
+  function index(S) { const m = new Map(); for (const s of S.sess) for (const x of s.times) m.set(tkey(s.ev, x), sig(s, x)); for (const k in LISTS) for (const x of S[k] || []) m.set(LISTS[k](x), ''); return m; }
+  let base = null, names = null;
+  const nameOf = S => new Map(S.sess.map(s => [s.id, [s.ev, s.name]]));
+  const mark = S => { base = index(S); names = nameOf(S); };   // ここまでの違いは、消した・直したに数えない
+  // 前に見たときとくらべて、なくなった記録と変わった記録に時刻を付ける
+  function track(S) {
+    if (!base) return mark(S); const cur = index(S), at = Date.now(); S.del = rec(S.del); S.mod = rec(S.mod);
+    // 仕分けの名前を変えたことは S.ren に。まだ知らない端末で計った分も、新しい名前の側へ入れるため
+    S.ren = rec(S.ren); for (const s of S.sess) { const o = names.get(s.id); if (o && o[0] === s.ev && o[1] !== s.name) S.ren[s.ev + '|' + o[1]] = [s.name, at]; } names = nameOf(S);
+    for (const [k, v] of base) if (!cur.has(k)) { S.del[k] = at; delete S.mod[k]; } else if (cur.get(k) !== v) S.mod[k] = at;
+    for (const k of cur.keys()) if (S.del[k] && !base.has(k)) { delete S.del[k]; S.mod[k] = at; }
+    const ks = Object.keys(S.del); if (ks.length > 5000) for (const k of ks.sort((a, b) => S.del[a] - S.del[b]).slice(0, ks.length - 5000)) delete S.del[k];
+    base = cur;
+  }
+  // ほかの端末の控え d を合わせる。変わった数を返す。保存できなければ false (呼んだ側で読み直す)
+  // from が知っていて to が知らない名前の変更を、list の仕分けに当てる (古い順)
+  const renew = (from, to) => Object.entries(from).filter(([k, v]) => Array.isArray(v) && !(to[k] && to[k][1] >= v[1])).sort((a, b) => a[1][1] - b[1][1]).map(([k, v]) => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1), String(v[0])]; });
+  function sync(S, d) {
+    const n = shape(d), mine = rec(S.ren), theirs = rec(d.ren);
+    for (const [ev, a, z] of renew(mine, theirs)) for (const s of n.sess) if (s.ev === ev && s.name === a) s.name = z;
+    for (const [ev, a, z] of renew(theirs, mine)) for (const s of S.sess.filter(s => s.ev === ev && s.name === a)) {
+      const to = S.sess.find(x => x !== s && x.ev === ev && x.name === z); if (!to) { s.name = z; continue; }
+      merge(to, s.times); if (S.cur === s.id) S.cur = to.id; S.sess = S.sess.filter(x => x !== s);
+    }
+    S.ren = { ...mine }; for (const k in theirs) if (Array.isArray(theirs[k]) && !(mine[k] && mine[k][1] >= theirs[k][1])) S.ren[k] = theirs[k];
+    const rd = rec(d.del), rm = rec(d.mod), res = { add: 0, gone: 0, upd: 0 }; S.del = rec(S.del); S.mod = rec(S.mod);
+    const kill = new Set(); for (const k in rd) if (!(S.mod[k] > rd[k])) { kill.add(k); S.del[k] = Math.max(num(S.del[k]), num(rd[k])); delete S.mod[k]; }
+    // 相手の持っている 1 件を入れてよいか。こちらで消していたら、相手がそのあとに触ったときだけ
+    const may = k => { if (kill.has(k)) return false; if (S.del[k]) { if (!(rm[k] > S.del[k])) return false; delete S.del[k]; } return true; };
+    const loc = new Map(), drop = new Set(), put = new Map(); let moved = null;
+    for (const s of S.sess) for (const x of s.times) { const k = tkey(s.ev, x); if (kill.has(k)) { drop.add(x); res.gone++; } else loc.set(k, [s, x]); }
+    for (const r of n.sess) for (const x of r.times) {
+      const k = tkey(r.ev, x), h = loc.get(k); if (!may(k)) continue;
+      // 時刻で決まらない食いちがい (両方で仕分けの名前を変えたときなど) は、どの端末でも同じ答えになるよう文字の順で決める
+      if (h && !(num(rm[k]) > num(S.mod[k]) || num(rm[k]) === num(S.mod[k]) && sig(r, x) > sig(h[0], h[1]))) continue;
+      if (rm[k]) S.mod[k] = rm[k]; if (h && sig(h[0], h[1]) === sig(r, x)) continue;
+      let to = S.sess.find(s => s.ev === r.ev && s.name === r.name); if (!to) { to = add(S, r.ev, r.name); to.goal = r.goal; }
+      if (h) { drop.add(h[1]); res.upd++; if (h[0] !== to && h[0].id === S.cur) moved = to; } else res.add++;
+      if (!put.has(to)) put.set(to, []); put.get(to).push(x); loc.set(k, [to, x]);
+    }
+    for (const s of S.sess.slice()) {
+      const had = s.times.length; if (drop.size) s.times = s.times.filter(x => !drop.has(x)); if (put.has(s)) merge(s, put.get(s));
+      // 相手の側で名前を変えた・消した仕分けは、空のまま残さない。いま開いているものは、移った先があるときだけ
+      if (had && !s.times.length && S.sess.length > 1 && (s.id !== S.cur || moved)) { if (s.id === S.cur) S.cur = moved.id; S.sess = S.sess.filter(x => x !== s); }
+    }
+    for (const k in LISTS) {
+      const f = LISTS[k], old = Array.isArray(S[k]) ? S[k] : [], have = new Set(), l = old.filter(x => !kill.has(f(x)) && !have.has(f(x)) && have.add(f(x))); res.gone += old.filter(x => kill.has(f(x))).length;
+      for (const x of Array.isArray(n[k]) ? n[k] : []) if (x != null && !have.has(f(x)) && may(f(x))) { have.add(f(x)); l.push(x); if (rm[f(x)]) S.mod[f(x)] = rm[f(x)]; res.add++; }
+      S[k] = k === 'ptimes' ? l.sort((a, b) => num(b.at) - num(a.at)) : l;
+    }
+    for (const [k, f] of [['cres', x => x.at + '|' + x.ok], ['qlog', x => x.at + '|' + x.c]]) {
+      const old = Array.isArray(S[k]) ? S[k] : [], have = new Set(old.map(f)), l = [...old, ...(Array.isArray(n[k]) ? n[k] : []).filter(x => x && !have.has(f(x)) && have.add(f(x)))].sort((a, b) => num(b.at) - num(a.at)).slice(0, Math.max(2000, old.length));
+      const was = new Set(old.map(f)); res.add += l.filter(x => !was.has(f(x))).length; S[k] = l;
+    }
+    S.crossN = Math.max(num(S.crossN), num(n.crossN));
+    if (!save(S)) return false; mark(S); return res;
+  }
+  root.Store = { load, save, add, merge, shape, csTimer, csv, addAll, addData, mark, track, sync };
 })(window);

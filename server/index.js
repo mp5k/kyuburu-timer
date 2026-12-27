@@ -16,6 +16,7 @@ async function who(req, env, need = true) {
   const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(await hex(m[1])).first(); if (!u && need) throw new Stop('auth', 401); return u;
 }
 async function owner(req) { const m = /^Bearer ([0-9a-f]{32})$/.exec(req.headers.get('authorization') || ''); if (!m) throw new Stop('auth', 401); return hex(m[1]); }
+const backups = async (env, own) => (await env.DB.prepare('SELECT dev, n, at FROM backups WHERE owner = ? ORDER BY at DESC').bind(own).all()).results;
 let words = null, wordsAt = 0;
 async function wordList(env) { if (!words || Date.now() - wordsAt > 300000) { words = (await env.DB.prepare('SELECT w FROM words').all()).results.map(r => r.w); wordsAt = Date.now(); } return words; }
 const evOf = v => { if (!EVS.includes(v)) throw new Stop('ev'); return v; };
@@ -129,7 +130,7 @@ const API = {
   // ---- 記録の控え ----
   // 今日の 1 問に参加していなくても使える。持ち主は合言葉のハッシュで見分け、端末ごとに 1 つずつ持つ
   async 'GET backup'(req, env, q) {
-    const own = await owner(req); if (!q.get('dev')) return { list: (await env.DB.prepare('SELECT dev, n, at FROM backups WHERE owner = ? ORDER BY at DESC').bind(own).all()).results };
+    const own = await owner(req); if (!q.get('dev')) return { list: await backups(env, own) };
     const r = await env.DB.prepare('SELECT data FROM backups WHERE owner = ? AND dev = ?').bind(own, q.get('dev')).first(); if (!r) throw new Stop('none', 404); return r;
   },
   async 'POST backup'(req, env, q, b) {
@@ -140,7 +141,7 @@ const API = {
     await env.DB.batch([
       env.DB.prepare('INSERT INTO backups (owner, dev, n, size, at, data) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (owner, dev) DO UPDATE SET n = excluded.n, size = excluded.size, at = excluded.at, data = excluded.data').bind(own, dev, n, size, Date.now(), data),
       env.DB.prepare('DELETE FROM backups WHERE owner = ?1 AND dev NOT IN (SELECT dev FROM backups WHERE owner = ?1 ORDER BY at DESC LIMIT 8)').bind(own)]);
-    return { ok: true };
+    return { ok: true, list: await backups(env, own) };
   },
   // dev があればその端末の分だけ、なければすべて消す
   async 'POST unbackup'(req, env, q, b) {

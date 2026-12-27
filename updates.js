@@ -26,6 +26,7 @@ window.UPDATES = {
       '計測を止めたときに、下のボタンまで押されてしまうのを直しました',
       '記録の画面を見やすくしました。上に成績、下に日ごとの回数と平均とタイムが並びます',
       '「記録の控え」を足しました。使うと記録がサーバーにも自動で残り、アプリを消したり端末が変わったりしても、引き継ぎコードで戻せます',
+      '同じコードやパスキーを入れた端末どうしで、記録が自動でそろうようになりました。消した記録や +2 の直しもそろいます',
       '記録の控えは「パスキー」でも戻せます。コードを書きとめなくても、顔や指紋などの確認だけで元どおりになります',
       'このアップデートの一覧を足しました']],
       en: ['Clearer charts and timer', [
@@ -46,6 +47,7 @@ window.UPDATES = {
       'Stopping the timer no longer presses the button underneath',
       'The solves screen is easier to read: your results on top, then each day with its count, mean and times',
       'New Backup: your times are also kept on our server, so you can restore them with your transfer code after deleting the app or changing devices',
+      'Devices using the same code or passkey now stay in sync automatically, including deletions and penalties',
       'Backups can also be restored with a passkey: just your face, fingerprint or screen lock, no code to write down',
       'Added this list of updates']] },
     { id: '2026-12-26', ja: ['3D の見た目を新しく、記録の引っ越しも楽に', [

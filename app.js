@@ -637,7 +637,7 @@
       ${canFile() ? `<button class="btn soft" data-a="fShare" style="margin-bottom:6px">${T('fShare')}</button>` : ''}<button class="btn${canFile() ? '' : ' soft'}" data-a="fSave">${T('fSave')}</button>
       <div class="label" style="margin:18px 0 6px">${T('importT')}</div>
       ${U.imp ? `<div class="card" id="impbox" style="margin:0"><b>${F('impInfo', U.imp.n, U.imp.last)}</b><div class="small muted" style="margin:6px 0 10px">${T('impNote')}</div>
-        <button class="btn main" data-a="impAdd">${T('impAdd')}</button><button class="btn" data-a="impRep" style="margin-top:6px">${T('impRep')}</button><button class="btn" data-a="impStop" style="margin-top:6px">${T('impStop')}</button></div>`
+        <button class="btn main" data-a="impAdd">${T('impAdd')}</button>${Backup.on() ? '' : `<button class="btn" data-a="impRep" style="margin-top:6px">${T('impRep')}</button>`}<button class="btn" data-a="impStop" style="margin-top:6px">${T('impStop')}</button></div>`
       : `<div class="small muted" style="margin-bottom:6px">${T('pickNote')}</div><label class="btn soft" style="cursor:pointer">${T('pickFile')}<input type="file" id="csfile" accept=".txt,.json,.csv,text/plain,application/json,text/csv,text/comma-separated-values,application/vnd.ms-excel" hidden></label>`}
       <div class="small" id="setmsg" style="min-height:18px;margin-top:6px;color:var(--accent)">${esc(U.msg)}</div>
       <details style="margin-top:4px"><summary class="small muted" style="padding:8px 0;cursor:pointer">${T('byText')}</summary><div class="small muted" style="margin-bottom:6px">${T('exportHint')}</div>
@@ -1008,7 +1008,7 @@
     fSave() { const f = dataFile(), a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say(T('fSaved')); },
     import() { readData($('#imp').value); },
     impStop() { U.imp = null; U.msg = ''; renderModal(); },
-    impAdd() { const d = U.imp.d; U.imp = null; const res = Store.addData(S, d); if (!res) { renderModal(); return say(T('csFull')); } done(F('csDone', res.times, res.sess, res.slim)); },
+    impAdd() { const d = U.imp.d; U.imp = null; const res = Store.addData(S, d); if (!res) { renderModal(); return say(T('csFull')); } save(); done(F('csDone', res.times, res.sess, res.slim)); },
     impRep() {
       if (!confirm(T('resetAsk'))) return;
       const d = U.imp.d; U.imp = null; adopt(d); done(T('loaded'));
@@ -1074,7 +1074,7 @@
   // ほかのタイマーの記録を足す
   function addCs(l) {
     if (!l.length) return say(T('csNone'));
-    const res = Store.addAll(S, l); if (!res) return say(T('csFull'));
+    const res = Store.addAll(S, l); if (!res) return say(T('csFull')); save();
     U.msg = F('csDone', res.times, res.sess, res.slim) + (l.skip ? F('csSkip', l.skip) : ''); render(); say(U.msg);
   }
   // 種目の一覧の小さな絵
@@ -1174,7 +1174,11 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__app = { S, U, R, M, ACT, render, press, release, REM, newScr, go, get scr() { return scr; }, get rem() { return rem; }, get P() { return P; } };   // 動作確認用
   H.init({ S, T, xmasLeft: k => F('xmasLeft', k), render: render0, view: () => U.view, modal: () => !!U.modal, busy: () => R.insp || R.ph > 0 || M.ph > 0 });
-  const app = { S, U, ACT, T, lang, esc, fmtT, render, renderModal, adopt, busy: () => R.insp || R.ph > 0 || M.ph > 0, look: () => ({ css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily }) };
+  const app = { S, U, ACT, T, lang, esc, fmtT, render, renderModal, adopt, busy: () => R.insp || R.ph > 0 || M.ph > 0,
+    // ほかの端末の記録を合わせてもよいとき。何かを開いている間や、書いている間、今日の 1 問の間は待つ
+    calm: () => !(R.insp || R.ph || M.ph || U.modal || U.edit || U.goalEdit || Daily.on(scr) || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)),
+    synced(moved) { R.fresh = false; R.pb = false; if (moved) go(S.cur); if (U.view < 3) render(); },
+    look: () => ({ css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily }) };
   Backup.init(app, Daily.acct);
   // 今日の 1 問: その種目の仕分けに切りかえて、もらった問題を出す。解いた 1 本は、ふだんの記録にも残る
   if (Daily.init({ ...app,
