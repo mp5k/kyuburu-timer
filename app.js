@@ -212,7 +212,7 @@
     m.classList.toggle('on', !!U.modal);
     // どの画面も、上に題名と ✕ の帯を固定する。長い画面を下まで送らなくても閉じられる
     const k = U.modal && U.modal.type;
-    m.innerHTML = k ? `<div class="mtop"><div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : { scr: T('scramble'), time: T('record'), settings: T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName() }[k])}</div>${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, ...Daily.modals }[k]()}</div>` : '';
+    m.innerHTML = k ? `<div class="mtop"><div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : { scr: T('scramble'), time: T('record'), settings: T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, case: mCase, ...Daily.modals }[k]()}</div>` : '';
     if (U.modal && U.modal.type === 'settings') paint();
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
@@ -363,44 +363,86 @@
   }
   const algHtml = toks => toks.map((t, k) => `<span data-k="${k}">${esc(t.t)}</span>`).join(' ');
 
+  // 練習の画面だけで使う言葉
+  const PT = { ja: { list: '一覧', open: '押すと、動き・手順・タイム計測が開きます', tips: '練習のコツ', stop: 'どこを押しても止まります', cancel: 'やめる', prev: '前の形', next: '次の形', know: '覚えた', tick: '✓ 覚えた', cross: '7 手以内' },
+    en: { list: 'All cases', open: 'Tap a case for its moves, animation and timer', tips: 'Practice tips', stop: 'Tap anywhere to stop', cancel: 'Cancel', prev: 'Previous case', next: 'Next case', know: 'Mark as learned', tick: '✓ Learned', cross: '7 moves' } };
+  const pt = k => (PT[lang()] || PT.en)[k];
+
+  // 上から、種目 → 段階 (覚えた数つき) → 練習のしかた → 中身
   function vPractice() {
-    const col = COLORS[U.pstep], kit = kitOf();
-    let h = `<div class="stack" style="--c:${col}"><div class="row"><div class="h grow">${T('practice')}</div><div class="chips">${kit.steps.map(i => `<button class="chip ${U.pstep === i ? 'on' : ''}" data-a="pstep" data-i="${i}">${STEPS()[i]}</button>`).join('')}</div></div>
-      <div class="seg">${D.kits.map((k, i) => `<button class="${k === kit ? 'on' : ''}" data-a="kit" data-i="${i}">${Z.EV[k.ev][lang()]}</button>`).join('')}</div>`;
-    if (kit.flow && pm() === 0) h += `<details class="card flow" ${U.flow ? 'open' : ''}><summary>${T('kitFlow')}</summary><ol>${kit.flow.map(k => `<li>${T(k)}</li>`).join('')}</ol></details>`;
-    if (U.pstep >= 2) h += `<div class="seg">${[T('mLearn'), T('mRandom'), T('mQuiz')].slice(0, U.pstep === 3 ? 3 : 2).map((t, i) => `<button class="${pm() === i ? 'on' : ''}" data-a="pm" data-i="${i}">${t}</button>`).join('')}</div>`;
+    const kit = kitOf(), got = i => i ? `${D.cases[i - 1].filter((_, k) => S.known.includes(cid(k, i))).length} / ${D.cases[i - 1].length}` : pt('cross');
+    let h = `<div class="stack" style="--c:${COLORS[U.pstep]}"><div class="row"><div class="h grow">${T('practice')}</div><div class="chips">${D.kits.map((k, i) => `<button class="chip ${k === kit ? 'on' : ''}" data-a="kit" data-i="${i}">${Z.EV[k.ev][lang()]}</button>`).join('')}</div></div>
+      <div class="seg psteps">${kit.steps.map(i => `<button class="${U.pstep === i ? 'on' : ''}" style="--c:${COLORS[i]}" data-a="pstep" data-i="${i}">${STEPS()[i]}<small>${got(i)}</small></button>`).join('')}</div>`;
+    if (U.pstep >= 2) h += `<div class="words pmodes">${[pt('list'), T('mRandom'), T('mQuiz')].slice(0, U.pstep === 3 ? 3 : 2).map((t, i) => `<button class="${pm() === i ? 'on' : ''}" data-a="pm" data-i="${i}">${t}</button>`).join('')}</div>`;
+    if (kit.flow && pm() === 0) h += `<details class="card flow" data-k="flow" ${U.flow ? 'open' : ''}><summary>${T('kitFlow')}</summary><ol>${kit.flow.map(k => `<li>${T(k)}</li>`).join('')}</ol></details>`;
     h += U.pstep === 0 ? vCross() : pm() === 0 ? vLearn() : pm() === 1 ? vRandom() : vQuiz();
     const dr = D.drills[U.pstep] || [];
-    if (pm() === 0 && dr.length) h += `<div class="label" style="margin-top:6px">${T('drills')}</div>` + dr.map(([t, x]) => `<div class="card"><div style="font-weight:600">${esc(T(t))}</div><div class="small muted">${esc(T(x))}</div></div>`).join('');
+    if (pm() === 0 && dr.length) h += `<details class="card flow" data-k="tips" ${U.tips ? 'open' : ''}><summary>${pt('tips')}</summary>${dr.map(([t, x]) => `<div style="margin-top:10px"><b>${esc(T(t))}</b><div class="small muted">${esc(T(x))}</div></div>`).join('')}</details>`;
     return h + '</div>';
   }
   const pm = () => U.pstep < 2 ? 0 : U.pstep === 3 ? U.pm : Math.min(U.pm, 1);
 
+  // 一覧: 仲間ごとに、絵・名前・いちばん速いタイム。押すと 1 つの形の画面 (mCase) が開く
+  const byGroup = () => D.groups[U.pstep - 1].map(g => [g, cases().map((_, k) => k).filter(k => cases()[k].g === g)]).filter(x => x[1].length);
   function vLearn() {
-    const cs = cases(), i = U.pcase[U.pstep], c = cs[i], a = algOf(i), known = S.known.includes(cid(i));
-    const nk = cs.filter((_, k) => S.known.includes(cid(k))).length;
-    let h = `<div><div class="row small"><span class="grow" style="color:var(--c)">${T('learned')}</span><span class="mono">${nk} / ${cs.length}</span></div><div class="bar" style="margin-top:5px"><i style="width:${nk / cs.length * 100}%"></i></div></div>`;
-    h += `<div class="split"><div class="card stack" style="gap:10px"><div class="row"><div class="h grow">${esc(gname(c.n))}</div><span class="small muted">${esc(gname(c.g))}</span></div>${c.h ? `<div class="small muted">${T(c.h)}</div>` : ''}
-      <canvas id="cv" class="cube drag" data-v="cv"></canvas>
-      <div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>
-      <div><div class="label">${T('solution')}${a.own ? ' ✎' : ''}</div><div class="alg" id="algline">${algHtml(a.toks)}</div></div>
-      ${playRow()}`;
-    if (U.edit) h += `<input id="algin" value="${esc(U.editVal ?? a.text)}" placeholder="${T('algHint')}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
-      <div class="small" id="algmsg" style="min-height:16px"></div>
-      <div class="row"><button class="btn main grow" data-a="algSave">OK</button>${a.own ? `<button class="btn grow" data-a="algReset">${T('resetAlg')}</button>` : ''}<button class="btn grow" data-a="algCancel">${T('close')}</button></div>`;
-    else h += `<div class="row"><button class="btn grow ${known ? 'soft' : 'main'}" data-a="known">${known ? T('learnedTick') : T('learned')}</button><button class="btn grow" data-a="algEdit">${T('editAlg')}</button></div>`;
-    h += known ? miniTimer(cid(i), 'var(--c)') : `<div class="small muted" style="text-align:center">${T('learnFirst')}</div>`;
-    h += '</div><div class="stack">';
-    const groups = D.groups[U.pstep - 1];
-    for (const g of groups) {
-      const ids = cs.map((x, k) => k).filter(k => cs[k].g === g);
-      if (!ids.length) continue;
-      h += `<div><div class="label" style="margin-bottom:5px">${esc(gname(g))}</div><div class="cases ${U.pstep > 3 ? 'few' : ''}">${ids.map(k => {
-        const b = ptOf(cid(k)); return `<button class="case ${S.known.includes(cid(k)) ? 'known' : ''} ${k === i ? 'cur' : ''}" data-a="case" data-i="${k}">${esc(gname(cs[k].n).replace(/^(F2L|OLL) /, ''))}<small>${b.length ? fmt(Math.min(...b.map(x => x.t))) : ''}</small></button>`;
-      }).join('')}</div></div>`;
-    }
-    return h + '</div></div>';
+    return `<div class="small muted">${pt('open')}</div>` + byGroup().map(([g, ids]) => `<div><div class="label" style="margin-bottom:6px">${esc(gname(g))}</div><div class="cases">${ids.map(k => {
+      const b = ptOf(cid(k)), on = S.known.includes(cid(k)); return `<button class="case ${on ? 'known' : ''}" data-a="case" data-i="${k}"><canvas data-case="${k}"></canvas><b>${esc(gname(cases()[k].n).replace(/^(F2L|OLL) /, ''))}</b><small>${b.length ? fmt(Math.min(...b.map(x => x.t))) : ''}</small>${on ? '<i>✓</i>' : ''}</button>`;
+    }).join('')}</div></div>`).join('');
   }
+  // 1 つの形: 絵と動き、手順、タイム。‹ › で一覧の順にとなりへ移る
+  function mCase() {
+    const i = U.pcase[U.pstep], c = cases()[i], a = algOf(i), known = S.known.includes(cid(i)), arrow = (d, t, p) => `<button class="cside" style="${d < 0 ? 'left' : 'right'}:-6px" data-a="caseMove" data-i="${d}" aria-label="${t}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
+    let h = `<div class="stack mcase" style="--c:${COLORS[U.pstep]}"><div class="small muted">${esc(gname(c.g))}${c.h ? ` ・ ${T(c.h)}` : ''}</div>
+      <div style="position:relative"><canvas id="cv" class="cube drag" data-v="cv"></canvas>${arrow(-1, pt('prev'), 'M15 5L8 12L15 19')}${arrow(1, pt('next'), 'M9 5L16 12L9 19')}</div>
+      <div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>`;
+    if (U.edit) h += `<div><div class="label" style="margin-bottom:4px">${T('solution')}</div><input id="algin" value="${esc(U.editVal ?? a.text)}" placeholder="${T('algHint')}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="small" id="algmsg" style="min-height:16px"></div></div>
+      <div class="row"><button class="btn grow" data-a="algCancel">${pt('cancel')}</button>${a.own ? `<button class="btn grow" data-a="algReset">${T('resetAlg')}</button>` : ''}<button class="btn main grow" data-a="algSave">OK</button></div>`;
+    else h += `<div><div class="row"><span class="label grow">${T('solution')}${a.own ? ' ✎' : ''}</span><button class="pill" data-a="algEdit">${T('editAlg')}</button></div><div class="alg big" id="algline">${algHtml(a.toks)}</div></div>${playRow()}
+      <div>${miniTimer(cid(i), 'var(--c)')}</div><button class="btn ${known ? 'soft' : 'main'}" data-a="known" aria-pressed="${known}">${known ? pt('tick') : pt('know')}</button>`;
+    return h + '</div>';
+  }
+
+  // 一覧の小さな絵。平らな絵なので軽い。一度描いたものは取っておく
+  const thumbs = new Map();
+  function paintThumbs() {
+    const l = document.querySelectorAll('canvas[data-case]'); if (!l.length) return;
+    const p = stickers(), pal = [p[3], p[4], p[2], p[0], p[1], p[5], css('--line')], gray = css('--line'), step = U.pstep;
+    l.forEach(cv => {
+      const [ctx, w, h] = fit(cv), k = +cv.dataset.case, key = [step, k, cv.width, S.theme].join(); let c = thumbs.get(key);
+      if (!c) { c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.scale(cv.width / w, cv.height / h); thumb(x, w, h, step, k, pal, gray); if (thumbs.size > 400) thumbs.clear(); thumbs.set(key, c); }
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
+    });
+  }
+  function thumb(ctx, w, h, step, k, pal, gray) {
+    const c = D.cases[step - 1][k], st = eng(step).make(c.s);
+    if (step > 3) return Z.draw3d(ctx, kitOf(step).ev, st, w, h, { ...VIEW0, palette: stickers(), yellowTop: step !== 6, flat: true });
+    if (step === 1) {   // F2L: 入れるペアだけに色をつける
+      const home = C.make(''), at = q => q.p.join() + q.st.map(s => s.n.join() + s.c).sort().join(), ok = new Set(home.map(at)), off = st.find(q => q.st.length > 1 && !ok.has(at(q)) && q.st.every(s => s.c !== 0));
+      const side = off ? off.st.map(s => s.c).filter(x => x !== 3) : [];
+      for (const q of st) if (q.st.length > 1 && !(side.every(x => q.st.some(s => s.c === x)) && q.st.every(s => s.c === 3 || side.includes(s.c)))) for (const s of q.st) s.c = 6;
+      return C.draw(ctx, st, w, h, { yaw: c.l ? 38 : -38, pitch: 28, palette: pal, flat: true });
+    }
+    // OLL / PLL: 真上から見た図。まわりの細い帯は横の面の色
+    const f = C.facelets(st), top = f[0][4], q = w / 3.9, o = (w - q * 3) / 2, b = q * 0.2, tone = v => step === 2 ? v === top ? pal[0] : gray : pal[v], box = (x, y, a, d, v) => { ctx.fillStyle = v; ctx.beginPath(); ctx.roundRect(x, y, a, d, Math.min(a, d) * 0.22); ctx.fill(); };
+    for (let i = 0; i < 9; i++) box(o + (i % 3) * q + 0.8, o + Math.floor(i / 3) * q + 0.8, q - 1.6, q - 1.6, tone(f[0][i]));
+    for (let i = 0; i < 3; i++) {
+      const u = o + i * q + 1.2, L = q - 2.4, e = o + 3 * q + 1.2, s = o - b - 1.2;
+      for (const [x, y, a, d, v] of [[u, e, L, b, f[2][i]], [u, s, L, b, f[5][2 - i]], [e, u, b, L, f[1][2 - i]], [s, u, b, L, f[4][i]]]) if (step === 3 || v === top) box(x, y, a, d, tone(v));
+    }
+    if (step === 3) {   // どの駒がどこへ動くか。上の段の回し残しは、動く駒がいちばん少なくなる向きで見る
+      const mid = {}; for (const x of st) if (x.st.length === 1) mid[x.st[0].c] = x.st[0].n;
+      const ps = st.filter(x => x.p[1] === 1 && x.st.length > 1).map(x => { const g = x.st.filter(s => s.c !== top).map(s => mid[s.c]); return [x.p, [g.reduce((m, n) => m + n[0], 0), g.reduce((m, n) => m + n[2], 0)]]; });
+      const best = [0, 1, 2, 3].map(r => ps.map(([a, g]) => { let [x, z] = g; for (let i = 0; i < r; i++) [x, z] = [-z, x]; return [[a[0], a[2]], [x, z]]; }).filter(([a, g]) => a[0] !== g[0] || a[1] !== g[1])).sort((x, y) => x.length - y.length)[0];
+      ctx.strokeStyle = ctx.fillStyle = '#23232c'; ctx.lineWidth = Math.max(1.3, w * 0.026); ctx.lineCap = 'round';
+      for (const [a, g] of best) {
+        const X = v => w / 2 + v * q * 0.92, x0 = X(a[0]), y0 = X(a[1]), x1 = X(g[0]), y1 = X(g[1]), t = Math.atan2(y1 - y0, x1 - x0), s = w * 0.085;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(t) * s, y1 - Math.sin(t) * s); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1, y1); for (const d of [0.5, -0.5]) ctx.lineTo(x1 - Math.cos(t + d) * s * 1.35, y1 - Math.sin(t + d) * s * 1.35); ctx.fill();
+      }
+    }
+  }
+  const VIEW0 = { yaw: -38, pitch: 28 };
 
   function vCross() {
     const q = D.cross[S.crossN % D.cross.length];
@@ -726,6 +768,10 @@
       const rm = $('#rem'); rm.textContent = end ? remText(last) : ''; rm.style.color = end ? css(remDiff(last) > 0 ? '--green' : '--blue') : '';
       drawRing(tone, css(iTone), e, inI, re && last);
     }
+    // 手順のタイムを計っている間は、画面いっぱいに出す。どこを押しても止まる
+    const go3 = M.ph === 3, run = $('#run');
+    if (run.hidden === go3) { run.hidden = !go3; if (go3) { const c = U.modal && U.modal.type === 'case'; run.style.setProperty('--c', COLORS[U.pstep]); $('#runname').textContent = c ? gname(cases()[U.pcase[U.pstep]].n) : ''; $('#runalg').textContent = c ? algOf(U.pcase[U.pstep]).toks.map(t => t.t).join(' ') : ''; $('#runhint').textContent = pt('stop'); } }
+    if (go3) $('#runtime').textContent = fmt((now() - M.t0) / 1000).slice(0, -1);
     const mt = document.querySelector('.mt');
     if (mt && mt.dataset.id === M.id) {
       mt.dataset.ph = M.ph;
@@ -844,16 +890,16 @@
   function cancelInsp() { R.insp = false; R.ph = 0; wake(false); tick(); }
 
   function mtPress(el) {
-    const id = el.dataset.id;
     if (M.ph === 3) {
       M.val = Math.round((now() - M.t0)) / 1000; M.ph = 0; M.stopT = now();
-      S.ptimes.unshift({ id, t: M.val, at: Math.floor(Date.now() / 1000) }); save(); buzz(25); return render0();
+      S.ptimes.unshift({ id: M.id, t: M.val, at: Math.floor(Date.now() / 1000) }); save(); buzz(25); return render0();
     }
     if (now() - M.stopT < 400) return;
-    M.id = id; M.ph = 1; tick();
+    M.id = el.dataset.id; M.ph = 1; tick();
     clearTimeout(M.timer);
     M.timer = setTimeout(() => { if (M.ph === 1) { M.ph = 2; buzz(15); tick(); } }, 300);
   }
+  function mtCancel() { M.ph = 0; M.stopT = now(); render0(); }
   function mtRelease() {
     if (M.ph === 2) { M.ph = 3; M.t0 = now(); M.val = null; } else if (M.ph === 1) M.ph = 0;
     tick();
@@ -946,10 +992,11 @@
     moveTo(i) { const to = S.sess.find(s => s.id === i), x = S.times[U.modal.i]; if (!to || !x) return; S.times.splice(U.modal.i, 1); Store.merge(to, [x]); save(); U.modal = null; R.fresh = false; R.pb = false; render(); },
     fmSave() { const q = readFm(U.fm.val); if (!q.ok) return; const sol = U.fm.val.trim().replace(/\s+/g, ' '); U.modal = null; U.fm = null; record({ t: q.n, pen: 0, at: Math.floor(Date.now() / 1000), scr, sol }); },
     fmDnf() { if (!confirm(T('fmDnfAsk'))) return; U.modal = null; U.fm = null; record({ t: 0, pen: 2, at: Math.floor(Date.now() / 1000), scr }); },
-    pstep(i) { const d = i > U.pstep ? 1 : -1; U.kitAt[D.kits.indexOf(kitOf(i))] = i; U.pstep = i; U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
+    pstep(i) { const d = i > U.pstep ? 1 : -1; U.kitAt[D.kits.indexOf(kitOf(i))] = i; U.pstep = i; VW.cv.yaw = -38; U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
     kit(i) { const s = D.kits[i].steps; if (!s.includes(U.pstep)) ACT.pstep(U.kitAt[i] ?? s[i ? 0 : 1]); },
-    pm(i) { U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
-    case(i) { U.pcase[U.pstep] = i; U.edit = false; M.val = null; setP(); render0(); $('#view').scrollTo({ top: 0, behavior: 'smooth' }); scrollTo({ top: 0, behavior: 'smooth' }); },
+    pm(i) { VW.cv.yaw = -38; U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
+    case(i) { U.pcase[U.pstep] = i; U.edit = false; U.editVal = null; M.val = null; U.modal = { type: 'case' }; VW.cv.yaw = cases()[i].l ? 38 : -38; VW.cv.pitch = 28; setP(); render0(); $('#modal').scrollTop = 0; },
+    caseMove(d) { const l = byGroup().flatMap(x => x[1]), k = l.indexOf(U.pcase[U.pstep]); ACT.case(l[(k + d + l.length) % l.length]); },
     known() { const id = cid(U.pcase[U.pstep]), k = S.known.indexOf(id); k < 0 ? S.known.push(id) : S.known.splice(k, 1); save(); render0(); },
     play() { if (!P || !P.toks.length) return; if (P.i >= P.toks.length) seek(0); P.playing = !P.playing; render0(); },
     stepF() { if (!P) return; P.playing = false; seek(P.i + 1); render0(); },
@@ -989,7 +1036,7 @@
     U.msg = F('csDone', res.times, res.sess, res.slim) + (l.skip ? F('csSkip', l.skip) : ''); render(); say(U.msg);
   }
   // 種目の一覧の小さな絵
-  function paintIcons() { document.querySelectorAll('canvas[data-ev]').forEach(cv => { const [ctx, w, h] = fit(cv); Look.icon(cv, ctx, w, h, cv.dataset.ev, stickers()); }); }
+  function paintIcons() { document.querySelectorAll('canvas[data-ev]').forEach(cv => { const [ctx, w, h] = fit(cv); Look.icon(cv, ctx, w, h, cv.dataset.ev, stickers()); }); paintThumbs(); }
   function setP() { setPlayer(); }
   function swap(dir) { const m = $('#view'); m.style.setProperty('--dir', dir); m.classList.remove('fade'); render0(); void m.offsetWidth; m.classList.add('fade'); m.scrollTop = 0; scrollTo(0, 0); }
   function checkAlg() {
@@ -1017,7 +1064,8 @@
   for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, e => { if (U.gx != null && e.pointerType !== 'mouse') { U.gx = null; const ch = $('#chart'); if (ch) drawChart(ch); } });
   let drag = null;
   document.addEventListener('pointerdown', e => {
-    eat = !!e.target.closest('#catch');
+    if (M.ph === 3) { eat = true; e.preventDefault(); return mtPress(); }
+    eat = !!e.target.closest('#catch') || now() - M.stopT < 400;   // 両手で止めたときの 2 本めの指も、下のボタンに届かせない
     if (e.target.closest('#cancel')) return;
     if (e.target.closest('.pad, #catch') && !e.target.closest('#xtree')) { e.preventDefault(); return press(); }
     const mt = e.target.closest('.mt'); if (mt) { e.preventDefault(); return mtPress(mt); }
@@ -1039,6 +1087,9 @@
   document.addEventListener('keydown', e => {
     if ((e.target.closest && e.target.closest('input, textarea')) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (R.ph === 3) { e.preventDefault(); if (e.code === 'Escape') R.sp = null; return tap(); }   // 計測中はどのキーでも止まる (段階ごとのときは次へ。Esc はその場で終わる)
+    if (M.ph === 3) { e.preventDefault(); return e.code === 'Escape' ? mtCancel() : mtPress(); }
+    if (e.code === 'Space' && $('.mt')) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); return mtPress($('.mt')); }
+    if (U.modal && U.modal.type === 'case' && !U.edit && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) { e.preventDefault(); return ACT.caseMove(e.code === 'ArrowRight' ? 1 : -1); }
     if (e.code === 'Escape') { if (R.insp || R.ph) cancelInsp(); else if (U.modal) ACT.close(); return; }
     if (U.view === 0 && !U.modal && !R.insp && !R.ph) {
       const d = ev().moves ? null : { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
@@ -1050,24 +1101,25 @@
   });
   document.addEventListener('keyup', e => {
     letGo();
+    if (e.code === 'Space' && (M.ph === 1 || M.ph === 2)) { e.preventDefault(); return mtRelease(); }
     if (e.code !== 'Space' || (e.target.closest && e.target.closest('input, textarea'))) return;
     if (U.view === 0 && !U.modal) { e.preventDefault(); release(); }       // 選ばれているボタンがスペースで押されないようにする
   });
-  document.addEventListener('toggle', e => { if (e.target.matches('.flow')) U.flow = e.target.open; }, true);
+  document.addEventListener('toggle', e => { if (e.target.matches('.flow')) U[e.target.dataset.k] = e.target.open; }, true);
   document.addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input, textarea'))) e.preventDefault(); });
   window.addEventListener('resize', () => { if (U.view === 0) $(innerWidth < 860 ? '.note' : '.ring').append($('#xtree')); paint(); paintIcons(); tick(); });
 
   // スマホの「戻る」: 開いているものを 1 段ずつ閉じ、計測の画面まで戻ったら、次でアプリを出る。
   // 段の数だけ履歴を積んでおく。触れる前に積んだ履歴は Chrome が「戻る」で飛ばすので、指を離したあとにそろえる
   let step = (history.state && history.state.step) || 0, moving = false;
-  const depth = () => (U.view ? 1 : Daily.on(scr) ? 2 : 0) + (U.modal ? 1 : 0) + (R.insp || R.ph ? 1 : 0);
+  const depth = () => (U.view ? 1 : Daily.on(scr) ? 2 : 0) + (U.modal ? 1 : 0) + (R.insp || R.ph || M.ph === 3 ? 1 : 0);
   function syncBack() {
     if (moving) return; const d = depth();
     if (d < step) { moving = true; history.go(d - step); return; }
     while (step < d) history.pushState({ step: ++step }, '');
   }
   function stepBack() {
-    if (R.ph === 3) { R.sp = null; tap(); } else if (R.ph || R.insp) cancelInsp();
+    if (M.ph === 3) mtCancel(); else if (R.ph === 3) { R.sp = null; tap(); } else if (R.ph || R.insp) cancelInsp();
     else if (U.modal) ACT.close(); else if (U.view) ACT.tab(0); else if (Daily.on(scr)) ACT.dQuit();
   }
   window.addEventListener('popstate', e => {
