@@ -382,6 +382,9 @@
 		enumerable: true,
 	});
 
+	// Chrome と同じく、使える機能をページが調べられるようにする
+	window.BluetoothDevice = BluetoothDevice;
+
 	window.__kyuburuBLE = {
 		dispatch: dispatch,
 	};
