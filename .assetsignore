@@ -8,3 +8,5 @@ node_modules
 server
 .dev.vars
 .gitignore
+ios-app
+codemagic.yaml

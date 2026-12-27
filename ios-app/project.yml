@@ -1,0 +1,50 @@
+# Xcode のプロジェクトは置かず、ビルドのたびにここから作る（Mac がなくても直せるように）: xcodegen generate
+name: Kyuburu
+options:
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  Kyuburu:
+    type: application
+    platform: iOS
+    sources:
+      - path: Kyuburu
+        excludes: ["Resources/**", "Info.plist"]
+      - path: Kyuburu/Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: jp.amanolab.kyuburu
+        PRODUCT_NAME: Kyuburu
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        VERSIONING_SYSTEM: apple-generic
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: Kyuburu/Info.plist
+      properties:
+        CFBundleDisplayName: キュブル
+        CFBundleDevelopmentRegion: ja
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # iOS の標準の通信だけを使う（輸出の申告がいらない）
+        ITSAppUsesNonExemptEncryption: false
+        NSBluetoothAlwaysUsageDescription: スマートキューブとつないで、回した手とタイムを記録するために使います。
+        UILaunchScreen:
+          UIColorName: LaunchGround
+        # オフラインで開く仕組み (Service Worker) は、ここに書いたサイトでだけ動く
+        WKAppBoundDomains: [kyuburu.amanolab.jp]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+schemes:
+  Kyuburu:
+    build:
+      targets:
+        Kyuburu: all

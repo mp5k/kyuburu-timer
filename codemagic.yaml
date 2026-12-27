@@ -1,0 +1,65 @@
+# Codemagic の設定（キュブルの iPhone アプリを TestFlight へ出す）。無料枠の節約のため、手で起動する workflow だけを置く（triggering は書かない）。
+# 作りはオカッテの iOS アプリと同じ。違うのは、Xcode のプロジェクトを XcodeGen で毎回作るところ。
+#
+# Codemagic 側で用意するもの（値はここに書かない。Codemagic の画面で入れる）:
+#   変数グループ `appstore`（Secure にする）。オカッテと同じ値でよい
+#     APP_STORE_CONNECT_ISSUER_ID / APP_STORE_CONNECT_KEY_IDENTIFIER / APP_STORE_CONNECT_PRIVATE_KEY … App Store Connect API キー
+#     CERTIFICATE_PRIVATE_KEY … 配布用証明書の秘密鍵（RSA 2048 の PEM）
+definitions:
+  scripts:
+    - &project
+      name: Xcode のプロジェクトを作る
+      script: |
+        which xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+        sed -i '' "s/CURRENT_PROJECT_VERSION: .*/CURRENT_PROJECT_VERSION: \"${BUILD_NUMBER:-1}\"/" project.yml
+        xcodegen generate
+workflows:
+  ios-testflight:
+    name: iOS を TestFlight へ
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    working_directory: ios-app
+    environment:
+      groups:
+        - appstore
+      vars:
+        BUNDLE_ID: jp.amanolab.kyuburu
+      xcode: latest
+    scripts:
+      - *project
+      - name: 署名用のキーチェーンを用意
+        script: keychain initialize
+      - name: 証明書とプロファイルを取得（無ければ作る）
+        script: app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+      - name: 証明書をキーチェーンへ
+        script: keychain add-certificates
+      - name: プロジェクトに署名の設定を入れる
+        script: xcode-project use-profiles
+      - name: ipa を作る
+        script: xcode-project build-ipa --project Kyuburu.xcodeproj --scheme Kyuburu
+    artifacts:
+      - ios-app/build/ios/ipa/*.ipa
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        # 自分たち（内部テスター）だけに配るので、外部テスター向けの審査には出さない
+        submit_to_testflight: false
+
+  # 署名なしで、ビルドが通るかだけを見る。Apple のアカウントも変数グループも要らない
+  ios-build-check:
+    name: iOS のビルド確認（署名なし）
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    working_directory: ios-app
+    environment:
+      xcode: latest
+    scripts:
+      - *project
+      - name: シミュレーター向けにビルド
+        script: |
+          xcodebuild build -project Kyuburu.xcodeproj -scheme Kyuburu \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
