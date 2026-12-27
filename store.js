@@ -109,7 +109,7 @@
     }
     save(S); return false;
   }
-  // 別の端末などの書き出しを足す。練習の記録も合わせ、手順は自分で変えていないものだけ入れる。設定はそのまま
+  // 別の端末の書き出しや控えを足す。練習の記録も合わせ、手順は自分で変えていないものだけ入れる。設定はそのまま
   function addData(S, d) {
     const n = shape(d), arr = v => Array.isArray(v) ? v.filter(Boolean) : [], old = {}, KS = ['known', 'ptimes', 'cres', 'myAlgs', 'qlog', 'crossN']; for (const k of KS) old[k] = S[k];
     const join = (k, key) => { const have = new Set(), l = [...arr(S[k]), ...arr(n[k])].filter(x => !have.has(key(x)) && have.add(key(x))); return l; }, newest = l => l.sort((a, b) => num(b.at) - num(a.at));

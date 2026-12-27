@@ -1,4 +1,4 @@
-// 今日の 1 問のランキングの受け口 (/api/…)。それ以外は、これまでどおり静的なファイルを返す。
+// 今日の 1 問のランキングと、記録の控えの受け口 (/api/…)。それ以外は、これまでどおり静的なファイルを返す。
 import Cube from '../cube.js';
 import { check, autoName } from './names.js';
 
@@ -15,6 +15,7 @@ async function who(req, env, need = true) {
   const m = /^Bearer ([0-9a-f]{32})$/.exec(req.headers.get('authorization') || ''); if (!m) { if (need) throw new Stop('auth', 401); return null; }
   const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(await hex(m[1])).first(); if (!u && need) throw new Stop('auth', 401); return u;
 }
+async function owner(req) { const m = /^Bearer ([0-9a-f]{32})$/.exec(req.headers.get('authorization') || ''); if (!m) throw new Stop('auth', 401); return hex(m[1]); }
 let words = null, wordsAt = 0;
 async function wordList(env) { if (!words || Date.now() - wordsAt > 300000) { words = (await env.DB.prepare('SELECT w FROM words').all()).results.map(r => r.w); wordsAt = Date.now(); } return words; }
 const evOf = v => { if (!EVS.includes(v)) throw new Stop('ev'); return v; };
@@ -125,6 +126,26 @@ const API = {
     }
     return { ok: true };
   },
+  // ---- 記録の控え ----
+  // 今日の 1 問に参加していなくても使える。持ち主は合言葉のハッシュで見分け、端末ごとに 1 つずつ持つ
+  async 'GET backup'(req, env, q) {
+    const own = await owner(req); if (!q.get('dev')) return { list: (await env.DB.prepare('SELECT dev, n, at FROM backups WHERE owner = ? ORDER BY at DESC').bind(own).all()).results };
+    const r = await env.DB.prepare('SELECT data FROM backups WHERE owner = ? AND dev = ?').bind(own, q.get('dev')).first(); if (!r) throw new Stop('none', 404); return r;
+  },
+  async 'POST backup'(req, env, q, b) {
+    const own = await owner(req), dev = String(b.dev), data = String(b.data), size = data.length, n = Math.floor(+b.n) || 0; if (!/^[0-9a-f]{16}$/.test(dev) || !/^[gj][A-Za-z0-9+/]+=*$/.test(data) || n < 0) throw new Stop('data');
+    const old = await env.DB.prepare('SELECT size FROM backups WHERE owner = ? AND dev = ?').bind(own, dev).first();
+    // 控えで表がいっぱいになり、順位表まで止まるのを防ぐ
+    if (size - (old ? old.size : 0) > (old ? 50000 : 0) && (await env.DB.prepare('SELECT coalesce(sum(size), 0) s FROM backups').first()).s + size > 300e6) throw new Stop('full', 507);
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO backups (owner, dev, n, size, at, data) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (owner, dev) DO UPDATE SET n = excluded.n, size = excluded.size, at = excluded.at, data = excluded.data').bind(own, dev, n, size, Date.now(), data),
+      env.DB.prepare('DELETE FROM backups WHERE owner = ?1 AND dev NOT IN (SELECT dev FROM backups WHERE owner = ?1 ORDER BY at DESC LIMIT 8)').bind(own)]);
+    return { ok: true };
+  },
+  // dev があればその端末の分だけ、なければすべて消す
+  async 'POST unbackup'(req, env, q, b) {
+    const own = await owner(req); await (b.dev ? env.DB.prepare('DELETE FROM backups WHERE owner = ? AND dev = ?').bind(own, String(b.dev)) : env.DB.prepare('DELETE FROM backups WHERE owner = ?').bind(own)).run(); return { ok: true };
+  },
   // ---- 管理 (kanri.html) ----
   async 'GET admin'(req, env) {
     await admin(req, env); const day = dayOf(Date.now());
@@ -163,7 +184,7 @@ export default {
       const f = API[`${req.method} ${url.pathname.slice(5)}`]; if (!f) throw new Stop('path', 404);
       if (req.method === 'POST' && req.headers.get('origin') !== url.origin) throw new Stop('origin', 403);
       if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'x' })).success) throw new Stop('busy', 429);
-      let body = {}; if (req.method === 'POST') { const s = await req.text(); if (s.length > 4000) throw new Stop('big', 413); try { body = JSON.parse(s) || {}; } catch (e) { throw new Stop('json'); } }
+      let body = {}; if (req.method === 'POST') { const max = url.pathname === '/api/backup' ? 1500000 : 4000; if (+req.headers.get('content-length') > max * 3) throw new Stop('big', 413); const s = await req.text(); if (s.length > max) throw new Stop('big', 413); try { body = JSON.parse(s) || {}; } catch (e) { throw new Stop('json'); } }
       return json(await f(req, env, url.searchParams, body));
     } catch (e) { if (e instanceof Stop) return json({ error: e.code }, e.status); console.error(e); return json({ error: 'server' }, 500); }
   }

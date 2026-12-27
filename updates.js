@@ -24,6 +24,8 @@ window.UPDATES = {
       '練習で手順のタイムを計るとき、画面のどこを押しても止まります',
       '設定や記録などの画面は、右上の ✕ でいつでも閉じられます。下まで送らなくて済みます',
       '計測を止めたときに、下のボタンまで押されてしまうのを直しました',
+      '記録の画面を見やすくしました。上に成績、下に日ごとの回数と平均とタイムが並びます',
+      '「記録の控え」を足しました。使うと記録がサーバーにも自動で残り、アプリを消したり端末が変わったりしても、引き継ぎコードで戻せます',
       'このアップデートの一覧を足しました']],
       en: ['Clearer charts and timer', [
       'New chart: your average, the spread of your times and every personal best in one place. Drag across it to see a single solve',
@@ -41,6 +43,8 @@ window.UPDATES = {
       'Choose the size of the scramble text and picture in Settings',
       'Inspection and Splits on the timer screen are now proper buttons',
       'Stopping the timer no longer presses the button underneath',
+      'The solves screen is easier to read: your results on top, then each day with its count, mean and times',
+      'New Backup: your times are also kept on our server, so you can restore them with your transfer code after deleting the app or changing devices',
       'Added this list of updates']] },
     { id: '2026-12-26', ja: ['3D の見た目を新しく、記録の引っ越しも楽に', [
       '3D のキューブが、丸みとツヤのある見た目になりました',

@@ -1,4 +1,4 @@
-// キュブルタイマー: 画面と操作。記録はこの端末のブラウザの中 (localStorage) にだけ保存する。
+// キュブルタイマー: 画面と操作。記録はこの端末のブラウザの中 (localStorage) に保存する。控えを使う人の分だけ、サーバーにも置く (backup.js)。
 (() => {
   'use strict';
   const D = window.DATA, C = window.Cube, H = window.Holiday, Z = window.Puzzles;
@@ -10,14 +10,14 @@
   // ---- 保存するもの ----
   const S = Store.load();
   let warned = false;
-  function save() { if (!Store.save(S) && !warned) { warned = true; alert(T('saveFail')); } }
+  function save() { Backup.touch(); if (!Store.save(S) && !warned) { warned = true; alert(T('saveFail')); } }
   const ev = () => Z.EV[S.now.ev], evName = (id = S.now.ev) => Z.EV[id][lang() === 'ja' ? 'ja' : 'en'];
 
   // ---- ことば ----
   const X = {
     ja: { app: 'キュブルタイマー', settings: '設定', language: 'ことば', auto: '自動', close: '閉じる', exportT: '記録を残す', importT: '記録を読み込む', fShare: '共有して残す（ドライブなど）', fSave: 'ファイルを保存', fNote: 'すべての記録を 1 つのファイルにします。「共有して残す」で Google ドライブなどを選べます。', fNote0: 'すべての記録を 1 つのファイルにします。Google ドライブなどに入れておくと安心です。', fSaved: 'ファイルを保存しました', pickNote: '残しておいたファイルか、ほかのタイマーのファイル（csTimer の「ファイルに出力」、LastCube X・Twisty Timer のバックアップ）を選びます。', byText: '文字でコピー・貼り付けする', impAdd: 'いまの記録に足す', impRep: 'いまの記録と置き換える', impNote: '足すときは、同じ記録は増えません。設定はいまのままです。', impStop: 'やめる', cut: '文字が途中で切れているようです。ファイルで残して、ファイルで読み込んでください。', copy: 'コピー', copied: 'コピーしました',
       loadBtn: '読み込む', loaded: '読み込みました', badData: '読み込めませんでした', exportHint: '下の文字をコピーして残すこともできます。記録が多いと途中で切れることがあるので、ふだんはファイルがおすすめです。',
-      paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中だけに保存されます。「今日の1問」に参加したときだけ、名前とその 1 本のタイムを送ります。',
+      paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中に保存されます。端末の外に送るのは、「記録の控え」を使うときの記録と設定、「今日の1問」に参加したときの名前とその 1 本のタイムだけです。',
       count: '回数', best: '最速', mean: '平均', ok: 'OK', dnf: 'DNF', scramble: 'スクランブル', last100: '直近 100', all: '全部', step: '手目', aufNote: '上の面の向きは毎回変わります',
       theme: 'いろ', cur: '現在', single: '単発', timeL: 'タイム', live: '計測中の表示', live0: '0.1 秒まで', live1: '秒だけ', live2: '隠す', kStart: '開始・停止', kCancel: '取り消し', kDel: '直前を消す', kScr: 'スクランブル', prevScr: '前の', nextScr: '次の', recent: '最近の記録', spaceStart: 'スペースキーでスタート', spaceHold: 'スペースキーを長押し', anyStop: 'どのキーでもストップ', delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5',
       deco: 'ホリデーの飾り', deco1: 'いつも', deco2: 'なし', decoNote: '自動は 12 月 1 日〜31 日だけ。計測の画面のツリーを押すと、サンタが来ます。', decoShake: 'スマホを振ると吹雪になります。', merry: 'メリークリスマス！',
@@ -29,7 +29,7 @@
       fmTap: 'タップで解答を書く', fmHint: "回転記号で書きます（例 R U2 F' Rw x）。持ち替えは数えません。", fmLeft: '残り', fmOk: 'そろいました', fmBad: 'まだそろっていません', fmRead: '読めない記号があります', fmSave: '記録する', fmDnfAsk: 'この問題を DNF にして、次へ進みますか？', fmNote: '1 時間の目安です。過ぎても記録できます。' },
     en: { app: 'Kyuburu Timer', settings: 'Settings', language: 'Language', auto: 'Auto', close: 'Close', exportT: 'Back up your data', importT: 'Import data', fShare: 'Share the file (Drive etc.)', fSave: 'Save as a file', fNote: 'Puts all your data in one file. Share it to keep it in Google Drive and the like.', fNote0: 'Puts all your data in one file. Keep it somewhere safe, such as Google Drive.', fSaved: 'File saved', pickNote: 'Choose a file you saved here, or one from another timer: "Export to file" in csTimer, or a backup from LastCube X or Twisty Timer.', byText: 'Copy or paste as text', impAdd: 'Add to current data', impRep: 'Replace current data', impNote: 'Adding never duplicates a solve, and keeps your settings.', impStop: 'Cancel', cut: 'The text seems to be cut off. Please use a file instead.', copy: 'Copy', copied: 'Copied',
       loadBtn: 'Import', loaded: 'Imported', badData: 'Could not read that', exportHint: 'You can also copy the text below. Long text may get cut off, so a file is safer.',
-      paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored only on this device. Only when you join the Daily, your name and that one time are sent.',
+      paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored on this device. The only things sent out are your times and settings if you turn on Backup, and your name and that one time when you join the Daily.',
       count: 'Solves', best: 'Best', mean: 'Mean', ok: 'OK', dnf: 'DNF', scramble: 'Scramble', last100: 'Last 100', all: 'All', step: '', aufNote: 'The top layer is turned differently each time',
       theme: 'Colours', cur: 'current', single: 'single', timeL: 'time', live: 'While timing, show', live0: 'tenths', live1: 'seconds', live2: 'nothing', kStart: 'start / stop', kCancel: 'cancel', kDel: 'delete last', kScr: 'scramble', prevScr: 'prev', nextScr: 'next', recent: 'Recent', spaceStart: 'press space to start', spaceHold: 'hold space', anyStop: 'any key stops', delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5',
       deco: 'Holiday decorations', deco1: 'Always', deco2: 'Off', decoNote: 'Auto shows them from 1 to 31 December. Press the tree beside the timer to call Santa.', decoShake: 'Shake the phone for a blizzard.', merry: 'Merry Christmas!',
@@ -266,18 +266,25 @@
   }
 
   function vTimes() {
-    if (!S.times.length) return `<div class="row"><div class="h grow">${T('times')}</div></div><p class="muted" style="text-align:center;margin-top:60px">${T('noTimes')}</p>`;
+    if (!S.times.length) return `<div class="row"><div class="h grow">${T('times')}</div></div><p class="muted" style="text-align:center;margin-top:60px">${T('noTimes')}</p>${Backup.on() ? '' : `<button class="btn" data-a="dMoveOpen" style="margin-top:28px">${Backup.t('restore')}</button>`}`;
     const b = bestOf(), idx = S.times.map((x, i) => i);
     if (U.sort) idx.sort((p, q) => eff(S.times[p]) - eff(S.times[q]));
+    const cell = (i, nd) => { const x = S.times[i]; return `<button class="cell ${nd ? 'nd' : ''} ${eff(x) === b ? 'best' : ''} ${x.pen === 2 ? 'dnf' : ''} ${show(x).length > 7 ? 'long' : ''}" data-a="time" data-i="${i}"><b>${show(x)}</b><span>${dayText(x.at)}</span></button>`; };
+    const list = idx.slice(0, 400), sum = [[T('best'), fmt(b)], [aoName(n1()).toUpperCase(), fmt(ao(n1()))], ['AO12', fmt(ao(12))], [T('count'), S.times.length]];
+    let body = '';
+    if (U.sort) body = `<div class="grid">${list.map(i => cell(i)).join('')}</div>`;
+    else {   // 日ごとに見出しを付ける。回数と平均は、下で切れた日も 1 日ぶんで数える
+      const by = new Map(); S.times.forEach((x, i) => { const k = dayText(x.at); by.has(k) ? by.get(k).push(i) : by.set(k, [i]); }); let left = 400;
+      for (const is of by.values()) {
+        if (left <= 0) break; const at = S.times[is[0]].at, good = is.map(i => eff(S.times[i])).filter(isFinite);
+        const wd = dayText(at) === '—' ? '—' : new Date(at * 1000).toLocaleDateString(lang(), { ...(new Date(at * 1000).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }), month: 'numeric', day: 'numeric', weekday: 'short' });
+        body += `<div class="day"><b>${wd}</b><span>${F('solves', is.length)}${good.length ? ` ・ ${T('mean')} ${fmt(mean(good))}` : ''}</span></div><div class="grid">${is.slice(0, left).map(i => cell(i, true)).join('')}</div>`; left -= is.length;
+      }
+    }
     return `<div class="stack">
       <div class="row"><div class="h">${T('times')}</div><div class="grow"></div><div class="chips">${[T('byDate'), T('byTime')].map((t, i) => `<button class="chip ${U.sort === i ? 'on' : ''}" data-a="sort" data-i="${i}">${t}</button>`).join('')}</div></div>
-      <div class="notes">
-        <div class="note"><b>${T('count')}</b><span>${S.times.length}</span></div>
-        <div class="note" style="--c:var(--accent)"><b>${T('best')}</b><span>${fmt(b)}</span></div>
-        <div class="note" style="--c:var(--blue)"><b>${aoName(n1()).toUpperCase()}</b><span>${fmt(ao(n1()))}</span></div>
-        <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(ao(12))}</span></div>
-      </div>
-      <div class="grid">${idx.slice(0, 400).map(i => { const x = S.times[i]; return `<button class="cell ${eff(x) === b ? 'best' : ''} ${x.pen === 2 ? 'dnf' : ''} ${show(x).length > 7 ? 'long' : ''}" data-a="time" data-i="${i}"><b>${show(x)}</b><span>${dayText(x.at)}</span></button>`; }).join('')}</div>
+      <div class="sum ${sum.some(x => String(x[1]).length > 6) ? 'long' : ''}">${sum.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('')}</div>
+      ${Backup.card()}${body}
     </div>`;
   }
 
@@ -625,6 +632,7 @@
       <div class="small muted" style="margin-top:6px">${T('remNote')}</div>
       <div class="label" style="margin:18px 0 6px">${T('deco')}</div><div class="seg">${[T('auto'), T('deco1'), T('deco2')].map((t, i) => `<button class="${S.deco === i ? 'on' : ''}" data-a="deco" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="small muted" style="margin-top:6px">${T('decoNote')}${H.canShake ? (lang() === 'ja' ? '' : ' ') + T('decoShake') : ''}</div>
+      ${Backup.settings()}
       <div class="label" style="margin:18px 0 6px">${T('exportT')}</div><div class="small muted" style="margin-bottom:6px">${T(canFile() ? 'fNote' : 'fNote0')}</div>
       ${canFile() ? `<button class="btn soft" data-a="fShare" style="margin-bottom:6px">${T('fShare')}</button>` : ''}<button class="btn${canFile() ? '' : ' soft'}" data-a="fSave">${T('fSave')}</button>
       <div class="label" style="margin:18px 0 6px">${T('importT')}</div>
@@ -635,7 +643,6 @@
       <details style="margin-top:4px"><summary class="small muted" style="padding:8px 0;cursor:pointer">${T('byText')}</summary><div class="small muted" style="margin-bottom:6px">${T('exportHint')}</div>
       <textarea id="exp" readonly>${esc(JSON.stringify(S))}</textarea><button class="btn" data-a="copy" style="margin:6px 0 12px">${T('copy')}</button>
       <textarea id="imp" placeholder="${T('paste')}" style="min-height:70px"></textarea><button class="btn" data-a="import" style="margin-top:6px">${T('loadBtn')}</button></details>
-      <button class="btn" data-a="dMoveOpen" style="margin-top:8px">${Daily.moveT()}</button>
       <div class="card small muted" style="margin-top:8px">${T('homeHint')}</div>`;
   }
 
@@ -1004,9 +1011,7 @@
     impAdd() { const d = U.imp.d; U.imp = null; const res = Store.addData(S, d); if (!res) { renderModal(); return say(T('csFull')); } done(F('csDone', res.times, res.sess, res.slim)); },
     impRep() {
       if (!confirm(T('resetAsk'))) return;
-      const n = Store.shape(U.imp.d); U.imp = null; for (const k of Object.keys(n)) S[k] = n[k];
-      for (const k of ['known', 'ptimes', 'cres', 'myAlgs', 'qlog']) if (!Array.isArray(S[k])) S[k] = [];
-      S.insp = S.insp !== false; S.crossN = +S.crossN || 0; S.live = +S.live || 0; S.deco = +S.deco || 0; S.rem = +S.rem || 0; go(S.cur); done(T('loaded'));
+      const d = U.imp.d; U.imp = null; adopt(d); done(T('loaded'));
     },
     sess() { if (R.ph || R.insp) return; U.modal = { type: 'sess' }; renderModal(); paintIcons(); },
     // 種目を選ぶ: その種目の仕分けのうち、最後に記録した所へ。なければ作る
@@ -1049,6 +1054,12 @@
     qNext() { qNext(); setP(); render0(); },
     qPick(i) { const q = U.q; if (q.pick >= 0) return; q.pick = i; q.t = (now() - q.t0) / 1000; S.qlog.unshift({ c: q.c, ok: i === q.c, t: Math.round(q.t * 10) / 10, at: Math.floor(Date.now() / 1000) }); if (S.qlog.length > 2000) S.qlog.length = 2000; save(); buzz(i === q.c ? 15 : [30, 40, 30]); render0(); }
   };
+  // 書き出しや控えの中身で、設定ごと置き換える
+  function adopt(d) {
+    const n = Store.shape(d); for (const k of Object.keys(n)) S[k] = n[k];
+    for (const k of ['known', 'ptimes', 'cres', 'myAlgs', 'qlog']) if (!Array.isArray(S[k])) S[k] = [];
+    S.insp = S.insp !== false; S.crossN = +S.crossN || 0; S.live = +S.live || 0; S.deco = +S.deco || 0; S.rem = +S.rem || 0; go(S.cur);
+  }
   const say = m => { U.msg = m; const el = $('#setmsg'); if (el) { el.textContent = m; el.scrollIntoView({ block: 'center' }); } };
   const done = m => { U.msg = m; render(); say(m); };
   // ファイルか貼り付けの中身を読む。csTimer のものはすぐ足し、自分の書き出しなら「足す・置き換える」を聞く
@@ -1163,8 +1174,10 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__app = { S, U, R, M, ACT, render, press, release, REM, newScr, go, get scr() { return scr; }, get rem() { return rem; }, get P() { return P; } };   // 動作確認用
   H.init({ S, T, xmasLeft: k => F('xmasLeft', k), render: render0, view: () => U.view, modal: () => !!U.modal, busy: () => R.insp || R.ph > 0 || M.ph > 0 });
+  const app = { S, U, ACT, T, lang, esc, fmtT, render, renderModal, adopt, busy: () => R.insp || R.ph > 0 || M.ph > 0, look: () => ({ css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily }) };
+  Backup.init(app, Daily.acct);
   // 今日の 1 問: その種目の仕分けに切りかえて、もらった問題を出す。解いた 1 本は、ふだんの記録にも残る
-  if (Daily.init({ S, U, ACT, T, lang, esc, fmtT, render, renderModal, look: () => ({ css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily }),
+  if (Daily.init({ ...app,
     play(id, s) { if (S.now.ev !== id) go((S.sess.find(x => x.ev === id) || Store.add(S, id)).id); rem = null; stand = 0; if (held && held === scr) Deck.back(id, held); held = null; scr = s; hist.splice(0, hist.length, scr); hi = 0; Object.assign(R, { fresh: false, pb: false, goal: '' }); U.modal = null; U.view = 0; render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
     leave() { newScr(); hist.splice(0, hist.length, scr); hi = 0; },
     pen(p, i) { const x = S.times.find(y => y.at === p.at); if (x) { x.pen = i; save(); } } })) U.view = 4;

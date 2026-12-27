@@ -22,3 +22,6 @@ CREATE INDEX IF NOT EXISTS tries_user ON tries (user, day);
 CREATE TABLE IF NOT EXISTS scrambles (day INTEGER NOT NULL, ev TEXT NOT NULL, scr TEXT NOT NULL, PRIMARY KEY (day, ev)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS reports (user TEXT NOT NULL, name TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user, name, by)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS words (w TEXT PRIMARY KEY) WITHOUT ROWID; -- 名前に使えない言葉。= で始まるものは全体が一致したときだけ断る
+-- 記録の控え。owner は合言葉のハッシュ (users.id と同じ作り方。users になくてもよい)、dev は端末の番号、data は縮めた記録
+CREATE TABLE IF NOT EXISTS backups (owner TEXT NOT NULL, dev TEXT NOT NULL, n INTEGER NOT NULL, size INTEGER NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (owner, dev));
+CREATE INDEX IF NOT EXISTS backups_size ON backups (size);

@@ -1,0 +1,91 @@
+// 記録の控え: 使うと決めた人の記録を、まとめてサーバーにも置く。戻すときは引き継ぎコード (daily.js) を使う。
+// 控えは端末ごとに 1 つ。空の新しい端末や、もう 1 台の端末が、ほかの端末の控えを上書きすることはない。
+(root => {
+  'use strict';
+  // 続けて計っている間は 3 分ぶんをまとめて送る (サーバーの負担を減らすため)。画面を離れたときは、その場で送る
+  const KEY = 'kyuburu-backup-v1', GAP = 180000;
+  const X = {
+    ja: {
+      t: '記録の控え', off: '記録をサーバーにも自動で置きます。アプリを消したときや、端末が壊れたときに、引き継ぎコードで戻せます。', start: '控えを使う', restore: 'コードを入れて記録を戻す', code: '引き継ぎコードを見る', stop: '控えをやめて、サーバーから消す',
+      ok: (d, n) => `控えています ・ ${n} 件（${d}）`, wait: 'まだ送っていない記録があります。つながったときに自動で送ります。', none: '記録ができたら、自動で控えます。', full: 'いまは控えを置けません。設定の「記録を残す」で、ファイルに残してください。', big: '記録が多すぎて控えを置けません。設定の「記録を残す」で、ファイルに残してください。',
+      ask: '大事な記録に、控えを取りませんか', later: '今はしない', unseen: '引き継ぎコードを、まだ書きとめていません', unseenNote: '記録を戻すときに必要です。アプリを消すと、コードもいっしょに消えます。', show: 'コードを見る', wrote: '書きとめた', begun: '控えを始めました。下のコードを、メモアプリや紙など、このアプリの外に残してください。',
+      stopAsk: 'サーバーにある控えをすべて消しますか？ 元には戻せません。この端末の中の記録は残ります。\nほかの端末でも同じコードで控えを使っているときは、その端末でもやめてください。', stopNg: '消せませんでした。つながっているときに、もう一度お試しください。',
+      add: (n, d, same) => `控えの記録を、この端末に足しますか？（いちばん新しい控えは ${n} 件、${d}）${same ? '' : '\nこの端末の記録も、これからこのコードの控えに入ります。'}`, back: n => n ? `${n} 件の記録を戻しました` : '新しく足す記録はありませんでした', ng: '控えを読み込めませんでした。端末の空きが足りないか、ブラウザが古いようです。'
+    },
+    en: {
+      t: 'Backup', off: 'Your times are also kept on our server, automatically. If you delete the app or the device breaks, you can restore them with your transfer code.', start: 'Turn on backup', restore: 'Restore with a code', code: 'Show my transfer code', stop: 'Turn off and delete the backup',
+      ok: (d, n) => `Backed up ・ ${n} solves (${d})`, wait: 'Some times are not backed up yet. They will be sent when you are online.', none: 'Your times will be backed up once you have some.', full: 'The backup cannot be stored right now. Please export a file from Settings.', big: 'There are too many times to back up. Please export a file from Settings.',
+      ask: 'Keep a backup of your times?', later: 'Not now', unseen: 'You have not saved your transfer code yet', unseenNote: 'You need it to restore your times. If you delete the app, the code goes with it.', show: 'Show the code', wrote: 'I wrote it down', begun: 'Backup is on. Keep the code below somewhere outside this app, such as a notes app or on paper.',
+      stopAsk: 'Delete every backup on the server? This cannot be undone. Times on this device stay.\nIf another device uses backup with the same code, turn it off there too.', stopNg: 'Could not delete it. Please try again when you are online.',
+      add: (n, d, same) => `Add the backed-up times to this device? (The newest backup has ${n} solves, ${d})${same ? '' : '\nTimes on this device will also be backed up under this code from now on.'}`, back: n => n ? `Restored ${n} solves` : 'There were no new times to add', ng: 'Could not read the backup. This device may be out of storage, or the browser may be too old.'
+    }
+  };
+  let A, D, b = {}, ver = 0, timer = 0, run = Promise.resolve(), err = '';
+  try { b = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { b = {}; }
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(b)); } catch (e) { /* 残せなくても、その場では使える */ } };
+  const t = (k, ...a) => { const v = (X[A.lang()] || X.en)[k]; return typeof v === 'function' ? v(...a) : v; };
+  const newDev = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const total = () => A.S.sess.reduce((n, s) => n + s.times.length, 0), empty = () => !total() && !['ptimes', 'myAlgs', 'known', 'qlog', 'cres'].some(k => (A.S[k] || []).length);
+  const when = ms => new Date(ms).toLocaleString(A.lang(), { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+  // 縮めて文字にする。縮められない古いブラウザは、そのまま送る (先頭の 1 文字で見分ける)
+  const b64 = blob => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = ng; r.readAsDataURL(blob); });
+  async function pack(s) { const raw = new Blob([s]); if (!root.CompressionStream) return 'j' + await b64(raw); return 'g' + await b64(await new Response(raw.stream().pipeThrough(new CompressionStream('gzip'))).blob()); }
+  async function unpack(s) { const raw = new Blob([Uint8Array.from(atob(s.slice(1)), c => c.charCodeAt(0))]); return JSON.parse(await (s[0] === 'g' ? new Response(raw.stream().pipeThrough(new DecompressionStream('gzip'))) : raw).text()); }
+
+  // ---- 送る ----
+  const later = ms => { if (!timer) timer = setTimeout(() => { timer = 0; push(); }, ms); };
+  const push = () => (run = run.then(send, send));
+  async function send() {
+    if (!b.on || !b.dirty || empty()) return;
+    if (A.busy()) return later(5000);   // 計っている間は動かさない
+    const uid = D.uid(true), mark = ver, n = total();
+    // 記録が急に半分より減ったら、まちがいかもしれない。前の控えは残して、新しい控えを作る
+    if (!b.dev || (b.n >= 20 && n < b.n / 2)) { b.dev = newDev(); b.n = 0; keep(); }
+    try {
+      await D.call('POST', 'backup', { dev: b.dev, n, data: await pack(JSON.stringify(A.S)) }, uid, 60000);
+      b.at = Date.now(); b.n = n; err = ''; if (ver === mark) b.dirty = 0; keep(); if (b.dirty) later(GAP);
+      if (b.old) { await D.call('POST', 'unbackup', { dev: b.dev }, b.old); delete b.old; keep(); }   // 前のコードで置いた、この端末の控えを片付ける
+    } catch (e) { err = e.code === 'big' || e.code === 'full' ? e.code : ''; if (e.code === 'busy') later(60000); }
+    const el = document.querySelector('#bkst'); if (el) el.textContent = status();
+  }
+  const status = () => err ? t(err) : b.dirty && !empty() ? t('wait') : b.at ? t('ok', when(b.at), b.n) : t('none');
+
+  // ---- 画面 ----
+  const settings = () => `<div class="label" style="margin:18px 0 6px">${t('t')}</div>${b.on
+    ? `<div class="card" style="--c:var(--accent);margin:0 0 6px"><div class="small" id="bkst" role="status">${status()}</div>${b.seen ? '' : `<div class="small" style="color:var(--orange);margin-top:4px">${t('unseen')}</div>`}</div>
+      <button class="btn soft" data-a="dMoveOpen">${t('code')}</button><button class="btn" data-a="bkStop" style="margin-top:6px">${t('stop')}</button>`
+    : `<div class="small muted" style="margin-bottom:6px">${t('off')}</div><button class="btn soft" data-a="bkStart">${t('start')}</button><button class="btn" data-a="dMoveOpen" style="margin-top:6px">${t('restore')}</button>`}`;
+  // 記録の画面に出す案内。使うかどうかを一度だけ聞き、使う人にはコードを書きとめるまで知らせる
+  function card() {
+    if (b.on ? b.seen : b.no || total() < 5) return '';
+    const [h, p, x, y] = b.on ? ['unseen', 'unseenNote', '', `<button class="btn main grow" data-a="dMoveOpen">${t('show')}</button>`] : ['ask', 'off', `<button class="btn grow" data-a="bkNo">${t('later')}</button>`, `<button class="btn main grow" data-a="bkStart">${t('start')}</button>`];
+    return `<div class="card" id="bkcard" style="--c:var(${b.on ? '--orange' : '--accent'})"><b>${t(h)}</b><p class="small muted" style="margin:4px 0 10px">${t(p)}</p><div class="row">${x}${y}</div></div>`;
+  }
+  const ACT = {
+    bkStart() { D.uid(true); b = { on: 1, dirty: 1, dev: newDev() }; ver++; keep(); push(); A.render(); A.ACT.dMoveOpen(); },
+    bkNo() { b.no = 1; keep(); A.render(); },
+    bkSeen() { b.seen = 1; keep(); A.U.modal = null; A.render(); },
+    async bkStop() {
+      if (!confirm(t('stopAsk'))) return;
+      await (run = run.catch(() => {}).then(async () => { try { if (b.old) await D.call('POST', 'unbackup', { dev: b.dev }, b.old); await D.call('POST', 'unbackup', {}); b = { no: 1 }; err = ''; keep(); } catch (e) { alert(t('stopNg')); } }));
+      A.render();
+    }
+  };
+  root.Backup = {
+    init(a, daily) {
+      A = a; D = daily; Object.assign(a.ACT, ACT); if (b.dirty) later(3000);
+      addEventListener('online', () => b.dirty && push()); document.addEventListener('visibilitychange', () => b.dirty && push());
+    },
+    touch() { if (!b.on) return; ver++; if (!b.dirty) { b.dirty = 1; keep(); } later(GAP); },
+    settings, card, t, on: () => !!b.on, seen: () => !!b.seen,
+    // ---- 戻す ----
+    async peek(uid) { return (await D.call('GET', 'backup', null, uid)).list.filter(x => uid !== D.uid() || x.dev !== b.dev); },
+    ask: (l, same) => t('add', l[0].n, when(l[0].at), same),
+    // 全部そろって読めてから、はじめて端末の記録にさわる
+    async pull(uid, l) { const out = []; for (const x of l) out.push(await unpack((await D.call('GET', 'backup?dev=' + x.dev, null, uid, 60000)).data)); return out; },
+    // 足した数を返す。だめなら false。何もない端末には、いちばん新しい控えの設定ごと入れる
+    apply(ds) { const had = total(); if (empty() && ds.length) A.adopt(ds[0]); for (const d of ds) if (!Store.addData(A.S, d)) return false; return total() - had; },
+    joined(old) { if (old && b.on && !b.old) b.old = old; Object.assign(b, { on: 1, seen: 1, dirty: 1 }); delete b.no; ver++; keep(); push(); }
+  };
+})(window);
