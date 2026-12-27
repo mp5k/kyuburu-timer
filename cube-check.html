@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f1f28">
+<meta name="robots" content="noindex">
+<title>スマートキューブの接続確認 ・ キュブルタイマー</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root {
+  --bg: #1f1f28; --surface: #2a2a37; --line: #363646; --fg: #dcd7ba; --muted: #9a988c;
+  --accent: #e6c384; --green: #98bb6c; --red: #e46876; --orange: #ffa066;
+  --mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  --r: 14px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); color: var(--fg); }
+body { margin: 0 auto; max-width: 480px; font: 15px/1.5 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; overflow-wrap: anywhere;
+  padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+button, input, textarea { font: inherit; color: var(--fg); }
+a { color: var(--muted); text-decoration: none; font-size: 13px; display: inline-block; padding: 6px 0; }
+h1 { font-size: 18px; margin: 4px 0 12px; }
+h2 { font-size: 12px; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+[hidden] { display: none !important; }
+.card { background: var(--surface); border-radius: var(--r); padding: 13px 14px; margin-top: 12px; }
+dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 0; font-size: 13px; }
+dt { color: var(--muted); } dd { margin: 0; }
+.btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 11px 6px; margin-top: 12px; background: var(--line); cursor: pointer; }
+.btn.main { background: var(--accent); color: var(--bg); font-weight: 700; }
+.btn:disabled { opacity: .4; cursor: default; }
+.row { display: flex; gap: 8px; } .row .btn { flex: 1; min-width: 0; }
+.note { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.warn { color: var(--orange); } .bad { color: var(--red); } .good { color: var(--green); }
+input, textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-family: var(--mono); font-size: 16px; }
+textarea { font-size: 12px; margin-top: 10px; resize: vertical; }
+/* 展開図は U / L F R B / D の並び。マスの大きさを幅に合わせて、320px でもはみ出さないようにする */
+.net { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.face { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 2px; }
+.face i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
+.moves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 6px; margin: 8px 0 0; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.moves small { color: var(--muted); font-size: 10px; margin-left: 4px; }
+.quat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-family: var(--mono); font-size: 13px; }
+</style>
+</head>
+<body>
+<a href="./">‹ キュブルタイマー</a>
+<h1>スマートキューブの接続確認</h1>
+
+<div class="card">
+  <h2>この端末</h2>
+  <dl>
+    <dt>Bluetooth の機能</dt><dd id="eBt">-</dd>
+    <dt>利用できる状態</dt><dd id="eAvail">確認中</dd>
+    <dt>広告の受信</dt><dd id="eAdv">-</dd>
+    <dt>専用アプリ</dt><dd id="eApp">-</dd>
+  </dl>
+  <p class="note warn" id="eMsg" hidden>Android は Chrome、iPhone はキュブルのアプリで開いてください。Bluetooth がオフのときは、オンにしてください。</p>
+</div>
+
+<button class="btn main" id="connect" disabled>キューブにつなぐ</button>
+<p class="note" id="status" role="status"></p>
+<p class="note bad" id="error" hidden></p>
+
+<form class="card" id="macForm" hidden novalidate>
+  <h2>MAC アドレスを入力してください</h2>
+  <input id="macInput" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+  <p class="note">自動で取れませんでした。Android の Chrome では、chrome://flags の「Experimental Web Platform features」を Enabled にして開き直すと自動で取れることがあります。手で調べるときは chrome://bluetooth-internals の Devices に出ます。</p>
+  <p class="note bad" id="macErr" hidden>2 桁ずつ 6 組 (例 AA:BB:CC:DD:EE:FF) で入力してください。</p>
+  <div class="row"><button class="btn" type="button" id="macCancel">取り消し</button><button class="btn main">決定</button></div>
+</form>
+
+<div id="live" hidden>
+  <div class="card">
+    <h2>キューブ</h2>
+    <dl>
+      <dt>機器名</dt><dd id="iName">-</dd>
+      <dt>通信方式</dt><dd id="iProto">-</dd>
+      <dt>MAC の取得</dt><dd id="iMac">-</dd>
+      <dt>電池</dt><dd id="iBatt">-</dd>
+      <dt>ハード</dt><dd id="iHw">-</dd>
+      <dt>ジャイロ</dt><dd id="iGyro">-</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>いまの状態 <span id="solved"></span></h2>
+    <div class="net" id="net"></div>
+  </div>
+  <div class="card">
+    <h2>回した手 (新しい順、小さい数字は直前からの ms)</h2>
+    <dl><dt>合計の手数</dt><dd id="mTotal">0</dd><dt>serial の抜け</dt><dd id="mGap">0</dd><dt>切断の回数</dt><dd id="mDrop">0</dd></dl>
+    <ol class="moves" id="moves"></ol>
+  </div>
+  <div class="card">
+    <h2>ジャイロ <span id="gHz"></span></h2>
+    <div class="quat"><span id="qx">x -</span><span id="qy">y -</span><span id="qz">z -</span><span id="qw">w -</span></div>
+  </div>
+  <button class="btn" id="reload">いまの状態を読み直す</button>
+  <button class="btn" id="reset" hidden>そろった状態として覚え直す</button>
+  <div class="card" id="resetAsk" hidden>
+    <p class="note">キューブが本当にそろっていることを確かめてください。いまの状態を「そろった状態」としてキューブに覚えさせます。</p>
+    <div class="row"><button class="btn" id="resetNo">やめる</button><button class="btn main" id="resetYes">覚え直す</button></div>
+  </div>
+  <button class="btn" id="cut">切る</button>
+</div>
+
+<button class="btn" id="copy">結果をコピー</button>
+<p class="note" id="copied"></p>
+<textarea id="report" rows="9" readonly hidden></textarea>
+
+<script src="smartcube.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+// 変わったときだけ書き換える。ジャイロの更新が多くても描き直しを増やさないため
+const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+const COLORS = { U: '#f4f4f4', R: '#d9342b', F: '#1fa84a', D: '#f6d21f', L: '#f28a1e', B: '#2563c9' };
+const STATUS = { 'Select your cube…': 'キューブを選んでください', 'Reading advertisements…': '広告データを読んでいます…',
+  'Connecting…': 'つないでいます…', 'Verifying connection…': 'データを確かめています…' };
+const MAC_KEY = 'smartcube-ble-mac:';
+const isApp = /KyuburuiOS/.test(navigator.userAgent);
+
+let conn = null, sub = null, busy = false, dirty = false, available = null;
+let info = {}, facelets = '', moves = [], total = 0, gaps = 0, drops = 0, lastSerial = null, lastMove = null;
+let quat = null, gyroCount = 0, gyroTimes = [], gyroHz = 0, lastError = '';
+let macResolve = null, macManual = false, macCanceled = false, askTimer = 0;
+
+// 画面の部品は最初に 1 回だけ作る
+const faces = {};
+for (const [f, col, row] of [['U', 2, 1], ['L', 1, 2], ['F', 2, 2], ['R', 3, 2], ['B', 4, 2], ['D', 2, 3]]) {
+  const d = document.createElement('div'); d.className = 'face'; d.style.gridArea = `${row} / ${col}`;
+  for (let i = 0; i < 9; i++) d.append(document.createElement('i'));
+  $('net').append(d); faces[f] = d;
+}
+const cells = Array.from({ length: 60 }, () => {
+  const li = document.createElement('li'), m = document.createElement('span'), t = document.createElement('small');
+  li.append(m, t); li.hidden = true; $('moves').append(li);
+  return { li, m, t };
+});
+
+const draw = () => { if (!dirty) { dirty = true; requestAnimationFrame(render); } };
+
+function render() {
+  dirty = false;
+  set($('iName'), info.name || '-');
+  set($('iProto'), info.proto || '-');
+  set($('iMac'), info.mac || '-');
+  set($('iBatt'), info.battery == null ? '-' : info.battery + '%');
+  const h = info.hw || {};
+  set($('iHw'), [h.hardwareName, h.hardwareVersion && 'HW ' + h.hardwareVersion, h.softwareVersion && 'SW ' + h.softwareVersion, h.productDate].filter(Boolean).join(' / ') || '-');
+  set($('iGyro'), info.gyro === undefined ? '-' : (info.gyro ? 'あり' : 'なし') + ` (受信 ${gyroCount} 回)`);
+
+  // 2×2 は 24 文字で来る
+  const n = facelets.length === 24 ? 2 : 3;
+  let solved = facelets.length > 0;
+  'URFDLB'.split('').forEach((f, k) => {
+    const s = facelets.slice(k * n * n, (k + 1) * n * n);
+    if (s && s !== s[0].repeat(s.length)) solved = false;
+    faces[f].style.setProperty('--n', n);
+    [...faces[f].children].forEach((c, i) => { c.hidden = i >= n * n; c.style.background = COLORS[s[i]] || ''; });
+  });
+  set($('solved'), !facelets ? '(まだ届いていません)' : solved ? '・そろっている' : '・そろっていない');
+  $('solved').className = solved ? 'good' : '';
+
+  set($('mTotal'), String(total));
+  set($('mGap'), String(gaps));
+  set($('mDrop'), String(drops));
+  cells.forEach((c, i) => {
+    const m = moves[i];
+    c.li.hidden = !m;
+    if (m) { set(c.m, m.move); set(c.t, m.gap == null ? '-' : String(m.gap)); }
+  });
+
+  set($('gHz'), `・${gyroTimes.length} 回/秒`);
+  if (quat) for (const k of ['x', 'y', 'z', 'w']) set($('q' + k), `${k} ${quat[k].toFixed(2)}`);
+
+  const c = conn && conn.capabilities;
+  $('connect').disabled = busy || !!conn || !usable();
+  $('reload').disabled = !conn;
+  $('cut').disabled = !conn;
+  $('reset').hidden = !(c && c.reset);
+  if (!conn) $('resetAsk').hidden = true;
+}
+
+// 直近 1 秒の回数。止まったら 0 に戻るように時間でも見直す
+function trimGyro() {
+  const limit = performance.now() - 1000;
+  while (gyroTimes.length && gyroTimes[0] < limit) gyroTimes.shift();
+}
+setInterval(() => { if (gyroTimes.length) { trimGyro(); draw(); } }, 500);
+
+function fail(e) {
+  lastError = `${(e && e.name) || 'Error'}: ${(e && e.message) || e}`;
+  set($('error'), lastError); $('error').hidden = false;
+}
+
+/* ---------- 環境 ---------- */
+const hasBt = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+const advText = !window.BluetoothDevice ? '不明' : 'watchAdvertisements' in window.BluetoothDevice.prototype ? 'あり' : 'なし';
+const availText = () => !hasBt ? '-' : available === true ? 'はい' : available === false ? 'いいえ' : '不明';
+const usable = () => hasBt && !!window.SmartCube && available !== false;
+
+function showEnv() {
+  set($('eBt'), hasBt ? 'あり' : 'なし');
+  set($('eAvail'), availText());
+  set($('eAdv'), advText);
+  set($('eApp'), isApp ? 'はい' : 'いいえ');
+  $('eMsg').hidden = hasBt && available !== false;
+  if (!window.SmartCube) fail(Error('smartcube.js を読み込めませんでした'));
+  draw();
+}
+async function checkEnv() {
+  if (hasBt && navigator.bluetooth.getAvailability) {
+    try { available = await navigator.bluetooth.getAvailability(); } catch (e) { available = null; }
+    if (navigator.bluetooth.addEventListener) navigator.bluetooth.addEventListener('availabilitychanged', e => { available = e.value; showEnv(); });
+  }
+  showEnv();
+}
+
+/* ---------- MAC の手入力 ---------- */
+function closeMac(value) {
+  const r = macResolve;
+  macResolve = null; $('macForm').hidden = true;
+  if (r) r(value);
+}
+function askMac(device, isFallback) {
+  // 広告を受けられる端末では、もう少し待つと自動で取れることがあるので、1 回目は聞かない
+  if (!isFallback && typeof device.watchAdvertisements === 'function') return Promise.resolve(null);
+  // 取り消したあとにもう一度呼ばれても聞き直さない
+  if (macCanceled) return Promise.resolve(null);
+  return new Promise(resolve => {
+    macResolve = resolve;
+    $('macForm').hidden = false; $('macErr').hidden = true;
+    $('macForm').scrollIntoView({ block: 'nearest' });
+  });
+}
+$('macForm').addEventListener('submit', e => {
+  e.preventDefault();
+  // 区切りは : と - と無しのどれでも受ける
+  const v = $('macInput').value.trim();
+  if (!/^([0-9a-f]{2}([:-]?))([0-9a-f]{2}\2){4}[0-9a-f]{2}$/i.test(v)) { $('macErr').hidden = false; return; }
+  macManual = true;
+  closeMac(v.replace(/[:-]/g, '').match(/../g).join(':').toUpperCase());
+});
+$('macCancel').addEventListener('click', () => { macCanceled = true; closeMac(null); });
+
+// この端末に前から覚えている MAC。部品は広告、記録の順に使うので、同じ値ならそう表示する
+function cachedMacs() {
+  try { return Object.keys(localStorage).filter(k => k.startsWith(MAC_KEY)).map(k => localStorage.getItem(k)); } catch (e) { return []; }
+}
+
+/* ---------- 接続 ---------- */
+function resetData() {
+  info = {}; facelets = ''; moves = []; total = 0; gaps = 0; lastSerial = null; lastMove = null;
+  quat = null; gyroCount = 0; gyroTimes = []; gyroHz = 0;
+  $('qx').textContent = 'x -'; $('qy').textContent = 'y -'; $('qz').textContent = 'z -'; $('qw').textContent = 'w -';
+}
+
+function send(type) {
+  if (conn) conn.sendCommand({ type }).catch(fail);
+}
+
+function ended() {
+  if (sub) sub.unsubscribe();
+  sub = null; conn = null; clearTimeout(askTimer);
+  trimGyro(); draw();
+}
+
+function onEvent(e) {
+  if (e.type === 'MOVE') {
+    total++;
+    if (e.serial != null) {
+      if (lastSerial != null) { const g = (e.serial - lastSerial - 1) & 0xFF; if (g < 128) gaps += g; }
+      lastSerial = e.serial;
+    }
+    // キューブの時計があれば、まとめて届いても間隔がずれないのでそちらを使う
+    const gap = !lastMove ? null : e.cubeTimestamp != null && lastMove.cubeTimestamp != null
+      ? e.cubeTimestamp - lastMove.cubeTimestamp : e.timestamp - lastMove.timestamp;
+    lastMove = e;
+    moves.unshift({ move: e.move.trim(), gap: gap == null ? null : Math.round(gap) });
+    moves.length = Math.min(moves.length, 60);
+    // 手のあとに状態を送ってこない機種があるので、手が止まったら読み直す
+    clearTimeout(askTimer);
+    if (conn.capabilities.facelets) askTimer = setTimeout(() => send('REQUEST_FACELETS'), 300);
+  } else if (e.type === 'FACELETS') {
+    facelets = e.facelets;
+  } else if (e.type === 'GYRO') {
+    quat = e.quaternion; gyroCount++; info.gyro = true;
+    gyroTimes.push(performance.now()); trimGyro();
+    gyroHz = gyroTimes.length;
+  } else if (e.type === 'BATTERY') {
+    info.battery = e.batteryLevel;
+  } else if (e.type === 'HARDWARE') {
+    info.hw = e;
+    if (typeof e.gyroSupported === 'boolean') info.gyro = e.gyroSupported || gyroCount > 0;
+  } else if (e.type === 'DISCONNECT') {
+    lost();
+    return;
+  }
+  draw();
+}
+
+// 自分で切ったときは先に購読をやめるので、ここに来るのは意図しない切断だけ
+function lost() {
+  if (!conn) return;
+  drops++;
+  set($('status'), '切断されました。もう一度つなげます。');
+  ended();
+}
+
+$('connect').addEventListener('click', async () => {
+  if (busy || conn) return;
+  busy = true; macManual = false; macCanceled = false; lastError = '';
+  $('error').hidden = true; set($('copied'), '');
+  const before = cachedMacs();
+  draw();
+  try {
+    const c = await window.SmartCube.connectSmartCube({
+      macAddressProvider: askMac,
+      onStatus: s => set($('status'), STATUS[s] || s.replace(/^Testing address \((.*)\)…$/, 'アドレスを試しています ($1)…'))
+    });
+    resetData();
+    conn = c;
+    const mac = c.deviceMAC;
+    info.name = c.deviceName;
+    info.proto = `${c.protocol.name} (${c.protocol.id})`;
+    info.macHow = !mac ? '不要 (この方式は使わない)' : macManual ? '手入力' : before.includes(mac) ? '自動 (前回覚えた値と同じ)' : '自動 (広告データなど)';
+    info.mac = mac ? `${info.macHow}・末尾 ${mac.slice(-5)}` : info.macHow;
+    info.gyro = c.capabilities.gyroscope;
+    $('live').hidden = false;
+    set($('status'), 'つながりました');
+    sub = c.events$.subscribe({ next: onEvent, error: e => { fail(e); lost(); }, complete: lost });
+    // 接続の途中で届いた分は受け取れないので、もう一度たずねる
+    for (const [type, ok] of [['REQUEST_HARDWARE', c.capabilities.hardware], ['REQUEST_FACELETS', c.capabilities.facelets], ['REQUEST_BATTERY', c.capabilities.battery]]) {
+      if (ok && conn === c) await c.sendCommand({ type }).catch(fail);
+    }
+  } catch (e) {
+    // 機器の選択や MAC の入力をやめたのは失敗にしない
+    if (macCanceled || (e && (e.name === 'AbortError' || /cancell?ed|キャンセル|取り消/i.test(e.message)))) set($('status'), '取り消しました');
+    else { set($('status'), 'つなげませんでした'); fail(e); }
+  } finally {
+    closeMac(null);
+    busy = false; draw();
+  }
+});
+
+$('reload').addEventListener('click', () => { send('REQUEST_FACELETS'); send('REQUEST_BATTERY'); });
+$('reset').addEventListener('click', () => { $('resetAsk').hidden = false; });
+$('resetNo').addEventListener('click', () => { $('resetAsk').hidden = true; });
+$('resetYes').addEventListener('click', async () => {
+  $('resetAsk').hidden = true;
+  if (!conn) return;
+  try {
+    await conn.sendCommand({ type: 'REQUEST_RESET' });
+    setTimeout(() => send('REQUEST_FACELETS'), 500);
+  } catch (e) { fail(e); }
+});
+$('cut').addEventListener('click', async () => {
+  const c = conn;
+  if (!c) return;
+  ended();
+  set($('status'), '切りました');
+  try { await c.disconnect(); } catch (e) { fail(e); }
+});
+
+/* ---------- 結果のコピー ---------- */
+function report() {
+  const ua = navigator.userAgent;
+  const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : 'その他';
+  const browser = isApp ? '専用アプリ' : (ua.match(/(Chrome|CriOS|Firefox|Version)\/(\d+)/) || []).slice(1).join(' ') || '不明';
+  const text = [
+    `環境: ${os} / ${browser}`,
+    `Bluetooth: ${hasBt ? 'あり' : 'なし'} / 利用可: ${availText()} / 広告の受信: ${advText}`,
+    `機器名: ${info.name || '-'}`,
+    `方式: ${info.proto || '-'}`,
+    `MAC の取得: ${info.macHow || '-'}`,
+    `手数: ${total} / serial の抜け: ${gaps} / 切断: ${drops} 回`,
+    `ジャイロ: ${gyroCount ? `約 ${gyroHz} 回/秒 (受信 ${gyroCount} 回)` : '受信なし'}`,
+    `最後のエラー: ${lastError || 'なし'}`
+  ].join('\n');
+  // エラー文に MAC が混じっても外へ出さない
+  return text.replace(/([0-9A-F]{2}[:-]){5}[0-9A-F]{2}/gi, '(MAC)');
+}
+$('copy').addEventListener('click', async () => {
+  const box = $('report');
+  box.value = report(); box.hidden = false;
+  let ok = false;
+  try { await navigator.clipboard.writeText(box.value); ok = true; }
+  catch (e) { box.select(); ok = document.execCommand('copy'); }
+  set($('copied'), ok ? 'コピーしました' : 'コピーできませんでした。下の文を長押しでコピーしてください');
+});
+
+render();
+checkEnv();
+})();
+</script>
+</body>
+</html>
