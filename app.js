@@ -210,6 +210,7 @@
     const m = $('#modal');
     m.classList.toggle('on', !!U.modal);
     m.innerHTML = U.modal ? `<div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, ...Daily.modals }[U.modal.type]()}</div>` : '';
+    if (U.modal && U.modal.type === 'settings') paint();
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
     if (U.modal && U.modal.type === 'dresult') Daily.draw();
@@ -218,6 +219,12 @@
   // いまの種目と仕分け。押すと切り替えの画面が出る
   const evChip = () => `<button class="evchip ${evName().length > 5 ? 'long' : ''}" data-a="sess"><canvas data-ev="${S.now.ev}"></canvas><div><b>${esc(evName())}</b>${S.now.name || S.sess.filter(s => s.ev === S.now.ev).length > 1 ? `<span>${esc(sessName(S.now))}</span>` : ''}</div><i>▼</i></button>`;
   const scrSize = s => { const n = s.split(/\s+/).length; return n > 75 ? 'xl' : n > 45 ? 'l' : n > 30 ? 'm' : ''; };
+  // 計測の画面の下の切り替え。絵は計測の輪を小さくしたもの: 下見は 15 本の目盛り、段階ごとは 4 色の輪。押した直後だけ、時計回りに灯る
+  const MODEPIC = {
+    insp: Array.from({ length: 15 }, (_, k) => `<path d="M14 1.6V${k % 5 ? 4.6 : 5.8}" transform="rotate(${k * 24} 14 14)" style="--d:${k * 24}ms"/>`).join('') + '<text x="14" y="17.2" text-anchor="middle">15</text>',
+    split: [[0, 0.19], [0.19, 0.6], [0.6, 0.82], [0.82, 1]].map(([a, z], k) => `<circle cx="14" cy="14" r="10.6" pathLength="100" stroke-dasharray="${((z - a) * 100 - 5).toFixed(1)} 100" transform="rotate(${(a * 360 - 81).toFixed(1)} 14 14)" style="--k:${COLORS[k]};--d:${k * 90}ms"/>`).join('')
+  };
+  const modeSw = (a, on, t) => `<button class="sw${U.sw === a ? ' lit' : ''}" role="switch" aria-checked="${!!on}" data-a="${a}"><svg viewBox="0 0 28 28" aria-hidden="true">${MODEPIC[a]}</svg><span>${t}</span></button>`;
   function vTimer() {
     const a5 = ao(n1()), a12 = ao(12), b = bestOf(), last = S.times[0];
     return `<div class="timer">
@@ -230,7 +237,7 @@
           <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(a12)}</span></div>
           <div class="note" style="--c:var(--accent)"><b>${T('best').toUpperCase()}</b><span>${fmt(b)}</span></div>
         </div>
-        ${ev().noInsp ? '<div style="height:10px"></div>' : `<div class="modes"><button class="btn" data-a="insp" ${S.insp ? 'data-on' : ''}>${S.insp ? T('inspOn') : T('inspOff')}</button>${canSplit() ? `<button class="btn" data-a="split" ${S.split ? 'data-on' : ''}>${S.split ? T('spOn') : T('spOff')}</button>` : ''}</div>`}
+        ${ev().noInsp ? '<div style="height:10px"></div>' : `<div class="modes">${modeSw('insp', S.insp, lang() === 'ja' ? 'インスペクション' : 'Inspection')}${canSplit() ? modeSw('split', S.split, lang() === 'ja' ? '段階ごと' : 'Splits') : ''}</div>`}
       </div>
       <div class="side">${sidePanel(b)}</div></div>`;
   }
@@ -546,6 +553,8 @@
       <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="words">${THEMES.map(([v, ja, en]) => `<button class="${S.theme === v ? 'on' : ''}" data-a="theme" data-v="${v}">${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('live')}</div><div class="seg">${[T('live0'), T('live1'), T('live2')].map((t, i) => `<button class="${S.live === i ? 'on' : ''}" data-a="live" data-i="${i}">${t}</button>`).join('')}</div>
+      ${[['scrSz', lang() === 'ja' ? 'スクランブルの文字' : 'Scramble text', 3], ['netSz', lang() === 'ja' ? '展開図' : 'Scramble picture', 4]].map(([k, t, n]) => `<div class="label" style="margin:18px 0 6px">${t}</div><div class="seg">${(lang() === 'ja' ? ['小', '標準', '大', 'なし'] : ['Small', 'Normal', 'Large', 'Off']).slice(0, n).map((x, i) => `<button class="${(S[k] ?? 1) === i ? 'on' : ''}" data-a="${k}" data-i="${i}">${x}</button>`).join('')}</div>`).join('')}
+      <div class="card pv" aria-hidden="true"><div class="scr ${scrSize(scr)}">${esc(scr)}</div>${S.netSz === 3 ? '' : '<canvas id="pvnet"></canvas>'}</div>
       <div class="label" style="margin:18px 0 6px">${lang() === 'ja' ? '下見（インスペクション）' : 'Inspection'}</div><div class="seg">${(lang() === 'ja' ? ['なし', '15 秒'] : ['Off', '15 s']).map((t, i) => `<button class="${(S.insp ? 1 : 0) === i ? 'on' : ''}" data-a="inspSet" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('sp')}</div><div class="seg">${[T('spOff'), T('spOn')].map((t, i) => `<button class="${(S.split ? 1 : 0) === i ? 'on' : ''}" data-a="splitSet" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="small muted" style="margin-top:6px">${T('spNote')}</div>
@@ -594,10 +603,15 @@
     P.cur = P.e.apply(P.e.clone(P.base), P.toks.slice(0, P.i));
   }
 
+  // 計測の画面の、スクランブルの文字と展開図の大きさ (設定で選ぶ)。0 小 / 1 標準 / 2 大、展開図は 3 で出さない
+  const SCRK = [0.85, 1, 1.25], NETK = [0.75, 1, 1.35], netK = () => NETK[S.netSz] || 1;
+  const sizes = () => { const d = document.documentElement; d.style.setProperty('--sk', SCRK[S.scrSz] || 1); d.classList.toggle('nonet', S.netSz === 3); };
   function paint() {
-    const net = $('#net');
+    const net = S.netSz === 3 ? null : $('#net');
     if (net) {
-      const q = Z.ratio(S.now.ev), big = scrSize(scr), low = innerHeight < 690 && innerWidth < 860, h = Math.min(low ? (big ? 64 : 88) : big ? 104 : 135, (net.parentElement.clientWidth - 20) / q), w = h * q;
+      const q = Z.ratio(S.now.ev), big = scrSize(scr), low = innerHeight < 690 && innerWidth < 860, h0 = Math.min((low ? (big ? 64 : 88) : big ? 104 : 135) * netK(), (net.parentElement.clientWidth - 20) / q);
+      // 大きくしたときは、画面からはみ出すぶんだけ縮める
+      net.style.height = h0 + 'px'; const vw = $('#view'), over = netK() > 1 ? Math.max(0, vw.scrollHeight - vw.clientHeight) : 0, h = Math.max(60, h0 - over), w = h * q;
       net.style.width = w + 'px'; net.style.height = h + 'px';
       const [ctx] = fit(net); Z.drawNet(ctx, S.now.ev, scr, w, h, stickers()); if (Math.abs(q - 4 / 3) < 0.01) H.capNet(ctx, w / 12);
     }
@@ -609,6 +623,8 @@
       const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
       document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && P.playing ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
     }
+    const pv = $('#pvnet');
+    if (pv) { const q = Z.ratio(S.now.ev), h = Math.min((scrSize(scr) ? 104 : 135) * netK(), (pv.parentElement.clientWidth - 20) / q); pv.style.width = h * q + 'px'; pv.style.height = h + 'px'; const [ctx] = fit(pv); Z.drawNet(ctx, S.now.ev, scr, h * q, h, stickers()); }
     const mcv = $('#mcv');
     if (mcv && U.modal) { const [ctx, w, h] = fit(mcv); Z.draw3d(ctx, S.now.ev, U.modal.scr, w, h, { ...VW.mcv, palette: stickers() }); }
     const ch = $('#chart'); if (ch) drawChart(ch);
@@ -873,8 +889,10 @@
       cancelAnimationFrame(VW.raf); const v = VW.mcv, a = { ...v }, clock = S.now.ev === 'clock', to = clock ? { yaw: a.yaw + 180, pitch: a.pitch } : { yaw: a.yaw, pitch: Math.abs(a.pitch) < 10 ? -28 : -a.pitch }, t0 = now();
       const step = () => { const k = calm.matches ? 1 : Math.min((now() - t0) / 450, 1), e = ease(k); v.yaw = a.yaw + (to.yaw - a.yaw) * e; v.pitch = a.pitch + (to.pitch - a.pitch) * e; paint(); if (k < 1 && VW.mcv === v) VW.raf = requestAnimationFrame(step); }; step();
     },
-    insp() { S.insp = !S.insp; save(); render(); },
-    split() { S.split = S.split ? 0 : 1; save(); render(); },
+    insp() { S.insp = !S.insp; save(); U.sw = 'insp'; render(); U.sw = ''; },
+    split() { S.split = S.split ? 0 : 1; save(); U.sw = 'split'; render(); U.sw = ''; },
+    scrSz(i) { S.scrSz = i; save(); sizes(); render0(); },
+    netSz(i) { S.netSz = i; save(); sizes(); render0(); },
     inspSet(i) { S.insp = !!i; save(); render0(); },
     news() { U.newsNew = newsNew(); U.newsTab = 0; S.news = NEWS.done[0].id; save(); U.modal = { type: 'news' }; render0(); gearDot(); $('#modal').scrollTop = 0; },
     newsTab(i) { U.newsTab = i; renderModal(); $('#modal').scrollTop = 0; },
@@ -1068,6 +1086,6 @@
     leave() { newScr(); hist.splice(0, hist.length, scr); hi = 0; },
     pen(p, i) { const x = S.times.find(y => y.at === p.at); if (x) { x.pen = i; save(); } } })) U.view = 4;
   if (S.news == null && !S.sess.some(x => x.times.length)) S.news = NEWS.done[0].id;
-  setPlayer(); render(); requestAnimationFrame(frame); gearDot();
+  sizes(); setPlayer(); render(); requestAnimationFrame(frame); gearDot();
   setTimeout(Deck.warm, 1500);   // ほかの種目のぶんも、落ち着いてから裏で用意しておく
 })();

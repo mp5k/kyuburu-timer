@@ -13,6 +13,8 @@ window.UPDATES = {
       '「40 秒を切れた割合」のように、どれだけ切れるようになったかのグラフを足しました',
       '段階ごとに計ると、輪がクロス・F2L・OLL・PLL の色で塗り分けられます。iPhone などの背の低い画面でも、輪が小さくなりません',
       '計測の画面の展開図を押すと、3D で見られます',
+      'スクランブルの文字と展開図の大きさを、設定で選べます',
+      '計測の画面の下の「インスペクション」と「段階ごと」を、押しやすいボタンにしました',
       '計測を止めたときに、下のボタンまで押されてしまうのを直しました',
       'このアップデートの一覧を足しました']],
       en: ['Clearer charts and timer', [
@@ -20,6 +22,8 @@ window.UPDATES = {
       'A second chart shows how often you beat a target time',
       'With splits on, the ring is coloured by cross, F2L, OLL and PLL, and stays large on short screens such as iPhones',
       'Tap the scramble picture to see it in 3D',
+      'Choose the size of the scramble text and picture in Settings',
+      'Inspection and Splits on the timer screen are now proper buttons',
       'Stopping the timer no longer presses the button underneath',
       'Added this list of updates']] },
     { id: '2026-12-26', ja: ['3D の見た目を新しく、記録の引っ越しも楽に', [

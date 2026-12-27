@@ -102,9 +102,9 @@ body.away nav { transform: translateY(120%); opacity: 0; }
 .timer .top, .timer .bottom { transition: transform .42s cubic-bezier(.2,.8,.2,1), opacity .3s; }
 body.away .timer .top { transform: translateY(-140%); opacity: 0; pointer-events: none; }
 body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-events: none; }
-.scr { text-align: center; font-family: var(--mono); font-size: 17px; line-height: 1.45; word-spacing: .25em; padding: 4px 6px 10px; }
-#net { margin: 0 auto; cursor: pointer; }
-.scr.m { font-size: 14px; } .scr.l { font-size: 13px; line-height: 1.35; } .scr.xl { font-size: 11.5px; line-height: 1.3; word-spacing: .1em; padding-bottom: 6px; } .scr, .pre { white-space: pre-line; }
+.scr { text-align: center; font-family: var(--mono); font-size: calc(17px * var(--sk, 1)); line-height: 1.45; word-spacing: .25em; padding: 4px 6px 10px; }
+#net { margin: 0 auto; cursor: pointer; } .nonet #net { display: none; } .pv { margin-top: 8px; overflow: hidden; } #pvnet { margin: 0 auto; }
+.scr.m { font-size: calc(14px * var(--sk, 1)); } .scr.l { font-size: calc(13px * var(--sk, 1)); line-height: 1.35; } .scr.xl { font-size: calc(11.5px * var(--sk, 1)); line-height: 1.3; word-spacing: .1em; padding-bottom: 6px; } .scr, .pre { white-space: pre-line; }
 @media (max-height: 689px) and (max-width: 859px) { .pad { min-height: 172px !important; } .ring { width: min(74vw, 300px, max(172px, 100cqh)) !important; } .scr { padding-bottom: 6px !important; } .pen { margin-bottom: 6px !important; } }
 .evchip { display: flex; align-items: center; gap: 7px; max-width: 100%; min-height: 42px; padding: 3px 12px 3px 8px; border-radius: 13px; font-size: 17px; line-height: 1.2; text-align: left; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .evchip canvas { width: 28px; height: 28px; flex: none; } .evchip div { min-width: 0; } .evchip.play { font-size: 13px; padding: 3px 12px; }
@@ -144,7 +144,15 @@ body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-even
 .drank { font-size: 30px; font-weight: 800; text-align: center; color: var(--accent); margin: 2px 0; } #modal p { line-height: 1.7; margin: 10px 0; }
 
 /* 段階ごとのタイム */
-.modes { display: flex; gap: 6px; margin-top: 10px; } .modes .btn { font-size: 12px; padding: 8px 0; background: none; } .modes .btn[data-on] { color: var(--fg); }
+.modes { display: flex; gap: 8px; margin-top: 8px; }
+.sw { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 0 8px; border-radius: 12px; font-size: 12.5px; color: var(--muted); background: color-mix(in srgb, var(--fg) 5%, transparent); transition: transform .12s; } .sw:active { transform: scale(.96); }
+/* スマホの標準の書体は、漢字とかなが行の真ん中より少し上に出るので、そのぶん下げる */
+.sw span { position: relative; top: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sw svg { flex: none; width: 28px; height: 28px; fill: none; stroke-width: 1.9; stroke-linecap: round; } .sw path, .sw circle { stroke: color-mix(in srgb, var(--fg) 26%, transparent); } .sw circle { stroke-width: 3.4; stroke-linecap: butt; }
+.sw text { font: 700 10px var(--mono); letter-spacing: -.04em; fill: color-mix(in srgb, var(--fg) 40%, transparent); stroke: none; }
+.sw[aria-checked="true"] { color: var(--fg); background: color-mix(in srgb, var(--accent) 12%, transparent); } .sw[aria-checked="true"] path { stroke: var(--cyan); } .sw[aria-checked="true"] circle { stroke: var(--k); } .sw[aria-checked="true"] text { fill: var(--fg); }
+@media (prefers-reduced-motion: no-preference) { .sw.lit[aria-checked="true"] :is(path, circle) { animation: swlit .28s ease-out var(--d) backwards; } } @keyframes swlit { from { stroke: color-mix(in srgb, var(--fg) 26%, transparent); } 60% { stroke: var(--fg); } }
+@media (max-width: 389px) { .sw { font-size: 11.5px; gap: 7px; } } @media (max-width: 359px) { .sw { padding: 0 5px; gap: 5px; font-size: 11px; letter-spacing: -.02em; } .sw svg { width: 25px; height: 25px; } }
+@media (max-height: 600px) and (max-width: 859px) { .modes { margin-top: 5px; } .sw { min-height: 28px; } .sw svg { width: 21px; height: 21px; } .timer .note { padding: 3px 10px; } .timer .note b { line-height: 1.3; } .timer .note span { font-size: 14px; line-height: 1.3; display: block; } }
 .spbar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; margin: 8px 0; } .spbar i { background: var(--c); min-width: 2px; }
 /* 計測の画面では、棒の代わりに輪が色分けになる。背の低い画面 (iPhone など) では、解いた直後だけ下の切り替えをしまい、平均を 1 行にして、輪に場所をゆずる */
 .timer { container: tm / size; } .timer .splits:not(.race) .spbar { display: none; }
@@ -245,7 +253,7 @@ body.insp #cancel { display: block; }
   .scrnav:not([hidden]) { display: flex !important; }
   body.away .side { opacity: 0; pointer-events: none; }
   body.away header, body.away nav { transform: none; }
-  .scr { font-size: 22px; padding-bottom: 14px; } .scr.m { font-size: 18px; } .scr.l { font-size: 16px; } .scr.xl { font-size: 14px; }
+  .scr { font-size: calc(22px * var(--sk, 1)); padding-bottom: 14px; } .scr.m { font-size: calc(18px * var(--sk, 1)); } .scr.l { font-size: calc(16px * var(--sk, 1)); } .scr.xl { font-size: calc(14px * var(--sk, 1)); }
   .evs { grid-template-columns: repeat(7, 1fr); }
   .ring { width: min(36vw, 50vh, 400px, max(200px, 100cqh)); }
   #clock { font-size: clamp(56px, 5.6vw, 84px); }
