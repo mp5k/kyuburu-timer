@@ -24,11 +24,14 @@
   );
   // 3×3 の F2L で、使い分けのできる形。先頭が標準: 入れたペアが右後ろに隠れ、左後ろのスロットが手前に出るので、次のペアを探しやすい。
   // alt は前に入れる手順 (もとの標準)。k は名前と使いどころの鍵 (app.js の PT)
-  for (const [n, a] of [[39, "(R U' R') (U' R U' R') (d R' U' R)"], [40, "(R U R') (U' R U' R') U2 y' (R' U' R)"], [41, "(R U' R') (d R' U2 R) (U R' U2 R)"]]) {
+  for (const [n, a] of [[39, "(R U' R') (U' R U' R') (d R' U' R)"], [41, "(R U' R') (d R' U2 R) (U R' U2 R)"]]) {
     const c = D.cases[0][n - 1]; c.alt = [{ a: c.a, m: c.m, k: 'front' }]; c.a = a; c.m = a.replace(/[()]/g, ''); c.k = 'back';
   }
-  // 両方スロットの 37〜41 を、どれも R U' R' で始めるための手順 (39 と 41 は標準がもうその形)。選んだ番号がずれないよう、いつも最後に足す
-  for (const [n, a] of [[37, "(R U' R') (U' R U R') (U2 R U' R')"], [38, "(R U' R') (U R U2 R') (U R U' R')"], [40, "(R U' R') (U2 R U R') y' (R' U' R)"]]) (D.cases[0][n - 1].alt ||= []).push({ a, m: a.replace(/[()]/g, ''), k: 'same3' });
+  // 両方スロットの 37〜41 は、どれも R U' R' で始める形を標準にする (39 と 41 は上の手順がもうその形)。
+  // id は選んだ手順の控え (S.algSel) に残る番号。並びを変えても、前に選んだものが別の手順にならないように付けておく。40 の 0 は前の標準 (R U R' で始まる 11 手) の欠番
+  for (const [n, a, id] of [[37, "(R U' R') (U' R U R') (U2 R U' R')", '1'], [38, "(R U' R') (U R U2 R') (U R U' R')", '1'], [40, "(R U' R') (U2 R U R') y' (R' U' R)", '2']]) {
+    const c = D.cases[0][n - 1]; c.alt = [{ a: c.a, m: c.m, ...(n === 40 ? { k: 'front', id: '1' } : { k: 'other', id: '0' }) }]; c.a = a; c.m = a.replace(/[()]/g, ''); c.k = 'same3'; c.id = id;
+  }
   D.groups.push(['k2One', 'k2Two', 'k2None'], ['k2Top', 'k2Both'], ['kpFlip', 'kpCyc', 'kpCycF']);
   D.kits = [
     { ev: '333', steps: [0, 1, 2, 3] },

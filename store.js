@@ -114,9 +114,9 @@
   }
   // 別の端末の書き出しや控えを足す。練習の記録も合わせ、手順は自分で変えていないものだけ入れる。設定はそのまま
   function addData(S, d) {
-    const n = shape(d), arr = v => Array.isArray(v) ? v.filter(Boolean) : [], old = {}, KS = ['known', 'ptimes', 'cres', 'myAlgs', 'qlog', 'crossN']; for (const k of KS) old[k] = S[k];
+    const n = shape(d), arr = v => Array.isArray(v) ? v.filter(Boolean) : [], old = {}, KS = ['known', 'ptimes', 'cres', 'myAlgs', 'qlog', 'crossN', 'algx']; for (const k of KS) old[k] = S[k];
     const join = (k, key) => { const have = new Set(), l = [...arr(S[k]), ...arr(n[k])].filter(x => !have.has(key(x)) && have.add(key(x))); return l; }, newest = l => l.sort((a, b) => num(b.at) - num(a.at));
-    S.known = join('known', x => x); S.myAlgs = join('myAlgs', x => x.id + '|' + x.a);
+    S.algx = notes(S.algx, n.algx); S.known = join('known', x => x); S.myAlgs = join('myAlgs', x => x.id + '|' + x.a);
     S.ptimes = newest(join('ptimes', x => [x.id, x.at, Math.round(x.t * 1000)].join('|'))); S.cres = newest(join('cres', x => x.at + '|' + x.ok)); S.qlog = newest(join('qlog', x => x.at + '|' + x.c));
     S.crossN = Math.max(num(S.crossN), num(n.crossN));
     const res = addAll(S, n.sess.filter(s => s.times.length)); if (!res) { Object.assign(S, old); save(S); } return res;
@@ -144,6 +144,8 @@
   // ほかの端末の控え d を合わせる。変わった数を返す。保存できなければ false (呼んだ側で読み直す)
   // from が知っていて to が知らない名前の変更を、list の仕分けに当てる (古い順)
   const renew = (from, to) => Object.entries(from).filter(([k, v]) => Array.isArray(v) && !(to[k] && to[k][1] >= v[1])).sort((a, b) => a[1][1] - b[1][1]).map(([k, v]) => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1), String(v[0])]; });
+  // 手順のメモと「消した」印。同じ手順のものは、あとに書いたほうを採る
+  function notes(p, q) { const m = new Map(), txt = x => x.at + JSON.stringify([x.memo, x.off]); for (const x of [...(Array.isArray(p) ? p : []), ...(Array.isArray(q) ? q : [])]) { if (!x || !x.id) continue; const k = x.id + '|' + x.a, o = m.get(k); if (!o || num(x.at) > num(o.at) || num(x.at) === num(o.at) && txt(x) > txt(o)) m.set(k, x); } return [...m.values()]; }
   function sync(S, d) {
     const n = shape(d), mine = rec(S.ren), theirs = rec(d.ren);
     for (const [ev, a, z] of renew(mine, theirs)) for (const s of n.sess) if (s.ev === ev && s.name === a) s.name = z;
@@ -182,6 +184,7 @@
       const was = new Set(old.map(f)); res.add += l.filter(x => !was.has(f(x))).length; S[k] = l;
     }
     S.crossN = Math.max(num(S.crossN), num(n.crossN));
+    const nt = notes(S.algx, n.algx), had = new Set(S.algx || []); res.upd += nt.filter(x => !had.has(x)).length; S.algx = nt;
     if (!save(S)) return false; mark(S); return res;
   }
   root.Store = { load, save, add, merge, shape, csTimer, csv, addAll, addData, mark, undel, track, sync, changed, KEY, peek: () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } } };
