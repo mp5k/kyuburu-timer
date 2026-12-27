@@ -22,6 +22,11 @@
       ['pyCwF', 'kpCycF', "R' L' U' L U R", 'hpCwF'], ['pyCcwF', 'kpCycF', "L R U R' U' L'", 'hpCcwF']
     ])
   );
+  // 3×3 の F2L で、使い分けのできる形。先頭が標準: 入れたペアが右後ろに隠れ、左後ろのスロットが手前に出るので、次のペアを探しやすい。
+  // alt は前に入れる手順 (もとの標準)。k は名前と使いどころの鍵 (app.js の PT)
+  for (const [n, a] of [[39, "(R U' R') (U' R U' R') (d R' U' R)"], [40, "(R U R') (U' R U' R') U2 y' (R' U' R)"], [41, "(R U' R') (d R' U2 R) (U R' U2 R)"]]) {
+    const c = D.cases[0][n - 1]; c.alt = [{ a: c.a, m: c.m, k: 'front' }]; c.a = a; c.m = a.replace(/[()]/g, ''); c.k = 'back';
+  }
   D.groups.push(['k2One', 'k2Two', 'k2None'], ['k2Top', 'k2Both'], ['kpFlip', 'kpCyc', 'kpCycF']);
   D.kits = [
     { ev: '333', steps: [0, 1, 2, 3] },

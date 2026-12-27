@@ -152,7 +152,15 @@
   const mine = (i, step = U.pstep) => S.myAlgs.find(x => x.id === cid(i, step));
   // かっこのくり返し (R U R' U')*3 をほどく
   const expand = a => { let s = String(a), p; do { p = s; s = s.replace(/\(([^()]*)\)\s*[*x×]?\s*(\d)/, (_, b, n) => Array(+n).fill(b).join(' ')); } while (s !== p); return s; };
-  const algOf = (i, step = U.pstep) => { const c = D.cases[step - 1][i], m = mine(i, step); return m ? { text: m.a, toks: eng(step).parse(expand(m.a)), own: true } : { text: c.a, toks: eng(step).parse(c.m), own: false }; };
+  // その形で選べる手順: 標準、ほかの手順 (alt)、自分の手順。自分の手順がはじめからあるものと同じなら、重ねて出さない
+  const algKey = toks => toks.map(t => t.t).join(' ');
+  function algsOf(i, step = U.pstep) {
+    const c = D.cases[step - 1][i], m = mine(i, step), l = [c, ...(c.alt || [])].map((x, k) => ({ id: String(k), k: x.k || 'std', text: x.a, toks: eng(step).parse(x.m) }));
+    if (m) { const toks = eng(step).parse(expand(m.a)), same = l.find(x => algKey(x.toks) === algKey(toks)); if (same) same.mine = true; else l.push({ id: 'own', k: 'own', text: m.a, toks, own: true }); }
+    return l;
+  }
+  // いま使う手順: 選んだもの → 自分の手順 → 標準
+  const algOf = (i, step = U.pstep) => { const l = algsOf(i, step), p = (S.algSel || {})[cid(i, step)]; return l.find(x => x.id === p) || l.find(x => x.own || x.mine) || l[0]; };
   // 自分の手順が読めて、そのケースをそろえるか
   function algOK(text, i, step = U.pstep) {
     const e = expand(text).replace(/[()\[\]]/g, ' ').trim(), g = eng(step), toks = g.parse(e);
@@ -364,8 +372,8 @@
   const algHtml = toks => toks.map((t, k) => `<span data-k="${k}">${esc(t.t)}</span>`).join(' ');
 
   // 練習の画面だけで使う言葉
-  const PT = { ja: { list: '一覧', open: '押すと、動き・手順・タイム計測が開きます', tips: '練習のコツ', stop: 'どこを押しても止まります', cancel: 'やめる', prev: '前の形', next: '次の形', know: '覚えた', tick: '✓ 覚えた', cross: '7 手以内', dim: '関係する色だけ' },
-    en: { list: 'All cases', open: 'Tap a case for its moves, animation and timer', tips: 'Practice tips', stop: 'Tap anywhere to stop', cancel: 'Cancel', prev: 'Previous case', next: 'Next case', know: 'Mark as learned', tick: '✓ Learned', cross: '7 moves', dim: 'Key pieces only' } };
+  const PT = { ja: { list: '一覧', open: '押すと、動き・手順・タイム計測が開きます', tips: '練習のコツ', stop: 'どこを押しても止まります', cancel: 'やめる', prev: '前の形', next: '次の形', know: '覚えた', tick: '✓ 覚えた', cross: '7 手以内', dim: '関係する色だけ', std: '標準', own: '自分の手順', back: '後ろに入れる', front: '前に入れる', backT: '次のペアが見やすい', frontT: '最後のペアや、右後ろが空いているときに', mv: n => `${n} 手`, avg: t => `平均 ${t}` },
+    en: { list: 'All cases', open: 'Tap a case for its moves, animation and timer', tips: 'Practice tips', stop: 'Tap anywhere to stop', cancel: 'Cancel', prev: 'Previous case', next: 'Next case', know: 'Mark as learned', tick: '✓ Learned', cross: '7 moves', dim: 'Key pieces only', std: 'Standard', own: 'My own', back: 'Insert at the back', front: 'Insert at the front', backT: 'easier to see the next pair', frontT: 'for the last pair, or when back right is empty', mv: n => `${n} moves`, avg: t => `mean ${t}` } };
   const pt = k => (PT[lang()] || PT.en)[k];
 
   // 上から、種目 → 段階 (覚えた数つき) → 練習のしかた → 中身
@@ -391,14 +399,19 @@
   }
   // 1 つの形: 絵と動き、手順、タイム。‹ › で一覧の順にとなりへ移る
   function mCase() {
+    // 手順が 2 つ以上あるときは並べて、押して選ぶ。タイムは手順ごとに分けて出す
+    const opts = algsOf(U.pcase[U.pstep]), now1 = algOf(U.pcase[U.pstep]).id, one = x => {
+      const l = ptOf(cid(U.pcase[U.pstep])).filter(p => p.a === algKey(x.toks)).slice(0, 5), on = x.id === now1, tip = { back: pt('backT'), front: pt('frontT') }[x.k];
+      return `<button class="${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-a="algPick" data-v="${x.id}"><span class="row"><b class="grow">${pt(x.k)}${x.own ? ' ✎' : ''}</b><small class="mono">${pt('mv')(x.toks.filter(t => !/^[xyz]/.test(t.t)).length)}${l.length ? ` ・ ${pt('avg')(fmt(mean(l.map(p => p.t))))}` : ''}</small></span>${tip ? `<small>${tip}</small>` : ''}<span class="alg" ${on ? 'id="algline"' : ''}>${on ? algHtml(x.toks) : esc(algKey(x.toks))}</span></button>`;
+    };
     const i = U.pcase[U.pstep], c = cases()[i], a = algOf(i), known = S.known.includes(cid(i)), arrow = (d, t, p) => `<button class="cside" style="${d < 0 ? 'left' : 'right'}:-6px" data-a="caseMove" data-i="${d}" aria-label="${t}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
     let h = `<div class="stack mcase" style="--c:${COLORS[U.pstep]}"><div class="row"><div class="small muted grow">${esc(gname(c.g))}${c.h ? ` ・ ${T(c.h)}` : ''}</div>${canDim() ? `<button class="pill dimsw" role="switch" aria-checked="${!!S.dim}" data-a="dim"><i></i>${pt('dim')}</button>` : ''}</div>
       <div style="position:relative"><canvas id="cv" class="cube drag" data-v="cv"></canvas>${arrow(-1, pt('prev'), 'M15 5L8 12L15 19')}${arrow(1, pt('next'), 'M9 5L16 12L9 19')}</div>
       <div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>`;
     if (U.edit) h += `<div><div class="label" style="margin-bottom:4px">${T('solution')}</div><input id="algin" value="${esc(U.editVal ?? a.text)}" placeholder="${T('algHint')}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
       <div class="small" id="algmsg" style="min-height:16px"></div></div>
-      <div class="row"><button class="btn grow" data-a="algCancel">${pt('cancel')}</button>${a.own ? `<button class="btn grow" data-a="algReset">${T('resetAlg')}</button>` : ''}<button class="btn main grow" data-a="algSave">OK</button></div>`;
-    else h += `<div><div class="row"><span class="label grow">${T('solution')}${a.own ? ' ✎' : ''}</span><button class="pill" data-a="algEdit">${T('editAlg')}</button></div><div class="alg big" id="algline">${algHtml(a.toks)}</div></div>${playRow()}
+      <div class="row"><button class="btn grow" data-a="algCancel">${pt('cancel')}</button>${mine(i) ? `<button class="btn grow" data-a="algReset">${T('resetAlg')}</button>` : ''}<button class="btn main grow" data-a="algSave">OK</button></div>`;
+    else h += `<div><div class="row"><span class="label grow">${T('solution')}${a.own && opts.length < 2 ? ' ✎' : ''}</span><button class="pill" data-a="algEdit">${T('editAlg')}</button></div>${opts.length > 1 ? `<div class="algs" role="radiogroup" aria-label="${T('solution')}">${opts.map(one).join('')}</div>` : `<div class="alg big" id="algline">${algHtml(a.toks)}</div>`}</div>${playRow()}
       <div>${miniTimer(cid(i), 'var(--c)')}</div><button class="btn ${known ? 'soft' : 'main'}" data-a="known" aria-pressed="${known}">${known ? pt('tick') : pt('know')}</button>`;
     return h + '</div>';
   }
@@ -904,7 +917,8 @@
   function mtPress(el) {
     if (M.ph === 3) {
       M.val = Math.round((now() - M.t0)) / 1000; M.ph = 0; M.stopT = now();
-      S.ptimes.unshift({ id: M.id, t: M.val, at: Math.floor(Date.now() / 1000) }); save(); buzz(25); return render0();
+      const x = { id: M.id, t: M.val, at: Math.floor(Date.now() / 1000) }; if (U.modal && U.modal.type === 'case') x.a = algKey(algOf(U.pcase[U.pstep]).toks);   // どの手順で計ったか
+      S.ptimes.unshift(x); save(); buzz(25); return render0();
     }
     if (now() - M.stopT < 400) return;
     M.id = el.dataset.id; M.ph = 1; tick();
@@ -1016,14 +1030,15 @@
     // 1 手ずつ。動いている途中で押したら、同じ向きなら次の手へ、逆向きならその場から引き返す
     stepF() { if (!P) return; if (P.step > 0) seek(P.i + 1); P.playing = false; P.wait = 0; P.step = P.i < P.toks.length ? 1 : 0; if (P.step && calm.matches) { seek(P.i + 1); P.step = 0; } render0(); },
     stepB() { if (!P) return; const on = P.step > 0 || (P.t > 0 && !P.step); P.playing = false; P.wait = 0; if (!on && P.i) { seek(P.i - 1); P.t = 1; } else if (!on) P.t = 0; P.step = P.t ? -1 : 0; if (calm.matches) P.t = P.step = 0; render0(); },
+    algPick(_, el) { S.algSel = { ...S.algSel, [cid(U.pcase[U.pstep])]: el.dataset.v }; save(); if (el.dataset.v === algOf(U.pcase[U.pstep]).id && P && algKey(P.toks) === algKey(algOf(U.pcase[U.pstep]).toks)) return render0(); M.val = null; setP(); render0(); },
     algEdit() { U.edit = true; U.editVal = null; render0(); const el = $('#algin'); el.focus(); checkAlg(); },
     algCancel() { U.edit = false; render0(); },
-    algReset() { S.myAlgs = S.myAlgs.filter(x => x.id !== cid(U.pcase[U.pstep])); save(); U.edit = false; setP(); render0(); },
+    algReset() { unpick(); S.myAlgs = S.myAlgs.filter(x => x.id !== cid(U.pcase[U.pstep])); save(); U.edit = false; setP(); render0(); },
     algSave() {
       const i = U.pcase[U.pstep], v = $('#algin').value.trim();
       if (!v) return ACT.algReset();
       if (!algOK(v, i)) return checkAlg();
-      S.myAlgs = S.myAlgs.filter(x => x.id !== cid(i)); S.myAlgs.push({ id: cid(i), a: v }); save(); U.edit = false; setP(); render0();
+      unpick(); S.myAlgs = S.myAlgs.filter(x => x.id !== cid(i)); S.myAlgs.push({ id: cid(i), a: v }); save(); U.edit = false; setP(); render0();
     },
     mtDel() { if (M.val == null) return; const k = S.ptimes.findIndex(x => x.id === M.id); if (k >= 0) S.ptimes.splice(k, 1); M.val = null; save(); render0(); },
     reveal() { U.reveal = true; setP(); render0(); },
@@ -1052,6 +1067,7 @@
   }
   // 種目の一覧の小さな絵
   function paintIcons() { document.querySelectorAll('canvas[data-ev]').forEach(cv => { const [ctx, w, h] = fit(cv); Look.icon(cv, ctx, w, h, cv.dataset.ev, stickers()); }); paintThumbs(); }
+  function unpick() { if (S.algSel) delete S.algSel[cid(U.pcase[U.pstep])]; }   // 手順を書きかえたら、選んでいたものは忘れて新しいほうを使う
   function setP() { setPlayer(); }
   function swap(dir) { const m = $('#view'); m.style.setProperty('--dir', dir); m.classList.remove('fade'); render0(); void m.offsetWidth; m.classList.add('fade'); m.scrollTop = 0; scrollTo(0, 0); }
   function checkAlg() {
