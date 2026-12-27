@@ -27,6 +27,8 @@
   for (const [n, a] of [[39, "(R U' R') (U' R U' R') (d R' U' R)"], [40, "(R U R') (U' R U' R') U2 y' (R' U' R)"], [41, "(R U' R') (d R' U2 R) (U R' U2 R)"]]) {
     const c = D.cases[0][n - 1]; c.alt = [{ a: c.a, m: c.m, k: 'front' }]; c.a = a; c.m = a.replace(/[()]/g, ''); c.k = 'back';
   }
+  // 両方スロットの 37〜41 を、どれも R U' R' で始めるための手順 (39 と 41 は標準がもうその形)。選んだ番号がずれないよう、いつも最後に足す
+  for (const [n, a] of [[37, "(R U' R') (U' R U R') (U2 R U' R')"], [38, "(R U' R') (U R U2 R') (U R U' R')"], [40, "(R U' R') (U2 R U R') y' (R' U' R)"]]) (D.cases[0][n - 1].alt ||= []).push({ a, m: a.replace(/[()]/g, ''), k: 'same3' });
   D.groups.push(['k2One', 'k2Two', 'k2None'], ['k2Top', 'k2Both'], ['kpFlip', 'kpCyc', 'kpCycF']);
   D.kits = [
     { ev: '333', steps: [0, 1, 2, 3] },
