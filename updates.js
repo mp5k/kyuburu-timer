@@ -15,6 +15,7 @@ window.UPDATES = {
       '計測の画面の展開図を押すと、3D で見られます',
       'スクランブルの文字と展開図の大きさを、設定で選べます',
       '計測の画面の下の「インスペクション」と「段階ごと」を、押しやすいボタンにしました',
+      '設定や記録などの画面は、右上の ✕ でいつでも閉じられます。下まで送らなくて済みます',
       '計測を止めたときに、下のボタンまで押されてしまうのを直しました',
       'このアップデートの一覧を足しました']],
       en: ['Clearer charts and timer', [
@@ -22,6 +23,7 @@ window.UPDATES = {
       'A second chart shows how often you beat a target time',
       'With splits on, the ring is coloured by cross, F2L, OLL and PLL, and stays large on short screens such as iPhones',
       'Tap the scramble picture to see it in 3D',
+      'Settings, solves and other panels now close with the ✕ at the top right, with no scrolling to the bottom',
       'Choose the size of the scramble text and picture in Settings',
       'Inspection and Splits on the timer screen are now proper buttons',
       'Stopping the timer no longer presses the button underneath',

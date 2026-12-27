@@ -47,9 +47,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 input { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; width: 100%; user-select: text; -webkit-user-select: text; }
 canvas { display: block; }
 /* 左に名前、真ん中に種目、右に今日の 1 問と設定。長い種目名のときだけ真ん中がずれる */
-header { display: grid; grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr); gap: 8px; align-items: center; min-height: 54px; padding: 6px 10px 4px 16px; transition: transform .42s cubic-bezier(.2,.8,.2,1), opacity .3s; }
+header { display: grid; grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr); gap: 8px; align-items: center; min-height: 54px; padding: 6px 16px 4px; transition: transform .42s cubic-bezier(.2,.8,.2,1), opacity .3s; }
 header h1 { font-size: 13px; font-weight: 600; line-height: 1.3; letter-spacing: .02em; word-break: keep-all; margin: 0; color: var(--muted); }
-.gear { color: var(--muted); padding: 9px 6px 9px 8px; margin-right: -4px; line-height: 0; } .hr { display: flex; justify-content: flex-end; align-items: center; gap: 2px; }
+.gear { color: var(--muted); padding: 9px 6px 9px 8px; margin-right: -10px; line-height: 0; } .hr { display: flex; justify-content: flex-end; align-items: center; gap: 2px; }
 #daybtn { font-size: 12px; font-weight: 700; white-space: nowrap; padding: 6px 11px; border-radius: 999px; color: var(--bg); background: var(--accent); }
 #daybtn.did, #daybtn.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); } #daybtn.on { outline: 1.5px solid var(--accent); }
 .evchip:not(.play) div { flex: none; } #pick:has(.play) { min-width: 0; }
@@ -108,7 +108,7 @@ body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-even
 @media (max-height: 689px) and (max-width: 859px) { .pad { min-height: 172px !important; } .ring { width: min(74vw, 300px, max(172px, 100cqh)) !important; } .scr { padding-bottom: 6px !important; } .pen { margin-bottom: 6px !important; } }
 .evchip { display: flex; align-items: center; gap: 7px; max-width: 100%; min-height: 42px; padding: 3px 12px 3px 8px; border-radius: 13px; font-size: 17px; line-height: 1.2; text-align: left; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .evchip canvas { width: 28px; height: 28px; flex: none; } .evchip div { min-width: 0; } .evchip.play { font-size: 13px; padding: 3px 12px; }
-.evchip b { display: block; white-space: nowrap; } .evchip span { display: block; max-width: 110px; color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .evchip i { font-style: normal; color: var(--accent); font-size: 10px; } .evchip.play span { font-size: 12px; }
+.evchip b { display: block; white-space: nowrap; } .evchip span { display: block; max-width: 110px; color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .evchip i { flex: none; width: 9px; height: 7px; font-size: 0; background: var(--accent); clip-path: polygon(0 0, 100% 0, 50% 100%); } .evchip b { text-box: trim-both cap alphabetic; } .evchip b:has(+ span) { margin-bottom: 5px; } .evchip canvas { position: relative; top: -1px; } .evchip.play span { font-size: 12px; }
 @media (max-width: 389px) { header { gap: 6px; } header h1 { font-size: 12px; } .evchip { font-size: 15px; } .evchip.long canvas { display: none; } .evchip.long { gap: 5px; padding: 3px 9px; font-size: 14.5px; } #daybtn { padding: 6px 9px; font-size: 11.5px; } .gear { padding: 8px 3px; } }
 .evs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
 .evs button { min-width: 0; padding: 8px 2px 6px; border-radius: 12px; background: color-mix(in srgb, var(--fg) 6%, transparent); position: relative; }
@@ -199,7 +199,12 @@ body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-even
 /* 重ねて出す画面 */
 #card { width: 100%; max-width: min(100%, 68vh); height: auto; aspect-ratio: 1; margin: 0 auto; border-radius: var(--r); outline: 1px solid var(--line); }
 [hidden] { display: none !important; }
-#modal { position: fixed; inset: 0; background: var(--bg); display: none; flex-direction: column; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px); overflow-y: auto; z-index: 5; }
+#modal { position: fixed; inset: 0; background: var(--bg); display: none; flex-direction: column; padding: 0 16px calc(env(safe-area-inset-bottom) + 24px); overflow-y: auto; overscroll-behavior: contain; z-index: 5; }
+/* 重ねて出す画面の上の帯。✕ は、歯車と同じ場所に来る */
+.mtop { position: sticky; top: 0; z-index: 2; flex: none; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto 8px; min-height: calc(env(safe-area-inset-top) + 58px); padding: calc(env(safe-area-inset-top) + 6px) 0 4px; background: var(--bg); }
+.mtop .h { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -9px; color: var(--fg); position: relative; }
+.x::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: color-mix(in srgb, var(--fg) 11%, transparent); } .x svg { position: relative; } .x:active::before { background: color-mix(in srgb, var(--fg) 22%, transparent); }
 #modal.on { display: flex; }
 #catch { position: fixed; inset: 0; z-index: 4; display: none; touch-action: none; }
 body.away #catch { display: block; }
@@ -220,7 +225,7 @@ body.insp #cancel { display: block; }
 @media (min-width: 860px) {
   body { display: grid; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: auto 1fr; }
   header { grid-column: 1; grid-row: 1; padding: 22px 20px 14px; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  header h1 { color: var(--fg); font-size: 16px; padding-right: 34px; } .hr { display: block; } .gear { position: absolute; top: 7px; right: 14px; } #daybtn { width: 100%; padding: 10px; font-size: 13.5px; border-radius: 12px; } .evchip { width: 100%; } .evchip.long { font-size: 13px; gap: 5px; padding: 3px 8px; } .evchip.long canvas { width: 22px; height: 22px; } .evchip:not(.play) div, .evchip div { flex: 1; } #pick:empty { display: none; }
+  header h1 { color: var(--fg); font-size: 16px; padding-right: 34px; } .hr { display: block; } .gear { position: absolute; top: 7px; right: 10px; margin: 0; } #daybtn { width: 100%; padding: 10px; font-size: 13.5px; border-radius: 12px; } .evchip { width: 100%; } .evchip.long { font-size: 13px; gap: 5px; padding: 3px 8px; } .evchip.long canvas { width: 22px; height: 22px; } .evchip:not(.play) div, .evchip div { flex: 1; } #pick:empty { display: none; }
   header { position: relative; }
   nav { grid-column: 1; grid-row: 2; flex-direction: column; border-top: 0; border-right: 1px solid var(--line); padding: 0 12px; gap: 2px; }
   header { border-right: 1px solid var(--line); }
@@ -288,6 +293,14 @@ body.xmas .timer .note::before, body.xmas .sgrid::before { content: ""; position
 }
 textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px; user-select: text; -webkit-user-select: text; }
 [data-a] { cursor: pointer; }
+/* iPhone のホーム画面から開いたとき。iOS 26 は、上端に「不透明で固定された帯」があり、ページごと送る作りのときだけ、上のぼやけを出さない */
+@media (max-width: 859px) {
+  html.ios header, html.ios body.xmas header { position: sticky; top: 0; z-index: 2; background-color: var(--bg); }
+  html.ios nav { position: sticky; bottom: 0; z-index: 2; }
+  html.ios main { overflow: visible; overflow-x: clip; }
+  html.ios body.long { height: auto; min-height: 100%; }
+  html.ios:has(#modal.on) { overflow: hidden; }
+}
 </style>
 </head>
 <body>
@@ -297,6 +310,7 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
   if (navigator.standalone !== true) return;
   const fit = () => {
     const top = parseFloat(getComputedStyle(document.body).paddingTop) || 0, gap = screen.height - innerHeight;
+    document.documentElement.classList.toggle('ios', top === 0);   // いまの設定で追加したもの (時計の下から始まる)
     if (top > 0 && gap > 0 && gap <= top + 4) document.documentElement.classList.add('tall');
   };
   fit(); addEventListener('load', fit); addEventListener('resize', fit);

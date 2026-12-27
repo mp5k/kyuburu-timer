@@ -199,6 +199,7 @@
     $('#tabs').innerHTML = TABS.map(i => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${T(['timer', 'times', 'stats', 'practice'][i])}</button>`).join('');
     $('#view').classList.remove('fade');   // すべり込む動きは、画面を移った 1 回だけ (swap が付け直す)
     const tree = $('#xtree'); $('header').append(tree);   // 描き直しで消えないよう、いったん見出しへ戻す
+    document.body.classList.toggle('long', U.view > 0);   // iPhone のホーム画面用: 計測のほかは、ページごと送る
     $('#view').innerHTML = [vTimer, vTimes, vStats, vPractice, Daily.view][U.view]();
     if (U.view === 0) $(innerWidth < 860 ? '.note' : '.ring').append(tree);   // 広い画面にはカードがないので、輪の左下に添える
     renderModal();
@@ -209,7 +210,9 @@
   function renderModal() {
     const m = $('#modal');
     m.classList.toggle('on', !!U.modal);
-    m.innerHTML = U.modal ? `<div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, ...Daily.modals }[U.modal.type]()}</div>` : '';
+    // どの画面も、上に題名と ✕ の帯を固定する。長い画面を下まで送らなくても閉じられる
+    const k = U.modal && U.modal.type;
+    m.innerHTML = k ? `<div class="mtop"><div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : { scr: T('scramble'), time: T('record'), settings: T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName() }[k])}</div>${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, ...Daily.modals }[k]()}</div>` : '';
     if (U.modal && U.modal.type === 'settings') paint();
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
@@ -452,17 +455,16 @@
   }
 
   // ---- 重ねて出す画面 ----
-  const closeBtn = () => `<button class="btn" data-a="close" style="margin-top:14px">${T('close')}</button>`;
   function mScr() {
     const e = S.now.ev, turn = e === 'clock' || e === 'sq1', hold = { pyram: 'holdPyr', sq1: 'holdSq1', clock: 'holdClk' }[e] || 'dragHint';
-    return `<div class="label">${T('scramble')}</div><div class="alg pre" style="font-size:${scrSize(U.modal.scr) ? 13 : 17}px;margin:6px 0 4px">${esc(U.modal.scr)}</div>
+    return `<div class="alg pre" style="font-size:${scrSize(U.modal.scr) ? 13 : 17}px;margin:0 0 4px">${esc(U.modal.scr)}</div>
       <canvas id="mcv" class="cube drag" data-v="mcv" style="height:min(52vh,360px)"></canvas><div class="small muted" style="text-align:center">${T(hold)}</div>
-      <div class="row" style="margin-top:14px">${turn ? `<button class="btn soft grow" data-a="flipView">${T('flipView')}</button>` : ''}<button class="btn grow" data-a="resetView">${T('resetView')}</button><button class="btn main grow" data-a="close">${T('close')}</button></div>`;
+      <div class="row" style="margin-top:14px">${turn ? `<button class="btn soft grow" data-a="flipView">${T('flipView')}</button>` : ''}<button class="btn grow" data-a="resetView">${T('resetView')}</button></div>`;
   }
   function mTime() {
     const x = S.times[U.modal.i];
-    if (!x) return closeBtn();
-    return `<div class="mono" style="font-size:44px;text-align:center;margin-top:20px">${show(x)}</div><div class="small muted" style="text-align:center">${dateText(x.at)}</div>
+    if (!x) return '';
+    return `<div class="mono" style="font-size:44px;text-align:center;margin-top:6px">${show(x)}</div><div class="small muted" style="text-align:center">${dateText(x.at)}</div>
       <div class="seg" style="margin:18px 0 12px">${[T('ok'), '+2', T('dnf')].map((t, i) => ev().moves && i === 1 ? '' : `<button class="${x.pen === i ? 'on' : ''}" style="--c:${['var(--accent)', 'var(--orange)', 'var(--red)'][i]}" data-a="mpen" data-i="${i}">${t}</button>`).join('')}</div>
       ${parts(x) ? `<div class="card" style="margin-bottom:12px"><div class="label">${T('sp')}</div>${splitRow(U.modal.i)}</div>` : ''}
       ${x.scr ? `<div class="card"><div class="label">${T('scramble')}</div><div class="alg pre" style="font-size:13px">${esc(x.scr)}</div></div>` : ''}
@@ -470,28 +472,27 @@
       ${x.re ? `<div class="card" style="margin-top:12px;--c:var(--blue)"><div class="label">${T('rem')}</div>${F('past', ago(+x.re.at), fmt(+x.re.t))}<div style="color:var(${remDiff(x) > 0 ? '--green' : '--blue'})">${remText(x)}</div></div>` : ''}
       ${isFinite(eff(x)) ? `<button class="btn soft" data-a="card" data-i="${U.modal.i}" style="margin-top:14px">${T('makeCard')}</button>` : ''}
       ${others().length ? `<div class="label" style="margin:16px 0 6px">${T('moveTo')}</div><div class="wrap">${others().map(s => `<button class="pill" data-a="moveTo" data-i="${s.id}">${esc(sessName(s))}</button>`).join('')}</div>` : ''}
-      <button class="btn soft" data-a="mdel" style="--c:var(--red);margin-top:14px">${T('del')}</button>${closeBtn()}`;
+      <button class="btn soft" data-a="mdel" style="--c:var(--red);margin-top:14px">${T('del')}</button>`;
   }
   const others = () => S.sess.filter(s => s.ev === S.now.ev && s.id !== S.cur);
 
   // ---- 種目と仕分けの切り替え ----
   function mSess() {
     const list = S.sess.filter(s => s.ev === S.now.ev), one = s => { const v = s.times.map(eff).filter(isFinite); return `${F('solves', s.times.length)}${v.length ? ` ・ ${T('best')} ${fmt(Math.min(...v))}` : ''}`; };
-    return `<div class="label">${T('event')}</div><div class="evs">${Z.EVENTS.map(e => { const n = S.sess.filter(s => s.ev === e.id).reduce((a, s) => a + s.times.length, 0); return `<button class="${e.id === S.now.ev ? 'on' : ''}" data-a="ev" data-v="${e.id}"><canvas data-ev="${e.id}"></canvas><b>${esc(evName(e.id))}</b><span>${n || ''}</span></button>`; }).join('')}</div>
+    return `<div class="evs">${Z.EVENTS.map(e => { const n = S.sess.filter(s => s.ev === e.id).reduce((a, s) => a + s.times.length, 0); return `<button class="${e.id === S.now.ev ? 'on' : ''}" data-a="ev" data-v="${e.id}"><canvas data-ev="${e.id}"></canvas><b>${esc(evName(e.id))}</b><span>${n || ''}</span></button>`; }).join('')}</div>
       <div class="label" style="margin:20px 0 6px">${T('sess')} ・ ${esc(evName())}</div>
       <div class="sesslist">${list.map(s => `<button class="${s.id === S.cur ? 'on' : ''}" data-a="pickSess" data-i="${s.id}"><b>${esc(sessName(s))}</b><span>${one(s)}</span></button>`).join('')}</div>
       <button class="btn" data-a="newSess" style="margin-top:8px">${T('sessNew')}</button><div class="small muted" style="margin-top:6px">${T('sessNote')}</div>
-      <div class="row" style="margin-top:14px"><input id="sessname" maxlength="24" value="${esc(S.now.name)}" placeholder="${T('sessMain')}" aria-label="${T('sessName')}">${S.sess.length > 1 ? `<button class="pill" data-a="delSess" style="--c:var(--red);padding:10px 12px">${T('sessDel')}</button>` : ''}</div>
-      <button class="btn main" data-a="close" style="margin-top:14px">${T('close')}</button>`;
+      <div class="row" style="margin-top:14px"><input id="sessname" maxlength="24" value="${esc(S.now.name)}" placeholder="${T('sessMain')}" aria-label="${T('sessName')}">${S.sess.length > 1 ? `<button class="pill" data-a="delSess" style="--c:var(--red);padding:10px 12px">${T('sessDel')}</button>` : ''}</div>`;
   }
 
   // ---- 最少手数: 手順を書いて、そろうか確かめる ----
   function mFm() {
-    return `<div class="row"><div class="label grow">${T('scramble')}</div><span class="mono small" id="fmclock"></span></div><div class="alg" style="font-size:17px;margin:6px 0 4px">${esc(scr)}</div>
+    return `<div class="label">${T('scramble')}</div><div class="alg" style="font-size:17px;margin:6px 0 4px">${esc(scr)}</div>
       <canvas id="mcv" class="cube drag" data-v="mcv" style="height:min(30vh,220px)"></canvas>
       <textarea id="fmin" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="R U R' U' …" style="min-height:90px;font-size:16px;margin-top:8px">${esc(U.fm.val)}</textarea>
       <div class="row" style="min-height:26px;margin-top:6px"><span class="grow" id="fmmsg"></span><b class="mono" id="fmn"></b></div><div class="small muted">${T('fmHint')} ${T('fmNote')}</div>
-      <div class="row" style="margin-top:14px"><button class="btn grow" data-a="close">${T('close')}</button><button class="btn grow" data-a="fmDnf">DNF</button><button class="btn main grow" id="fmsave" data-a="fmSave">${T('fmSave')}</button></div>`;
+      <div class="row" style="margin-top:14px"><button class="btn grow" data-a="fmDnf">DNF</button><button class="btn main grow" id="fmsave" data-a="fmSave">${T('fmSave')}</button></div>`;
   }
   function readFm(text) {
     const raw = text.replace(/[()\[\]]/g, ' ').split(/\s+/).filter(Boolean), toks = C.parse(text), n = toks.reduce((a, t) => a + ('xyz'.includes(t.m) ? 0 : 'MES'.includes(t.m) ? 2 : 1), 0);
@@ -514,7 +515,7 @@
   let cardFile = null;
   function mCard() {
     return `<canvas id="card" role="img" aria-label="${esc(F('shareText', fmt(eff(S.times[U.modal.i])), isPb(U.modal.i)))}"></canvas>
-      <div class="row" style="margin-top:14px"><button class="btn grow" data-a="cardSave">${T('saveImg')}</button><button class="btn main grow" id="cardShare" data-a="cardShare" hidden>${T('share')}</button></div>${closeBtn()}`;
+      <div class="row" style="margin-top:14px"><button class="btn grow" data-a="cardSave">${T('saveImg')}</button><button class="btn main grow" id="cardShare" data-a="cardShare" hidden>${T('share')}</button></div>`;
   }
   function drawCard() {
     const i = U.modal.i, x = S.times[i], cv = $('#card'), v = eff(x), pb = isPb(i), old = S.times.slice(i + 1).map(eff).filter(isFinite), prev = old.length ? Math.min(...old) : null;
@@ -542,14 +543,13 @@
   const gearDot = () => $('.gear').classList.toggle('new', newsNew());
   function mNews() {
     const nx = U.newsTab === 1;
-    return `<div class="h">${nt('t')}</div><div class="seg" style="margin:12px 0">${[nt('done'), nt('next')].map((t, i) => `<button class="${(nx ? 1 : 0) === i ? 'on' : ''}" data-a="newsTab" data-i="${i}">${t}</button>`).join('')}</div>
+    return `<div class="seg" style="margin:2px 0 12px">${[nt('done'), nt('next')].map((t, i) => `<button class="${(nx ? 1 : 0) === i ? 'on' : ''}" data-a="newsTab" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="stack news">${nx ? NEWS.next.map(x => `<div class="card" style="--c:var(${x.on ? '--accent' : '--muted'})"><div class="row"><b class="grow">${esc(tx(x)[0])}</b><span class="tag">${nt(x.on ? 'on' : 'idea')}</span></div><p>${esc(tx(x)[1])}</p></div>`).join('') + `<div class="small muted">${nt('note')}</div>`
-        : NEWS.done.map((x, i) => `<div class="card"><div class="row small muted"><span class="grow">${dayId(x.id)}</span>${i === 0 && U.newsNew ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}</div><b>${esc(tx(x)[0])}</b><ul>${tx(x)[1].map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>${closeBtn()}`;
+        : NEWS.done.map((x, i) => `<div class="card"><div class="row small muted"><span class="grow">${dayId(x.id)}</span>${i === 0 && U.newsNew ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}</div><b>${esc(tx(x)[0])}</b><ul>${tx(x)[1].map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>`;
   }
 
   function mSettings() {
-    return `<div class="h">${T('settings')}</div>
-      <button class="btn soft newsbtn" data-a="news"><span class="grow">${nt('t')}</span>${newsNew() ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}<span class="muted">›</span></button>
+    return `<button class="btn soft newsbtn" data-a="news"><span class="grow">${nt('t')}</span>${newsNew() ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}<span class="muted">›</span></button>
       <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="words">${THEMES.map(([v, ja, en]) => `<button class="${S.theme === v ? 'on' : ''}" data-a="theme" data-v="${v}">${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('live')}</div><div class="seg">${[T('live0'), T('live1'), T('live2')].map((t, i) => `<button class="${S.live === i ? 'on' : ''}" data-a="live" data-i="${i}">${t}</button>`).join('')}</div>
@@ -573,7 +573,7 @@
       <textarea id="exp" readonly>${esc(JSON.stringify(S))}</textarea><button class="btn" data-a="copy" style="margin:6px 0 12px">${T('copy')}</button>
       <textarea id="imp" placeholder="${T('paste')}" style="min-height:70px"></textarea><button class="btn" data-a="import" style="margin-top:6px">${T('loadBtn')}</button></details>
       <button class="btn" data-a="dMoveOpen" style="margin-top:8px">${Daily.moveT()}</button>
-      <div class="card small muted" style="margin-top:8px">${T('homeHint')}</div>${closeBtn()}`;
+      <div class="card small muted" style="margin-top:8px">${T('homeHint')}</div>`;
   }
 
   // ---- キャンバス ----
@@ -949,7 +949,7 @@
     pstep(i) { const d = i > U.pstep ? 1 : -1; U.kitAt[D.kits.indexOf(kitOf(i))] = i; U.pstep = i; U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
     kit(i) { const s = D.kits[i].steps; if (!s.includes(U.pstep)) ACT.pstep(U.kitAt[i] ?? s[i ? 0 : 1]); },
     pm(i) { U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
-    case(i) { U.pcase[U.pstep] = i; U.edit = false; M.val = null; setP(); render0(); $('#view').scrollTo({ top: 0, behavior: 'smooth' }); },
+    case(i) { U.pcase[U.pstep] = i; U.edit = false; M.val = null; setP(); render0(); $('#view').scrollTo({ top: 0, behavior: 'smooth' }); scrollTo({ top: 0, behavior: 'smooth' }); },
     known() { const id = cid(U.pcase[U.pstep]), k = S.known.indexOf(id); k < 0 ? S.known.push(id) : S.known.splice(k, 1); save(); render0(); },
     play() { if (!P || !P.toks.length) return; if (P.i >= P.toks.length) seek(0); P.playing = !P.playing; render0(); },
     stepF() { if (!P) return; P.playing = false; seek(P.i + 1); render0(); },
@@ -991,7 +991,7 @@
   // 種目の一覧の小さな絵
   function paintIcons() { document.querySelectorAll('canvas[data-ev]').forEach(cv => { const [ctx, w, h] = fit(cv); Look.icon(cv, ctx, w, h, cv.dataset.ev, stickers()); }); }
   function setP() { setPlayer(); }
-  function swap(dir) { const m = $('#view'); m.style.setProperty('--dir', dir); m.classList.remove('fade'); render0(); void m.offsetWidth; m.classList.add('fade'); m.scrollTop = 0; }
+  function swap(dir) { const m = $('#view'); m.style.setProperty('--dir', dir); m.classList.remove('fade'); render0(); void m.offsetWidth; m.classList.add('fade'); m.scrollTop = 0; scrollTo(0, 0); }
   function checkAlg() {
     const el = $('#algin'), msg = $('#algmsg'); if (!el) return;
     U.editVal = el.value;
