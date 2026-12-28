@@ -2,7 +2,7 @@
 (root => {
   'use strict';
   const C = root.Cube, K = root.Smart.core, D = root.DATA;
-  const MIN = 3, WORST = 5;
+  const MIN = 3, WORST = 5, EXTRA = 3;
   const now = () => performance.now();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const W = {
@@ -173,16 +173,23 @@
     return out;
   }
   // 形ごとの回数と合計。消した記録と DNF の分は数えない。片手は片手だけで数える
-  function totals(step) {
-    const m = new Map(), list = root.SmartCoach ? root.SmartCoach.summaries() : []; if (!list.length) return m;
+  // list: 数える要約 (省くと全部)。step 1 は F2L
+  function totals(step, list = root.SmartCoach ? root.SmartCoach.summaries() : []) {
+    const m = new Map(); if (!list.length) return m;
     const ev = A.S.now.ev === '333oh' ? '333oh' : '333', alive = new Set();
     for (const g of A.S.sess) if (g.ev === ev) for (const x of g.times) if (x.pen !== 2) alive.add(`${ev}|${x.at}|${Math.round(x.t * 1000)}`);
-    // 要約の c の 4, 5 番目が OLL と PLL の形、d の 5, 6 番目がその時間
-    const c = step + 2, d = step + 3;
+    // 要約の c の 0〜3 番目が F2L の 4 ペア (d の 1〜4 番目がその時間)、4, 5 番目が OLL と PLL の形 (d の 5, 6 番目)
+    const spots = step === 1 ? [0, 1, 2, 3] : [step + 2];
     for (const r of list) {
-      const i = r.c[c], t = r.d[d];
-      if (r.x || !(i >= 0) || !t || !alive.has(r.k)) continue;
-      const v = m.get(i) || { n: 0, think: 0, exec: 0 }; v.n++; v.think += t[0]; v.exec += t[1]; m.set(i, v);
+      if (r.x || !alive.has(r.k)) continue;
+      for (const c of spots) {
+        const i = r.c[c], t = r.d[c + 1];
+        if (typeof i !== 'number' || i < 0 || !t) continue;   // null (形が分からない) も数えない
+        const v = m.get(i) || { n: 0, think: 0, exec: 0, of: 0, over: 0 }; v.n++; v.think += t[0]; v.exec += t[1];
+        // つまずき: 選んでいた手順より 3 手以上多い
+        if (typeof r.n[c] === 'number') { v.of++; if (t[2] - r.n[c] >= EXTRA) v.over++; }
+        m.set(i, v);
+      }
     }
     return m;
   }
@@ -233,6 +240,8 @@
     close() { s = null; },
     reset() { s = null; },
     review, weak, line,
+    // グラフの画面の分析 (smartstats.js) も使う
+    totals, nameOf,
     // 試験で使う
     math: { outer, sign, judge, differs, identify, overturn, turnOver, meets, cased }
   };

@@ -1,5 +1,5 @@
 // スマートキューブ: Bluetooth のキューブとつないで、スクランブルの案内、自動の計測、段階ごとの時刻、ふり返りを受けもつ。
-// 画面のキューブ (傾き・持ち替え) は smartview.js、形の練習と苦手な形は smartdrill.js、ふり返りは smartcoach.js。
+// 画面のキューブ (傾き・持ち替え) は smartview.js、形の練習と苦手な形は smartdrill.js、ふり返りは smartcoach.js、グラフの画面の分析は smartstats.js。
 // 通信の部品 (smartcube.js) は重いので、つなぐときに初めて読み込む。
 (root => {
   'use strict';
@@ -28,7 +28,7 @@
   };
   let A = null;
   const w = k => W[A.lang()][k];
-  const View = () => root.SmartView, Drill = () => root.SmartDrill, Coach = () => root.SmartCoach;
+  const View = () => root.SmartView, Drill = () => root.SmartDrill, Coach = () => root.SmartCoach, Stats = () => root.SmartStats;
 
   // ---- 形 ----
   // 展開図の何番目のマスが、どの駒の上にあるか
@@ -529,12 +529,12 @@
   // 画面を閉じたとき
   function closed(k) { if (k === 'cube') { cancel(); ui.just = false; } if (k === 'review') { if (Coach()) Coach().closed(); A.setP(); } if (k === 'case' && Drill()) Drill().close(); }
 
-  // smartview.js、smartdrill.js、smartcoach.js が使うもの
+  // smartview.js、smartdrill.js、smartcoach.js、smartstats.js が使うもの
   const core = { C, FACES, AXIS, NEED, TILT, NORMALS, POS, PAUSE, htm, span, readMoves, analyze, playerOf, regripStats, SOLVED, keyOf, fits, stages, reduce, invert, tokOf, mapOf, undo, timesOf, fill, recKey: x => recKey(x), lang: () => A.lang(), get app() { return A; }, get cur() { return cur; }, get conn() { return conn; } };
   root.Smart = {
     init(a) {
       A = a; Object.assign(a.ACT, ACT);
-      if (View()) View().init(a); if (Drill()) Drill().init(a); if (Coach()) Coach().init(a);
+      if (View()) View().init(a); if (Drill()) Drill().init(a); if (Coach()) Coach().init(a); if (Stats()) Stats().init(a);
       document.addEventListener('submit', e => { if (e.target.id === 'macform') { e.preventDefault(); submitMac(); } });
       document.addEventListener('input', e => { if (e.target.id === 'macin') ui.mac = e.target.value; });
     },
@@ -549,6 +549,8 @@
     liveDraw: () => View().draw(true),
     // 直前の 1 本で出た部分の最速 (なければ null)
     best: x => Coach() ? Coach().badge(x) : null,
+    // グラフの画面の「解き方」(使える記録がなければ null)
+    stats: () => Stats() ? Stats().view() : null, statsPaint: () => { if (Stats()) Stats().paint(); },
     timingCanvas: () => conn && View() ? View().timingCanvas() : '',
     drill: (step, i) => Drill() ? Drill().panel(step, i) : '',
     weak: step => Drill() ? Drill().weak(step) : '',

@@ -210,6 +210,7 @@ button.note { font: inherit; text-align: left; } button.note u { text-decoration
 .sm-pr { margin: 4px -6px 0; width: calc(100% + 12px); padding: 4px 6px; border-radius: 8px; } button.sm-pr { background: color-mix(in srgb, var(--fg) 6%, transparent); } button.sm-pr.long { background: color-mix(in srgb, var(--orange) 24%, transparent); }
 .sm-dot { width: 9px; height: 9px; border-radius: 2px; } .sm-with { grid-column: 2 / -1; text-align: left; font: 12px system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: var(--muted); }
 .sm-fold summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); padding: 3px 0; } .sm-fold summary span { float: right; font-weight: 500; color: var(--fg); } .sm-fold[open] > summary { margin-bottom: 7px; }
+.sm-fold > summary::after { content: ""; display: block; clear: both; }   /* 見出しが 2 行になっても、右の言葉が中身に重ならないように */
 .sm-alt { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; width: 100%; margin-top: 5px; padding: 7px 10px; border-radius: 10px; text-align: left; font-size: 12px; background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .sm-alt .alg { grid-column: 1 / -1; font-size: 14px; } .sm-alt.long { background: color-mix(in srgb, var(--orange) 24%, transparent); } .sm-alt[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
 .sm-up > b, .sm-up > div { color: var(--green); }
@@ -225,6 +226,20 @@ button.note { font: inherit; text-align: left; } button.note u { text-decoration
 @keyframes smgrow { from { transform: scaleX(0); } }
 @keyframes smopen { from { opacity: 0; transform: translateY(-6px); } }
 .sm-pn { margin-top: 7px; } .sm-sub { margin-top: 9px; } .sm-regrip .row + .row, .sm-regrip .row + div { margin-top: 4px; } .sm-smooth { font-size: 13px; }
+/* グラフの画面の「解き方」 */
+.sms { gap: 9px; } .sms > .card { padding: 9px 12px; } .sms details .card { background: none; padding: 0; }
+.sms .sm-grid { grid-template-columns: 46px minmax(0, 1fr) 48px 34px; } @media (max-width: 359px) { .sms .sm-grid { grid-template-columns: 42px minmax(0, 1fr) 42px 36px; gap: 4px; } }
+.sms-top { font-size: 14px; line-height: 1.5; margin: 2px 0 4px; }
+.sms-rank { display: grid; grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-top: 3px; font-size: 12px; line-height: 1.35; } .sms-rank b { min-width: 3.6em; font: 600 12px var(--mono); text-align: right; white-space: nowrap; }
+.sms-trend { display: block; width: 100%; height: 140px; margin-top: 6px; color: var(--c); touch-action: pan-y; } .sms-read { font-family: var(--mono); font-size: 11px; margin: 2px 0; }
+.sms-steps { margin-top: 2px; } .sms-steps button { padding: 6px 0; } .sms-sort { display: flex; justify-content: flex-end; margin-top: 7px; }
+.sms-shape { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 9px; align-items: center; width: 100%; margin-top: 9px; text-align: left; } .sms-shape canvas { width: 40px; height: 40px; }
+.sms-mid { display: block; min-width: 0; } .sms-name { display: block; font-size: 12px; margin-bottom: 2px; } .sms-name small { font-size: 10px; color: var(--muted); }
+.sms-right { display: block; text-align: right; } .sms-right b { display: block; font: 600 13px var(--mono); } .sms-right small { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; }
+.sms-insp { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 3.6em 4em; gap: 8px; align-items: center; margin-top: 4px; font-size: 12px; --c: var(--blue); } .sms-insp b { font: 600 12px var(--mono); text-align: right; } .sms-insp small { text-align: right; color: var(--muted); white-space: nowrap; } .sms-insp.best { --c: var(--green); }
+.sms-done { font-size: 13px; font-weight: 700; line-height: 1.5; margin-top: 7px; color: var(--green); } .sms-short { font-size: 13px; line-height: 1.5; margin: 6px 0; color: var(--orange); } .sms-edit { margin-top: 8px; }
+@media (prefers-reduced-motion: no-preference) { .sms-go .sm-fill { animation: smgrow .3s ease-out var(--d) both; } }
+
 /* そろった瞬間の光 */
 @media (prefers-reduced-motion: no-preference) {
   #live.sm-flash { animation: smflash .7s ease-out; } #live.sm-flash.pb { animation: smflashpb 1.3s ease-out; }
@@ -428,6 +443,7 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 <script src="smartview.js"></script>
 <script src="smartdrill.js"></script>
 <script src="smartcoach.js"></script>
+<script src="smartstats.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -197,8 +197,8 @@
   const recKey = x => `${A.S.now.ev}|${x.at}|${Math.round(x.t * 1000)}`;
   // 比べられる記録か: 同じ種目で、消していない、DNF でない、最後までそろった、怪しい印がない
   function usable() {
-    const ev = A.S.now.ev, alive = new Set();
-    for (const g of A.S.sess) if (g.ev === ev) for (const x of g.times) if (x.pen !== 2) alive.add(`${ev}|${x.at}|${Math.round(x.t * 1000)}`);
+    const ev = A.S.now.ev, alive = new Map();
+    for (const g of A.S.sess) if (g.ev === ev) for (const x of g.times) if (x.pen !== 2) alive.set(`${ev}|${x.at}|${Math.round(x.t * 1000)}`, x);
     return { alive, good: r => !r.x && alive.has(r.k) && !!r.d[6] };
   }
   // 比べる記録: 比べられる記録の、直近の 30 本
@@ -532,6 +532,8 @@
       document.addEventListener('toggle', e => { const m = A.U.modal; if (e.target.matches('.sm-fold, .sm-stage') && m && m.type === 'review') m.open = { ...m.open, [e.target.dataset.k]: e.target.open }; }, true);
     },
     page, closed, keep, shrink, summaries, badge,
+    // グラフの画面の分析 (smartstats.js) も使う
+    usable, bar, quantile,
     // 試験で使う
     math: { best, growth, analyzed: rec => { const a = K.analyze(rec); return { a, ...measure(rec, a) }; }, summary, fromSummary, history, diagnose: rec => diagnose(history(rec), measure(rec, K.analyze(rec))), tips: (rec, best = null) => { const a = K.analyze(rec); return tips(rec, a, measure(rec, a), history(rec), best); }, frCode, caseOfPair, algLen, worker: () => ({ alive: !!worker, busy: !!job }) }
   };

@@ -190,7 +190,7 @@
   function splitRow(i) {
     const p = parts(S.times[i]); if (!p) return '';
     const past = S.times.slice(i + 1).filter(x => isFinite(eff(x))).map(parts).filter(Boolean).slice(0, 12);
-    return `<div class="splits${S.times[i].re ? ' race' : ''}">${splitBar(p)}<div class="spcols">${p.map((v, k) => { const d = past.length >= 5 ? v - mean(past.map(q => q[k])) : null; return `<div style="--c:${COLORS[k]}"><b>${STEPS()[k]}</b><span>${fmt(v)}</span>${d == null ? '' : `<small class="${d <= 0 ? 'good' : ''}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</small>`}</div>`; }).join('')}</div></div>`;
+    return `<div class="splits${S.times[i].re ? ' race' : ''}">${splitBar(p)}<div class="spcols">${p.map((v, k) => { const d = past.length >= 5 ? v - mean(past.map(q => q[k])) : null; return `<div style="--c:${COLORS[k]}"><b>${STEPS()[k]}</b><span>${fmt(v)}</span>${d == null ? '' : Math.abs(d) < 0.005 ? '<small>±0.00</small>' : `<small class="${d <= 0 ? 'good' : ''}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</small>`}</div>`; }).join('')}</div></div>`;
   }
   function splitCard() {
     if (!canSplit()) return '';
@@ -311,8 +311,11 @@
     const t = today(), days = new Set(S.times.map(x => dayOf(x.at)));
     let streak = 0; for (let d = days.has(t) ? t : t - 1; days.has(d); d--) streak++;
     const b = bestOf(), since = b == null ? null : S.times.findIndex(x => eff(x) === b);
+    // キューブで計った記録があるときだけ、「タイム | 解き方」の切りかえが出る
+    const an = Smart.stats();
+    if (an && an.body) return `<div class="stack"><div class="row"><div class="h">${T('stats')}</div><div class="grow"></div>${an.chips}</div>${an.tabs}${an.body}</div>`;
     return `<div class="stack">
-      <div class="row"><div class="h">${T('stats')}</div><div class="grow"></div><div class="chips">${[T('all'), T('last100'), T('today')].map((x, i) => `<button class="chip ${U.range === i ? 'on' : ''}" data-a="range" data-i="${i}">${x}</button>`).join('')}</div></div>
+      <div class="row"><div class="h">${T('stats')}</div><div class="grow"></div><div class="chips">${[T('all'), T('last100'), T('today')].map((x, i) => `<button class="chip ${U.range === i ? 'on' : ''}" data-a="range" data-i="${i}">${x}</button>`).join('')}</div></div>${an ? an.tabs : ''}
       ${growCard()}
       <div class="notes">
         <div class="note" style="--c:var(--green)"><b>${T('today')}</b><span>${F('solves', S.times.filter(x => dayOf(x.at) === t).length)}</span></div>
@@ -441,8 +444,10 @@
     const l = document.querySelectorAll('canvas[data-case]'); if (!l.length) return;
     const p = stickers(), pal = [p[3], p[4], p[2], p[0], p[1], p[5], css('--line')], gray = css('--line'), step = U.pstep;
     l.forEach(cv => {
-      const [ctx, w, h] = fit(cv), k = +cv.dataset.case, key = [step, k, cv.width, S.theme].join(); let c = thumbs.get(key);
-      if (!c) { c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.scale(cv.width / w, cv.height / h); thumb(x, w, h, step, k, pal, gray); if (thumbs.size > 400) thumbs.clear(); thumbs.set(key, c); }
+      if (cv.closest('details:not([open])') || !cv.clientWidth) return;   // 畳んだ中の絵は、開いたときに描く
+      // 段階がいまの練習と違う絵 (グラフの画面) は、data-step で指定する
+      const [ctx, w, h] = fit(cv), k = +cv.dataset.case, st = +cv.dataset.step || step, key = [st, k, cv.width, S.theme].join(); let c = thumbs.get(key);
+      if (!c) { c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.scale(cv.width / w, cv.height / h); thumb(x, w, h, st, k, pal, gray); if (thumbs.size > 400) thumbs.clear(); thumbs.set(key, c); }
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
     });
   }
@@ -726,6 +731,7 @@
     const ch = $('#chart'); if (ch) drawChart(ch);
     const rate = $('#rate'); if (rate) drawRate(rate);
     const bars = $('#bars'); if (bars) drawBars(bars);
+    Smart.statsPaint();
   }
   const ease = t => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
 
@@ -1268,7 +1274,7 @@
     calm: () => !(R.insp || R.ph || M.ph || U.modal || U.edit || U.goalEdit || Daily.on(scr) || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)),
     synced(moved) { R.fresh = false; R.pb = false; if (moved) go(S.cur); if (U.view < 3) render(); },
     look: () => ({ css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily }) };
-  Smart.init({ ...app, R, canSplit, record, wake, tick, sweep, isPb, paint, setP, syncBack, playRow, algHtml, show, STEPS, COLORS, stickers, render0, algsOf, algOf, gname, cid,
+  Smart.init({ ...app, R, canSplit, record, wake, tick, sweep, isPb, goalCard, F, eff, fit, css, axis, trace, dot, drawDates, paintIcons, paint, setP, syncBack, playRow, algHtml, show, STEPS, COLORS, stickers, render0, algsOf, algOf, gname, cid,
     scr: () => scr, daily: () => Daily.on(scr), manual: () => M.ph,
     // キューブで計った手順のタイム。画面を押して計ったときと同じ形で残す
     practiced(id, t, a) { M.id = id; M.val = t; S.ptimes.unshift({ id, t, at: Math.floor(Date.now() / 1000), a }); save(); buzz(25); render0(); },
