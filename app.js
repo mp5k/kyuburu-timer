@@ -921,7 +921,7 @@
     if (R.skip) { R.skip = false; return; }
     if (R.ph === 2) {
       const e = R.insp ? (now() - R.i0) / 1000 : 0;
-      R.pen = e > 17 ? 2 : e > 15 ? 1 : 0; R.insp = false; R.ph = 3; R.smart = false; R.t0 = now(); R.pb = false; R.sp = splitOn() ? [] : null; R.tapT = R.t0; wake(true); Smart.handStart();
+      R.pen = e > 17 ? 2 : e > 15 ? 1 : 0; R.ins = R.insp ? e * 1000 : null; R.insp = false; R.ph = 3; R.smart = false; R.t0 = now(); R.pb = false; R.sp = splitOn() ? [] : null; R.tapT = R.t0; wake(true); Smart.handStart();
     } else if (R.ph === 1) R.ph = 0;
     tick();
   }
@@ -1246,6 +1246,7 @@
     // キューブで計った手順のタイム。画面を押して計ったときと同じ形で残す
     practiced(id, t, a) { M.id = id; M.val = t; S.ptimes.unshift({ id, t, at: Math.floor(Date.now() / 1000), a }); save(); buzz(25); render0(); },
     openCase(step, i) { U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); ACT.case(i); },
+    openList(step) { U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
     // ふり返りの再生は、練習の手順の再生をそのまま使う
     player(p) { P = { ...p, e: THREE, yellowTop: false, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: C.clone(p.base) }; VW.cv = { yaw: -38, pitch: 28 }; },
     jump(i) { if (!P) return; P.playing = false; P.step = 0; P.wait = 0; seek(i); render0(); } });

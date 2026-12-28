@@ -1,5 +1,5 @@
 // スマートキューブ: Bluetooth のキューブとつないで、スクランブルの案内、自動の計測、段階ごとの時刻、ふり返りを受けもつ。
-// 画面のキューブ (傾き・持ち替え) は smartview.js、形の練習と苦手な形は smartdrill.js。
+// 画面のキューブ (傾き・持ち替え) は smartview.js、形の練習と苦手な形は smartdrill.js、ふり返りは smartcoach.js。
 // 通信の部品 (smartcube.js) は重いので、つなぐときに初めて読み込む。
 (root => {
   'use strict';
@@ -18,21 +18,17 @@
       macT: 'MAC アドレスを入力してください', macNote: '自動で取れませんでした。Android の Chrome では、chrome://flags の「Experimental Web Platform features」を Enabled にすると自動で取れることがあります。手で調べるときは chrome://bluetooth-internals の Devices に出ます。', macBad: '2 桁ずつ 6 組 (例 AA:BB:CC:DD:EE:FF) で入力してください。', ok: '決定',
       name: '機器名', batt: '電池', state: 'いまの状態', wrong: '展開図が手もとのキューブと違うときは、キューブをそろえてから、下のボタンを押してください。', reset: 'そろった状態として覚え直す', resetAsk: 'キューブは本当にそろっていますか？ いまの状態を「そろった状態」としてキューブに覚えさせます。', resetFail: '覚え直せませんでした', cut: '切る',
       reading: 'キューブを読んでいます', lost: 'キューブの接続が切れました', lostRun: '接続が切れました\n画面を押してストップ', ready: '回すとスタート', readyDaily: '画面を押してスタート', next: m => `次の手 ${m}`, undo: m => `戻す: ${m}`, solveFirst: '一度そろえてから\n回し直してください',
-      time: 'タイム', moves: '手数', tps: '1 秒あたり', stage: '段階', perSec: '毎秒', paused: '止まった', long: 'いちばん長く止まった所', before: (s, n) => `${s} ・ 全体の ${n} 手目の前`, sec: v => `${v} 秒`, noPause: '0.6 秒を超えて止まった所はありません', waste: "すぐ打ち消した手（R R' など）", count: n => `${n} 回`,
-      note: '手数は、同じ面を同じ向きに 2 回続けると 1 手です。「毎秒」は 1 秒あたりの手数、「止まった」は手と手の間が 0.6 秒を超えた分の合計です。', replay: '手順の再生', replayNote: '底にした面を下にしています。1 秒より長い停止は 1 秒に縮めます。',
-      just: 'つながりました', low: n => `キューブの電池が\n残り ${n}% です`, cubeB: n => `キューブ（電池 ${n}%）`, regrip: '持ち替え', regripT: '持ち替えの前後で止まった時間', regripBy: '段階ごとの持ち替え', regripNote: '持ち替えをはさんだ手と手の間のうち、0.3 秒を超えた分の合計です。' },
+            just: 'つながりました', low: n => `キューブの電池が\n残り ${n}% です`, cubeB: n => `キューブ（電池 ${n}%）` },
     en: { title: 'Smart cube', review: 'Review', loading: 'Getting ready…', busy: 'Connecting…', pick: 'Select your cube', adv: 'Reading advertisements…', verify: 'Verifying connection…', testing: a => `Testing address (${a})…`,
       stop: 'Cancel', failed: 'Could not connect', retry: 'Try again', noLib: 'Could not load the Bluetooth parts. Try again while online', press: 'Please press again', not3: 'Please connect a 3×3 cube',
       macT: 'Enter the MAC address', macNote: 'It could not be read automatically. In Chrome on Android, enabling "Experimental Web Platform features" in chrome://flags may help. You can look it up under Devices in chrome://bluetooth-internals.', macBad: 'Six pairs of characters, like AA:BB:CC:DD:EE:FF.', ok: 'OK',
       name: 'Device', batt: 'Battery', state: 'Current state', wrong: 'If this picture does not match your cube, solve the cube and press the button below.', reset: 'Remember this as solved', resetAsk: 'Is your cube really solved? It will remember the current state as solved.', resetFail: 'Could not reset', cut: 'Disconnect',
       reading: 'Reading the cube', lost: 'Cube disconnected', lostRun: 'Disconnected\nTap to stop', ready: 'Turn to start', readyDaily: 'Tap to start', next: m => `Next ${m}`, undo: m => `Undo: ${m}`, solveFirst: 'Solve the cube,\nthen scramble again',
-      time: 'Time', moves: 'Moves', tps: 'Per second', stage: 'Step', perSec: 'TPS', paused: 'Paused', long: 'Longest pauses', before: (s, n) => `${s} ・ before move ${n} overall`, sec: v => `${v} s`, noPause: 'No pause longer than 0.6 s', waste: "Undone right away (R R' etc.)", count: n => `${n}`,
-      note: 'Two turns of the same face in the same direction count as one move. TPS is moves per second. "Paused" adds up the time beyond 0.6 s between moves.', replay: 'Replay', replayNote: 'The side you built on is at the bottom. Pauses longer than 1 s are shortened to 1 s.',
-      just: 'Connected', low: n => `Cube battery is\ndown to ${n}%`, cubeB: n => `Cube (battery ${n}%)`, regrip: 'Regrips', regripT: 'Stopped around regrips', regripBy: 'Regrips by step', regripNote: 'Adds up the time beyond 0.3 s between the two moves around each regrip.' }
+            just: 'Connected', low: n => `Cube battery is\ndown to ${n}%`, cubeB: n => `Cube (battery ${n}%)` }
   };
   let A = null;
   const w = k => W[A.lang()][k];
-  const View = () => root.SmartView, Drill = () => root.SmartDrill;
+  const View = () => root.SmartView, Drill = () => root.SmartDrill, Coach = () => root.SmartCoach;
 
   // ---- 形 ----
   // 展開図の何番目のマスが、どの駒の上にあるか
@@ -96,11 +92,14 @@
   const readMoves = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l.filter(r => r && r.k) : []; } catch (e) { return []; } };
   const recKey = x => `${A.S.now.ev}|${x.at}|${Math.round(x.t * 1000)}`;
   const has = x => !!x && (keys || (keys = new Set(readMoves().map(r => r.k)))).has(recKey(x));
-  function keep(x, scr, toks, rel, regrips, doubt) {
+  function keep(x, scr, toks, rel, regrips, doubt, insp) {
     const rec = { k: recKey(x), s: scr, m: toks.map(t => t.t).join(' '), t: rel.map(Math.round) };
     if (regrips) rec.r = regrips; if (doubt) rec.x = 1;
+    // 1 本ごとの要約は、結果を出したあとで作る
+    if (Coach()) setTimeout(() => Coach().keep(rec, insp), 0);
     let l = [rec, ...readMoves().filter(r => r.k !== rec.k)].slice(0, MAX);
-    while (l.length) { try { localStorage.setItem(KEY, JSON.stringify(l)); keys = new Set(l.map(r => r.k)); return; } catch (e) { l = l.slice(0, Math.floor(l.length * 0.8)); } }   // 書けなければ古いものから減らす
+    // 書けなければ、まず要約を減らし、それでもだめなら古い手の記録から減らす
+    while (l.length) { try { localStorage.setItem(KEY, JSON.stringify(l)); keys = new Set(l.map(r => r.k)); return; } catch (e) { if (!(Coach() && Coach().shrink())) l = l.slice(0, Math.floor(l.length * 0.8)); } }
   }
   addEventListener('storage', e => { if (e.key === KEY) keys = null; });
 
@@ -339,9 +338,9 @@
   const canStart = () => !!conn && A.canSplit() && A.U.view === 0 && !A.U.modal && !A.R.ph && !A.daily();
   function begin(e, tok, start) {
     const R = A.R, n = now(), at = e.localTimestamp ?? e.timestamp;
-    const sec = R.insp ? (n - R.i0) / 1000 : 0;
+    const sec = R.insp ? (n - R.i0) / 1000 : 0, insp = R.insp ? n - R.i0 : null;
     Object.assign(R, { ph: 3, t0: Math.abs(n - at) < 3000 ? at : n, pen: sec > 17 ? 2 : sec > 15 ? 1 : 0, insp: false, pb: false, sp: [], smart: true });
-    solve = { scr: A.scr(), start, log: [{ e, tok }], bottom: -1 };
+    solve = { scr: A.scr(), start, log: [{ e, tok }], bottom: -1, insp };
     if (View()) View().solveStart(tok);
     A.wake(true); progress(); A.tick(); A.syncBack();   // 画面に触れずに始まるので、「戻る」の段はここで積む
     if (keyOf(cur) === SOLVED) finish();
@@ -351,7 +350,7 @@
     if (!conn || !cur || !A.canSplit() || A.U.view !== 0 || A.daily()) return;
     const g = ensure(); if (!g.map || !isReady(g)) return;
     Object.assign(A.R, { sp: [], smart: true });
-    solve = { scr: A.scr(), start: C.clone(cur), log: [], bottom: -1, hand: true };
+    solve = { scr: A.scr(), start: C.clone(cur), log: [], bottom: -1, hand: true, insp: A.R.ins };
     if (View()) View().solveStart();
   }
   // 計測中の輪の色分けのための、おおよその区切り。確定値は止まってから計算し直す
@@ -412,8 +411,7 @@
     else if (live && live.length === 3) x.sp = live.map(v => Math.min(v, t));
     R.sp = null; R.smart = false; guide = null;   // 計測中は案内を追っていないので、作り直す
     const doubt = got.filled || !res.solved;   // 手が抜けていて、段階の区切りが怪しい
-    keep(x, s.scr, toks, rel, regripsOf(s, turned), doubt);
-    if (!doubt && x.pen !== 2 && Drill()) Drill().record(x, s.start, toks, rel, res);
+    keep(x, s.scr, toks, rel, regripsOf(s, turned), doubt, s.insp);
     A.record(x); done();
   }
   // そろった瞬間の光。記録を出し直したあとの画面に当てる
@@ -429,7 +427,7 @@
       return A.render();
     }
     const x = { t: ms((now() - R.t0) / 1000), pen: s.hand ? R.pen || 0 : 2, at: stamp(), scr: s.scr };
-    guide = null; if (toks.length) keep(x, s.scr, toks, relOf(s), regripsOf(s, turned), keyOf(C.apply(C.clone(s.start), toks)) !== SOLVED); A.record(x);
+    guide = null; if (toks.length) keep(x, s.scr, toks, relOf(s), regripsOf(s, turned), keyOf(C.apply(C.clone(s.start), toks)) !== SOLVED, s.insp); A.record(x);
   }
 
   // ---- つなぐ画面 ----
@@ -458,14 +456,20 @@
   // ---- ふり返り ----
   const button = (i, cls = 'pill') => has(A.S.times[i]) ? `<button class="${cls} rv" data-a="review" data-i="${i}">${w('review')}</button>` : '';
   const recordOf = x => x && readMoves().find(r => r.k === recKey(x));
+  // 手の番号 from から to の手前まで。考えた = 最初の手までの間 + 途中で 0.6 秒を超えて止まった分、回した = 残り
+  function span(rel, from, to) {
+    if (to <= from) return { total: 0, think: 0, exec: 0 };
+    const start = from ? rel[from - 1] : 0, total = rel[to - 1] - start; let think = rel[from] - start;
+    for (let i = from + 1; i < to; i++) think += Math.max(0, rel[i] - rel[i - 1] - PAUSE);
+    return { total, think, exec: total - think };
+  }
   function analyze(rec) {
     const toks = C.parse(rec.m), rel = rec.t, res = stages(C.make(rec.s), toks), moves = htm(toks, res.at), n = toks.length;
-    const when = i => i ? rel[i - 1] : 0, gap = i => i ? rel[i] - rel[i - 1] : 0;
+    const gap = i => i ? rel[i] - rel[i - 1] : 0;
     const steps = res.at.map((end, k) => {
       const from = k ? res.at[k - 1] : 0; if (!isFinite(from)) return null;
-      const to = Math.min(end, n), count = moves.filter(m => m.from >= from && m.from < to).length, time = when(to) - when(from);
-      let paused = 0; for (let i = from; i < to; i++) paused += Math.max(0, gap(i) - PAUSE);
-      return { done: isFinite(end), time, count, paused };
+      const to = Math.min(end, n), count = moves.filter(m => m.from >= from && m.from < to).length;
+      return { done: isFinite(end), count };
     });
     const pauses = rel.map((_, i) => ({ i, v: gap(i) })).filter(p => p.v > PAUSE).sort((a, b) => b.v - a.v).slice(0, 3)
       .map(p => ({ v: p.v, step: res.at.findIndex(a => p.i < a), no: moves.findIndex(m => p.i <= m.to) }));
@@ -493,23 +497,9 @@
     const dur = gaps.map((g, j) => j ? Math.min(0.3, Math.max(0.08, g)) : 0.3), rest = gaps.map((g, j) => Math.max(0, Math.min(1, g) - dur[j]));
     return { base: C.apply(C.make(rec.s), tilt), toks, dur, rest };
   }
+  // ふり返りの画面と分析は smartcoach.js
   function mReview() {
-    const x = A.S.times[A.U.modal.i], rec = recordOf(x); if (!rec) return '';
-    const a = analyze(rec), total = x.pen === 2 ? rec.t[rec.t.length - 1] / 1000 : x.t, names = A.STEPS(), colors = A.COLORS;
-    const tps = (n, sec) => sec > 0 ? (n / sec).toFixed(2) : '—';
-    const turned = regripStats(rec, a);
-    return `<div class="stack">
-      <div class="notes"><div class="note"><b>${w('time')}</b><span>${A.show(x)}</span></div><div class="note" style="--c:var(--blue)"><b>${w('moves')}</b><span>${a.moves.length}</span></div><div class="note" style="--c:var(--green)"><b>${w('tps')}</b><span>${tps(a.moves.length, total)}</span></div></div>
-      <div class="card"><div class="rvt"><b>${w('stage')}</b><b>${w('time')}</b><b>${w('moves')}</b><b>${w('perSec')}</b><b>${w('paused')}</b>${a.steps.map((s, k) => `<span style="color:${colors[k]}">${names[k]}</span>${s && (s.done || s.count) ? `<i>${A.fmtT(s.time / 1000)}</i><i>${s.count}</i><i>${tps(s.count, s.time / 1000)}</i><i>${(s.paused / 1000).toFixed(2)}</i>` : '<i>—</i><i>—</i><i>—</i><i>—</i>'}`).join('')}</div></div>
-      ${Drill() ? Drill().review(rec, a) : ''}
-      ${turned ? `<div class="card sm-regrip"><div class="row"><span class="label grow">${w('regrip')}</span><b class="mono">${w('count')(turned.n)}</b></div>
-        <div class="row small" style="margin-top:6px"><span class="grow muted">${w('regripT')}</span><b class="mono">${w('sec')((turned.paused / 1000).toFixed(2))}</b></div>
-        <div class="small muted" style="margin-top:6px">${w('regripBy')}: ${turned.by.map((n, k) => `<span style="color:${colors[k]}">${names[k]} ${n}</span>`).join(' ・ ')}</div>
-        <div class="small muted" style="margin-top:6px">${w('regripNote')}</div></div>` : ''}
-      <div class="card"><div class="label">${w('long')}</div>${a.pauses.length ? a.pauses.map(p => `<button class="rvstop" data-a="rvJump" data-i="${p.no}"><span class="grow" style="color:${p.step < 0 ? 'var(--muted)' : colors[p.step]}">${w('before')(p.step < 0 ? '' : names[p.step], p.no + 1)}</span><b class="mono">${w('sec')((p.v / 1000).toFixed(2))}</b></button>`).join('') : `<div class="small muted" style="margin-top:4px">${w('noPause')}</div>`}
-        <div class="row small" style="margin-top:10px"><span class="grow muted">${w('waste')}</span><b class="mono">${w('count')(a.waste)}</b></div></div>
-      <div class="small muted">${w('note')}</div>
-      <div id="rvplay"><div class="label">${w('replay')}</div><canvas id="cv" class="cube drag" data-v="cv"></canvas><div class="alg" id="algline" style="font-size:13px;margin-bottom:10px">${A.algHtml(playerOf(rec, a).toks)}</div>${A.playRow()}<div class="small muted" style="margin-top:6px">${w('replayNote')}</div></div></div>`;
+    const x = A.S.times[A.U.modal.i], rec = recordOf(x); return rec ? Coach().page(rec, analyze(rec), x) : '';
   }
 
   const ACT = {
@@ -526,20 +516,20 @@
     },
     review(i) {
       const rec = recordOf(A.S.times[i]); if (!rec) return;
+      if (Coach()) Coach().closed();
       A.U.modal = { type: 'review', i }; A.player(playerOf(rec, analyze(rec)));
       A.renderModal(); A.paint(); document.querySelector('#modal').scrollTop = 0;
-    },
-    rvJump(i) { A.jump(i); document.querySelector('#rvplay').scrollIntoView({ block: 'nearest' }); }
+    }
   };
   // 画面を閉じたとき
-  function closed(k) { if (k === 'cube') { cancel(); ui.just = false; } if (k === 'review') A.setP(); if (k === 'case' && Drill()) Drill().close(); }
+  function closed(k) { if (k === 'cube') { cancel(); ui.just = false; } if (k === 'review') { if (Coach()) Coach().closed(); A.setP(); } if (k === 'case' && Drill()) Drill().close(); }
 
-  // smartview.js と smartdrill.js が使うもの
-  const core = { C, FACES, AXIS, NEED, TILT, SOLVED, keyOf, fits, stages, reduce, invert, tokOf, mapOf, undo, timesOf, fill, recKey: x => recKey(x), lang: () => A.lang(), get app() { return A; }, get cur() { return cur; }, get conn() { return conn; } };
+  // smartview.js、smartdrill.js、smartcoach.js が使うもの
+  const core = { C, FACES, AXIS, NEED, TILT, NORMALS, POS, PAUSE, htm, span, readMoves, analyze, playerOf, regripStats, SOLVED, keyOf, fits, stages, reduce, invert, tokOf, mapOf, undo, timesOf, fill, recKey: x => recKey(x), lang: () => A.lang(), get app() { return A; }, get cur() { return cur; }, get conn() { return conn; } };
   root.Smart = {
     init(a) {
       A = a; Object.assign(a.ACT, ACT);
-      if (View()) View().init(a); if (Drill()) Drill().init(a);
+      if (View()) View().init(a); if (Drill()) Drill().init(a); if (Coach()) Coach().init(a);
       document.addEventListener('submit', e => { if (e.target.id === 'macform') { e.preventDefault(); submitMac(); } });
       document.addEventListener('input', e => { if (e.target.id === 'macin') ui.mac = e.target.value; });
     },

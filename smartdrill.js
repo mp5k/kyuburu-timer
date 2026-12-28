@@ -2,16 +2,16 @@
 (root => {
   'use strict';
   const C = root.Cube, K = root.Smart.core, D = root.DATA;
-  const CKEY = 'kyuburu-cases', CMAX = 2000, MIN = 3, WORST = 5;
+  const MIN = 3, WORST = 5;
   const now = () => performance.now();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const W = {
     ja: { title: 'キューブで練習', setup: '作り方（黄色を上、緑を手前）', reading: 'キューブを読んでいます', solve: '一度そろえてください', need: ['下の 2 段がそろっていれば始められます', '下の 2 段と上の面がそろっていれば始められます', '6 面そろっていれば始められます'],
       ready: '回すとスタート', next: m => `次の手 ${m}`, undo: m => `戻す: ${m}`, running: 'そろったら止まります', stop: 'やめる', same: '手順どおり', other: a => `別の手順（${a}）と同じでした。その手順の記録にしました`, differs: '手順と違う回し方でそろいました', notSaved: 'このタイムは、手順のタイムに入れていません', from: (n, a, b) => `${n} 手目から違います（手順 ${a} / 回した手 ${b}）`, lost: '手が届かなかったため、判定できませんでした', again: 'もう一度',
-      weak: '実戦で遅い形', line: (n, t, e) => `実戦: ${n} 回 ・ 考えた ${t} ・ 回した ${e}`, stat: (n, t, e) => `${n} 回 ・ 考えた ${t} ・ 回した ${e}`, times: (t, e) => `考えた ${t} ・ 回した ${e}`, cases: '出た形（押すと練習）', skip: '飛ばし', sec: v => `${v} 秒` },
+      weak: '実戦で遅い形', line: (n, t, e) => `実戦: ${n} 回 ・ 考えた ${t} ・ 回した ${e}`, stat: (n, t, e) => `${n} 回 ・ 考えた ${t} ・ 回した ${e}`, times: (t, e) => `考えた ${t} ・ 回した ${e}`, casesNote: '行を押すと、その形の練習を開きます。', skip: '飛ばし', sec: v => `${v} 秒` },
     en: { title: 'Practise with the cube', setup: 'Setup (yellow top, green front)', reading: 'Reading the cube', solve: 'Please solve it first', need: ['You can start once the bottom two layers are solved', 'You can start once the bottom two layers and the top face are done', 'You can start once the cube is solved'],
       ready: 'Turn to start', next: m => `Next ${m}`, undo: m => `Undo: ${m}`, running: 'Stops when solved', stop: 'Cancel', same: 'Followed the algorithm', other: a => `Matched another algorithm (${a}). Saved under that one`, differs: 'Solved with different moves', notSaved: 'This time was not added to the algorithm', from: (n, a, b) => `Differs from move ${n} (algorithm ${a} / you ${b})`, lost: 'Some moves did not arrive, so it could not be checked', again: 'Again',
-      weak: 'Slow in real solves', line: (n, t, e) => `In solves: ${n} ・ look ${t} ・ turn ${e}`, stat: (n, t, e) => `${n} times ・ look ${t} ・ turn ${e}`, times: (t, e) => `look ${t} ・ turn ${e}`, cases: 'Cases in this solve (tap to practise)', skip: 'skipped', sec: v => `${v} s` }
+      weak: 'Slow in real solves', line: (n, t, e) => `In solves: ${n} ・ think ${t} ・ turn ${e}`, stat: (n, t, e) => `${n} times ・ think ${t} ・ turn ${e}`, times: (t, e) => `think ${t} ・ turn ${e}`, casesNote: 'Tap a line to practise the case.', skip: 'skipped', sec: v => `${v} s` }
   };
   let A = null;
   const w = k => W[A.lang()][k];
@@ -160,36 +160,29 @@
   }
   // 底の面が b の形 st が、どの形か (step 2: OLL、3: PLL)。わからなければ undefined
   const identify = (step, st, b) => table(step).get(SIG[step](C.apply(C.clone(st), K.TILT[b])));
-  // OLL と PLL の形と、考えた時間 (前の段階の最後の手から最初の手まで)、回した時間 (最初の手から最後の手まで)
+  // OLL と PLL の形と、考えた時間・回した時間 (数え方は段階ごとの集計と同じ)
   function cased(start, toks, rel, res) {
     if (!res.solved) return null;
     const st = C.clone(start), out = {}; let i = 0;
     for (const step of [2, 3]) {
       const from = res.at[step - 1], to = res.at[step]; while (i < from) C.turn(st, toks[i++]);
       const c = identify(step, st, res.b); if (c === undefined) continue;
-      out[step] = c < 0 || to <= from ? { c: -1 } : { c, think: Math.round(rel[from] - (from ? rel[from - 1] : 0)), exec: Math.round(rel[to - 1] - rel[from]) };
+      const v = c < 0 || to <= from ? null : K.span(rel, from, to);
+      out[step] = v ? { c, think: Math.round(v.think), exec: Math.round(v.exec) } : { c: -1 };
     }
     return out;
   }
-  let cache = null;
-  const read = () => { if (cache) return cache; try { const l = JSON.parse(localStorage.getItem(CKEY)); return cache = Array.isArray(l) ? l.filter(r => r && r.k) : []; } catch (e) { return cache = []; } };
-  addEventListener('storage', e => { if (e.key === CKEY) cache = null; });
-  function record(x, start, toks, rel, res) {
-    const v = cased(start, toks, rel, res); if (!v) return;
-    const rec = { k: K.recKey(x) }, o = v[2], p = v[3];
-    if (o) Object.assign(rec, { o: o.c, ot: o.think, oe: o.exec }); if (p) Object.assign(rec, { p: p.c, pt: p.think, pe: p.exec });
-    let l = [rec, ...read().filter(r => r.k !== rec.k)].slice(0, CMAX);
-    while (l.length) { try { localStorage.setItem(CKEY, JSON.stringify(l)); cache = l; return; } catch (e) { l = l.slice(0, Math.floor(l.length * 0.8)); } }
-  }
   // 形ごとの回数と合計。消した記録と DNF の分は数えない。片手は片手だけで数える
   function totals(step) {
-    const m = new Map(), list = read(); if (!list.length) return m;
+    const m = new Map(), list = root.SmartCoach ? root.SmartCoach.summaries() : []; if (!list.length) return m;
     const ev = A.S.now.ev === '333oh' ? '333oh' : '333', alive = new Set();
     for (const g of A.S.sess) if (g.ev === ev) for (const x of g.times) if (x.pen !== 2) alive.add(`${ev}|${x.at}|${Math.round(x.t * 1000)}`);
-    const [c, t, e] = step === 2 ? ['o', 'ot', 'oe'] : ['p', 'pt', 'pe'];
+    // 要約の c の 4, 5 番目が OLL と PLL の形、d の 5, 6 番目がその時間
+    const c = step + 2, d = step + 3;
     for (const r of list) {
-      if (!(r[c] >= 0) || !alive.has(r.k)) continue;
-      const v = m.get(r[c]) || { n: 0, think: 0, exec: 0 }; v.n++; v.think += r[t]; v.exec += r[e]; m.set(r[c], v);
+      const i = r.c[c], t = r.d[d];
+      if (r.x || !(i >= 0) || !t || !alive.has(r.k)) continue;
+      const v = m.get(i) || { n: 0, think: 0, exec: 0 }; v.n++; v.think += t[0]; v.exec += t[1]; m.set(i, v);
     }
     return m;
   }
@@ -204,10 +197,11 @@
     const v = totals(step).get(i);
     return v ? `<div class="small muted sm-line">${w('line')(v.n, sec(v.think / v.n), sec(v.exec / v.n))}</div>` : '';
   }
-  // ふり返りに出す、その 1 本の OLL と PLL
+  // ふり返りの「出た形」の折りたたみ (見出しの右に出す言葉と中身)
   function review(rec, a) {
-    const v = !rec.x && cased(C.make(rec.s), a.toks, rec.t, a.res); if (!v) return '';
-    return `<div class="card sm-cases"><div class="label">${w('cases')}</div>${[2, 3].filter(k => v[k]).map(k => v[k].c < 0 ? `<div class="rvstop"><span class="grow">${A.STEPS()[k]} ${w('skip')}</span></div>` : `<button class="rvstop" data-a="smCase" data-i="${k * 100 + v[k].c}"><span class="grow" style="color:${A.COLORS[k]}">${A.esc(nameOf(k, v[k].c))}</span><span class="small muted">${w('times')(sec(v[k].think), sec(v[k].exec))}</span><i aria-hidden="true">›</i></button>`).join('')}</div>`;
+    const v = !rec.x && cased(C.make(rec.s), a.toks, rec.t, a.res), steps = v ? [2, 3].filter(k => v[k]) : []; if (!steps.length) return null;
+    const label = k => v[k].c < 0 ? `${A.STEPS()[k]} ${w('skip')}` : nameOf(k, v[k].c);
+    return { head: steps.map(k => A.esc(label(k))).join(' ・ '), body: `<div class="sm-cases">${steps.map(k => v[k].c < 0 ? `<div class="rvstop"><span class="grow">${A.esc(label(k))}</span></div>` : `<button class="rvstop" data-a="smCase" data-i="${k * 100 + v[k].c}"><span class="grow" style="color:${A.COLORS[k]}">${A.esc(label(k))}</span><span class="small muted">${w('times')(sec(v[k].think), sec(v[k].exec))}</span><i aria-hidden="true">›</i></button>`).join('')}<div class="small muted sm-pn">${w('casesNote')}</div></div>` };
   }
 
   const ACT = {
@@ -238,7 +232,7 @@
     synced() { if (!active()) return; if (s.phase === 'run') check(); else follow(null); paint(); },
     close() { s = null; },
     reset() { s = null; },
-    record, review, weak, line,
+    review, weak, line,
     // 試験で使う
     math: { outer, sign, judge, differs, identify, overturn, turnOver, meets, cased }
   };
