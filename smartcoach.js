@@ -8,7 +8,7 @@
   const RECENT = 30, FEW = 5, SLOW = 300, HESITATE = 500, EXTRA = 3, BEAT = 1.5, LEAST = 50, BUDGET = 3000, KEEP = 60000;
   const LATELY = 10, GROWN = 300, RATE = 0.1;          // 伸び: 直近の本数、縮んだと言う最小の時間と割合
   const FORM = 3;                                      // 形ごとの最速を言うのに要る、前の回数
-  const COUNT = 650, ENTER = 750;                      // 開いた直後の数え上げと、動き全体の長さ (ミリ秒)
+  const COUNT = 650;                                   // 開いた直後の数え上げの長さ (ミリ秒)
   const SIDES = [2, 1, 5, 4];               // 横の面 (緑・赤・青・橙)
   const SKEY = 'kyuburu-cases', SMAX = 2000, VER = 2;
   const ROT = ['', 'y', 'y2', "y'"], AUF = ['', 'U', 'U2', "U'"];
@@ -16,13 +16,24 @@
 
   const W = {
     ja: { colors: ['白', '赤', '緑', '黄', '橙', '青'],
-      time: 'タイム', moves: n => `${n} 手`, tps: '1 秒あたり', smooth: 'なめらかさ', smoothNote: '手を回すリズムの点数（0〜100）です。速さは入りません。段階やペアの最初の手の前の間は数えません。', smoothNone: '手の記録が足りないので、この 1 本は出しません。',
+      moves: n => `${n} 手`, tps: '1 秒あたり', smooth: 'なめらかさ', smoothNote: '手を回すリズムの点数（0〜100）です。速さは入りません。段階やペアの最初の手の前の間は数えません。', smoothNone: '手の記録が足りないので、この 1 本は出しません。',
       same: '最近の平均と同じです', diff: d => `最近の平均より ${d}`, hitch: 'いちばん引っかかった所', before: n => `全体の ${n} 手目の前`, sec: v => `${v} 秒`, about: v => `約 ${v} 秒`,
-      now: '今回', usual: 'いつもと比べて、いつもどおりのペースです', slow: (p, s) => `いつもと比べて、${p}が ${s} 秒長めでした`, recent: n => `最近の ${n} 本`, gain: (p, s) => `${p}が、縮めやすい所です。調子のよいときと同じなら、平均で約 ${s} 秒縮みます`, even: 'どの部分も、ばらつきは小さめです', practice: '練習する', more: n => `あと ${n} 本で、弱い所がわかります`,
-      mark: '最速', markFlow: '最高', crossName: 'クロス', bestT: (n, v) => `${n}${/[A-Za-z0-9]$/.test(n) ? ' ' : ''}最速 ${v}`, bestF: v => `なめらかさ最高 ${v}`, gained: d => `（${d}）`,
-      grown: '伸びた所', grownT: (p, s) => `${p}が、前より ${s} 秒縮みました`, next: n => `次に縮める所 ・ 最近の ${n} 本`, nextT: (p, s) => `${p}（平均で約 ${s} 秒）`,
+      cap: latest => latest ? '今回のタイム' : 'タイム', me: latest => latest ? '今回' : 'この 1 本', usualMe: 'いつもの自分', moveCount: '手数', unit: ' 秒',
+      slower: s => `いつもより ${s} 秒おそい`, faster: s => `いつもより ${s} 秒はやい`, level: 'いつもどおり', hoverSlow: s => `${s} 秒おそい`, hoverFast: s => `${s} 秒はやい`, hoverSame: 'いつもと同じ',
+      seg: i => i === 0 ? 'クロス' : i <= 4 ? `${i} ペア目` : i === 5 ? 'OLL' : 'PLL',
+      gap: '差', thinking: i => i === 0 ? 'クロスを考える' : i <= 4 ? `${i} ペア目を探す` : `${i === 5 ? 'OLL' : 'PLL'} を考える`,
+      titleNow: '今回の分析', titleOn: d => `${d} の 1 本`, seeIt: '分析を見る ›', seeShort: '分析 ›',
+      oneSlow: (p, s) => [`${p}で +${s} 秒 ›`, `${p.replace('目', '')} +${s} ›`], oneFast: (p, s) => [`${p}が ${s} 秒速い ›`, `${p.replace('目', '')} −${s} ›`],
+      mark: '最速', spotName: (step, n, turn) => step === 0 ? 'クロス' : step === 1 ? `${n} ペア目を${turn ? '回す' : '探す'}` : `${step === 2 ? 'OLL' : 'PLL'} を${turn ? '回す' : '考える'}`,
+      lateMain: (step, n, turn, s) => `${step === 0 ? 'クロス' : step === 1 ? `F2L の ${n} ペア目を${turn ? '回すの' : '探すの'}` : `${step === 2 ? 'OLL' : 'PLL'} を${turn ? '回すの' : '考えるの'}`}に、いつもより <em>${s} 秒</em>長くかかりました`,
+      fastMain: (step, n, turn, s) => `${step === 0 ? 'クロス' : step === 1 ? `F2L の ${n} ペア目を${turn ? '回すの' : '探すの'}` : `${step === 2 ? 'OLL' : 'PLL'} を${turn ? '回すの' : '考えるの'}`}が、いつもより <em>${s} 秒</em>速くできました`,
+      fastSub: (step, n, turn, s) => `<b>${step === 0 ? 'クロス' : step === 1 ? `${n} ペア目を${turn ? '回すの' : '探すの'}` : `${step === 2 ? 'OLL' : 'PLL'} を${turn ? '回すの' : '考えるの'}`}は ${s} 秒速く</b>できています`,
+      levelMain: 'いつもどおりのペースです', longMain: (step, n, s) => `いちばん長く止まったのは、${step === 0 ? 'クロスの途中' : step === 1 ? `F2L の ${n} ペア目を探す間` : `${step === 2 ? 'OLL' : 'PLL'} を考える間`}（${s} 秒）です`, noStop: '長く止まった所はありませんでした',
+      needSub: n => `あと ${n} 本で、いつもと比べられます`, practiceT: n => `${n}${/[A-Za-z0-9]$/.test(n) ? ' ' : ''}を練習する`, chartSum: l => l.join('、'), numbers: '段階ごとの数字',
+      markFlow: '最高', crossName: 'クロス', bestT: (n, v) => `${n}${/[A-Za-z0-9]$/.test(n) ? ' ' : ''}最速 ${v}`, bestF: v => `なめらかさ最高 ${v}`, gained: d => `（${d}）`,
+      grownT: (p, s) => `${p}が、前より ${s} 秒縮みました`,
       part: (step, n, turn) => step === 0 ? 'クロスの時間' : step === 1 ? `F2L ${n} ペア目を${turn ? '回す' : '探す'}時間` : `${step === 2 ? 'OLL' : 'PLL'} を${turn ? '回す' : '考える'}時間`,
-      stage: '段階', think: '考えた', turn: '回した', total: '合計', count: '手数', perSec: v => `1 秒あたり ${v} 手`, stageNote: '「考えた」は、最初の手までの間と、途中で 0.6 秒を超えて止まった分です。', crossNote: 'キューブで始めた計測のクロスは、途中の停止だけです（インスペクションは含みません）。', stageTap: '行を押すと、くわしく見られます。',
+      stage: '段階', think: '考えた', turn: '回した', total: '合計', count: '手数', stageNote: '「考えた」は、最初の手までの間と、途中で 0.6 秒を超えて止まった分です。', crossNote: 'キューブで始めた計測のクロスは、途中の停止だけです（インスペクションは含みません）。',
       tips: '縮められる所', tipsHead: (n, s) => `${n} つ ・ 約 ${s} 秒`, noTipsHead: 'なし', noTips: '大きな無駄はありませんでした', tipsLead: 'この 1 本で直せること', tipsNote: '秒数は見積もりです。行を押すと、練習や該当の所を開きます。', tipsDoubt: '手の記録に抜けがあるため、この 1 本では出しません。',
       tipAlg: (at, own, best, name) => `${at}の手順: ${own} 手 → ${best} 手（${name}）`, tipCross: (own, best) => `クロス: ${own} 手 → ${best} 手`, tipThink: at => `${at}を短くする`,
       at: (step, n) => step === 0 ? 'クロス' : step === 1 ? `F2L ${n} ペア目` : step === 2 ? 'OLL' : 'PLL', stop: (step, n) => step === 0 ? 'クロスの途中の停止' : step === 1 ? `F2L ${n} ペア目を探す間` : `${step === 2 ? 'OLL' : 'PLL'} を考える間`,
@@ -31,13 +42,24 @@
       cases: '出た形', stops: '持ち替えと止まった所', regrip: '持ち替え', regripHead: (n, s) => `${n} 回 ・ ${s} 秒`, regripT: '持ち替えの前後で止まった時間', regripBy: '段階ごとの持ち替え', long: 'いちばん長く止まった所', longHead: s => `最長 ${s} 秒`, noLong: '停止なし', noPause: '0.6 秒を超えて止まった所はありません', waste: "すぐ打ち消した手（R R' など）", times: n => `${n} 回`,
       stopsNote: '手数は、同じ面を同じ向きに 2 回続けると 1 手です。', regripNote: '持ち替えの時間は、持ち替えをはさんだ手と手の間のうち 0.3 秒を超えた分の合計です。', replay: '手順の再生', replayNote: '底にした面を下にしています。1 秒より長い停止は 1 秒に縮めます。' },
     en: { colors: ['white', 'red', 'green', 'yellow', 'orange', 'blue'],
-      time: 'Time', moves: n => `${n} moves`, tps: 'Per second', smooth: 'Flow', smoothNote: 'A 0–100 score for the rhythm of your turning, not your speed. The wait before the first move of each step and pair is left out.', smoothNone: 'Not enough moves to score this solve.',
+      moves: n => `${n} moves`, tps: 'Per second', smooth: 'Flow', smoothNote: 'A 0–100 score for the rhythm of your turning, not your speed. The wait before the first move of each step and pair is left out.', smoothNone: 'Not enough moves to score this solve.',
       same: 'Same as your recent average', diff: d => `${d} from your recent average`, hitch: 'Biggest hitch', before: n => `before move ${n} overall`, sec: v => `${v} s`, about: v => `about ${v} s`,
-      now: 'This solve', usual: 'Compared with usual, about your normal pace', slow: (p, s) => `Compared with usual, ${p} took ${s} s longer`, recent: n => `Last ${n} solves`, gain: (p, s) => `The easiest place to gain is ${p}. Matching your good solves would save about ${s} s on average`, even: 'No part varies much', practice: 'Practice', more: n => `${n} more solves to find your weak spot`,
-      mark: 'best', markFlow: 'best', crossName: 'cross', bestT: (n, v) => `Best ${n} ${v}`, bestF: v => `Best flow ${v}`, gained: d => ` (${d})`,
-      grown: 'Improved', grownT: (p, s) => `${p[0].toUpperCase()}${p.slice(1)} is ${s} s faster than before`, next: n => `Work on next ・ last ${n}`, nextT: (p, s) => `${p[0].toUpperCase()}${p.slice(1)} (about ${s} s)`,
+      cap: latest => latest ? 'This time' : 'Time', me: latest => latest ? 'This solve' : 'This one', usualMe: 'Usual you', moveCount: 'Moves', unit: ' s',
+      slower: s => `${s} s slower than usual`, faster: s => `${s} s faster than usual`, level: 'About usual', hoverSlow: s => `${s} s slower`, hoverFast: s => `${s} s faster`, hoverSame: 'same as usual',
+      seg: i => i === 0 ? 'Cross' : i <= 4 ? `Pair ${i}` : i === 5 ? 'OLL' : 'PLL',
+      gap: 'Gap', thinking: i => i === 0 ? 'Cross, thinking' : i <= 4 ? `Finding pair ${i}` : `Before ${i === 5 ? 'OLL' : 'PLL'}`,
+      titleNow: 'Latest analysis', titleOn: d => `Solve of ${d}`, seeIt: 'See analysis ›', seeShort: 'Analysis ›',
+      oneSlow: (p, s) => [`${p}: +${s} s ›`, `${p} +${s} ›`], oneFast: (p, s) => [`${p} ${s} s faster ›`, `${p} −${s} ›`],
+      mark: 'best', spotName: (step, n, turn) => step === 0 ? 'Cross' : step === 1 ? `${turn ? 'Turning' : 'Finding'} pair ${n}` : `${turn ? 'Turning' : 'Before'} ${step === 2 ? 'OLL' : 'PLL'}`,
+      lateMain: (step, n, turn, s) => `${step === 0 ? 'The cross' : step === 1 ? `${turn ? 'Turning' : 'Finding'} F2L pair ${n}` : `${turn ? 'Turning' : 'Thinking before'} ${step === 2 ? 'OLL' : 'PLL'}`} took <em>${s} s</em> longer than usual`,
+      fastMain: (step, n, turn, s) => `${step === 0 ? 'The cross' : step === 1 ? `${turn ? 'Turning' : 'Finding'} F2L pair ${n}` : `${turn ? 'Turning' : 'Thinking before'} ${step === 2 ? 'OLL' : 'PLL'}`} was <em>${s} s</em> faster than usual`,
+      fastSub: (step, n, turn, s) => `<b>${step === 0 ? 'The cross' : step === 1 ? `${turn ? 'Turning' : 'Finding'} pair ${n}` : `${turn ? 'Turning' : 'Thinking before'} ${step === 2 ? 'OLL' : 'PLL'}`}: ${s} s faster</b> than usual`,
+      levelMain: 'About your usual pace', longMain: (step, n, s) => `Your longest stop was ${step === 0 ? 'in the cross' : step === 1 ? `finding F2L pair ${n}` : `before ${step === 2 ? 'OLL' : 'PLL'}`} (${s} s)`, noStop: 'No long stops',
+      needSub: n => `${n} more solves to compare with your usual`, practiceT: n => `Practice ${n}`, chartSum: l => l.join(', '), numbers: 'Step times',
+      markFlow: 'best', crossName: 'cross', bestT: (n, v) => `Best ${n} ${v}`, bestF: v => `Best flow ${v}`, gained: d => ` (${d})`,
+      grownT: (p, s) => `${p[0].toUpperCase()}${p.slice(1)} is ${s} s faster than before`,
       part: (step, n, turn) => step === 0 ? 'the cross' : step === 1 ? `${turn ? 'turning' : 'finding'} F2L pair ${n}` : `${turn ? 'turning' : 'thinking before'} ${step === 2 ? 'OLL' : 'PLL'}`,
-      stage: 'Step', think: 'Think', turn: 'Turn', total: 'Total', count: 'Moves', perSec: v => `${v} moves per second`, stageNote: '"Think" is the wait before the first move plus any stop beyond 0.6 s.', crossNote: 'When the cube starts the timer, the cross only counts stops (inspection is not included).', stageTap: 'Tap a row for details.',
+      stage: 'Step', think: 'Think', turn: 'Turn', total: 'Total', count: 'Moves', stageNote: '"Think" is the wait before the first move plus any stop beyond 0.6 s.', crossNote: 'When the cube starts the timer, the cross only counts stops (inspection is not included).',
       tips: 'Where to save', tipsHead: (n, s) => `${n} ・ about ${s} s`, noTipsHead: 'none', noTips: 'Nothing big was wasted', tipsLead: 'What you could fix in this solve', tipsNote: 'The seconds are estimates. Tap a line to practise or to see the spot.', tipsDoubt: 'Some moves are missing from this solve, so there are no estimates.',
       tipAlg: (at, own, best, name) => `${at} algorithm: ${own} → ${best} moves (${name})`, tipCross: (own, best) => `Cross: ${own} → ${best} moves`, tipThink: at => `Shorten ${at}`,
       at: (step, n) => step === 0 ? 'Cross' : step === 1 ? `F2L pair ${n}` : step === 2 ? 'OLL' : 'PLL', stop: (step, n) => step === 0 ? 'the stops in the cross' : step === 1 ? `the search for F2L pair ${n}` : `the wait before ${step === 2 ? 'OLL' : 'PLL'}`,
@@ -285,7 +307,9 @@
     const mine = h.mine && now.st[3] && now.st[3].done ? now.v : null, grown = growth(h.recent.map(d => d.v));
     return {
       n: h.recent.length, mine: !!mine, grown,
-      late: mine && pick(h.others.map(d => d.v), (i, l) => mine[i] === undefined ? null : mine[i] - quantile(l, 0.5)),
+      // いつもの自分は、比べる記録の平均 (競走のグラフの点線と同じ)
+      late: mine && pick(h.others.map(d => d.v), (i, l) => mine[i] === undefined ? null : mine[i] - mean(l)),
+      fast: mine && pick(h.others.map(d => d.v), (i, l) => mine[i] === undefined ? null : mean(l) - mine[i]),
       // 伸びた部分は、前の遅い記録のせいでばらつきが大きく見えるので、次に縮める所には選ばない
       gain: pick(h.recent.map(d => d.v), (i, l) => grown && grown.i === i ? null : mean(l) - quantile(l, 0.25))
     };
@@ -310,7 +334,7 @@
     const keys = ['c', 'p1', 'p2', 'p3', 'p4', 'o', 'l'], steps = [0, 1, 1, 1, 1, 2, 3];
     m.th.forEach((v, i) => {
       const l = column(h.others.map(d => d.th), i); if (v === undefined || l.length < FEW) return;
-      const over = v - quantile(l, 0.5);
+      const over = v - mean(l);
       if (over >= HESITATE) put(keys[i], over, { kind: 'think', step: steps[i], text: w('tipThink')(w('stop')(steps[i], i)) });
     });
     if (best !== null && m.st[0] && m.st[0].done && a.steps[0].count - best >= EXTRA) put('c', (a.steps[0].count - best) * per, { kind: 'cross', text: w('tipCross')(a.steps[0].count, best) });
@@ -344,6 +368,252 @@
     refresh(key);
   }
 
+  // 描く部品と動きは draw.js
+  const { DONE, cl, mix, out, fade, text, hair, tick, pt, ring, beat, erase, read, readSize, crosses, spot, play, scrub } = root.Draw;
+
+  // ---- 開いた直後の数え上げ ----
+  const counted = (kind, v) => kind === 'time' ? A.fmtT(v) : kind === 'int' ? String(Math.round(v)) : v.toFixed(2);
+  // 数え上げる数字。本当の値は始めから置いて (場所がずれず、読み上げもこの値だけ)、途中の値は data-v に入れて上に重ねる。lin は等速
+  const num = (s, to, kind, on, ms = COUNT, lin = false) => on && /^[\d:.]+\+?$/.test(s) ? `<span class="sm-count" data-k="${kind}" data-to="${to}" data-ms="${Math.max(1, Math.round(ms))}"${lin ? ' data-lin="1"' : ''} data-v="${counted(kind, 0)}">${s}</span>` : `<span>${s}</span>`;
+  const count = (el, t) => el.querySelectorAll('.sm-count').forEach(n => { const p = cl(t / n.dataset.ms); n.dataset.v = counted(n.dataset.k, n.dataset.to * (n.dataset.lin ? p : out(p))); });
+  const settle = (el, cls) => { el.classList.remove(cls); el.querySelectorAll('.sm-count').forEach(n => { n.classList.remove('sm-count'); delete n.dataset.v; }); };
+
+  // 段階ごとの数字の表。list は 4 段階の {think, exec, total, count} か null。mark は ★ を付ける段階、on は色を敷く段階
+  function table(list, moves, { mark = -1, on = -1 } = {}) {
+    const names = A.STEPS(), rows = list.map((s, k) => `<tr class="${k === on ? 'on' : ''}" style="--c:${A.COLORS[k]}"><th scope="row">${names[k]}${k === mark ? `<em class="sm-mark">★${w('mark')}</em>` : ''}</th>${s && (s.done !== false || s.count) ? `<td>${sec(s.think)}</td><td>${sec(s.exec)}</td><td><b>${A.fmtT(s.total / 1000)}</b></td><td>${moves(s.count)}</td>` : '<td>—</td><td>—</td><td>—</td><td>—</td>'}</tr>`).join('');
+    return `<table class="sm-tbl"><thead><tr><th scope="col">${w('stage')}</th><th scope="col">${w('think')}</th><th scope="col">${w('turn')}</th><th scope="col">${w('total')}</th><th scope="col">${w('count')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  // ---- 1 本の見どころ ----
+  // 部分はクロス、F2L の 4 ペア、OLL、PLL。今回の [考えた, 回した] を、そろった所まで
+  function splits(me) {
+    const list = [], st = me.st, two = v => [v.think, v.exec];
+    if (!st[0] || !st[0].done) return list;
+    list.push(two(st[0]));
+    for (let n = 0; n < 4; n++) { const p = me.list[n]; if (!p) return list; list.push(p.with ? [0, 0] : two(p)); }
+    for (const k of [2, 3]) { if (!st[k] || !st[k].done) break; list.push(two(st[k])); }
+    return list;
+  }
+  // いつもの自分: 比べる記録の、部分ごとの [考えた, 回した] の平均
+  function usual(others) {
+    const rows = others.map(d => d.v), avg = l => l.length ? mean(l) : 0, cross = others.filter(d => d.v[0] !== undefined);
+    return [[avg(cross.map(d => d.th[0])), avg(cross.map(d => d.v[0] - d.th[0]))], ...[1, 2, 3, 4, 5, 6].map(k => [avg(column(rows, k * 2 - 1)), avg(column(rows, k * 2))])];
+  }
+  // 主な指摘: いつもより長くかかった所。なければ、速くできた所
+  const point = d => d.late && d.late.x >= SLOW ? { ...d.late, slow: true } : d.fast && d.fast.x >= SLOW ? { ...d.fast, slow: false } : null;
+  // 分析の画面、グラフの画面の「今回」、計測の画面のボタンが使う材料。base はいつもの自分 (比べられないときは null)
+  function look(rec, a = K.analyze(rec)) {
+    const m = measure(rec, a), h = history(rec), d = diagnose(h, m), parts = splits(m);
+    const base = h.mine && h.others.length >= FEW && parts.length === 7 ? usual(h.others) : null;
+    return { rec, a, m, h, d, parts, base, point: base ? point(d) : null };
+  }
+  // 部分の番号 (13 個) から、言葉に渡す [段階, ペア, 回すほうか]
+  const spotOf = i => [stepOf(i), Math.ceil(i / 2), i > 0 && i % 2 === 0];
+
+  // ---- 競走のグラフ ----
+  const WEIGHT = [1.1, 0.95, 0.95, 0.95, 0.95, 1.15, 1.35];   // 部分ごとの、縦の取り分
+  const LEVEL = WEIGHT.reduce((l, v) => [...l, l[l.length - 1] + v], [0]).map((v, i, l) => v / l[l.length - 1]);
+  const PARTSTEP = [0, 1, 1, 1, 1, 2, 3], TONES = ['--cyan', '--green', '--accent', '--purple'];
+  const RUN = 3000, AFTER = 1300, RUNGS = 72;   // 走る時間 (タイムの長さによらない) と、着いたあとの時間。2 人の間の横線の数
+  // 時間 t と高さ y (0〜1) の折れ点。考えている間は平ら、回している間はのぼる
+  function course(parts) {
+    const knots = [], ends = []; let t = 0;
+    parts.forEach(([think, exec], i) => { knots.push({ t, y: LEVEL[i], i }, { t: t + think, y: LEVEL[i], i }, { t: t + think + exec, y: LEVEL[i + 1], i }); t += think + exec; ends.push(t); });
+    return { knots, ends, end: t };
+  }
+  // 時刻 t の高さと、時刻 t までの折れ点
+  const height = (l, t) => { let j = -1; while (j + 1 < l.length && l[j + 1].t <= t) j++; if (j < 0) return 0; const a = l[j], b = l[j + 1]; return b ? mix(a.y, b.y, (t - a.t) / (b.t - a.t)) : a.y; };
+  const upto = (l, t) => { const j = l.findIndex(p => p.t > t); if (j < 0) return l; const a = l[j - 1], b = l[j]; return a ? [...l.slice(0, j), { t, y: mix(a.y, b.y, (t - a.t) / (b.t - a.t)), i: b.i }] : []; };
+  const partAt = (ends, t) => { const i = ends.findIndex(e => t < e); return i < 0 ? ends.length - 1 : i; };
+  // 今回の時刻 t と同じ所を、いつもの自分が通った時刻。考えた・回したの区切りごとに合わせる。着いた所 (と後) は、いつもの合計
+  function sameAt(r, t) {
+    if (t >= r.me.end) return r.us.end;
+    const i = partAt(r.me.ends, t), [th, ex] = r.parts[i], [uth, uex] = r.base[i], e = t - (i ? r.me.ends[i - 1] : 0);
+    return (i ? r.us.ends[i - 1] : 0) + (e < th ? uth * e / th : uth + (ex ? uex * (e - th) / ex : uex));
+  }
+  const races = {};   // 置き場所 (分析の画面 modal / グラフの画面の「今回」 now) ごとの、描くもの
+  // 競走の材料 (描き方はここでは決めない): 今回といつもの自分の折れ点、時間の幅、2 人の間、主な指摘の所
+  function raceOf(v) {
+    const me = course(v.parts), us = v.base && course(v.base), p = v.point;
+    const r = { parts: v.parts, base: v.base, me, us, max: Math.max(me.end, us ? us.end : 0) || v.rec.t[v.rec.t.length - 1] || 1000, rungs: [], mark: null };
+    // 2 人の間: 同じ高さに着いた時刻の組
+    if (us) for (let k = 1; k < RUNGS; k++) {
+      const y = k / RUNGS, i = LEVEL.findIndex(l => l >= y) - 1, f = (y - LEVEL[i]) / (LEVEL[i + 1] - LEVEL[i]), [th, ex] = v.parts[i], [uth, uex] = v.base[i];
+      r.rungs.push({ y, t: (i ? me.ends[i - 1] : 0) + th + ex * f, u: (i ? us.ends[i - 1] : 0) + uth + uex * f });
+    }
+    if (p) {
+      // 主な指摘の時間の区切り (クロスは全体、ほかは考えたか回した)
+      const part = Math.ceil(p.i / 2), [th, ex] = v.parts[part], s = part ? me.ends[part - 1] : 0, [from, to] = p.i === 0 ? [s, s + th + ex] : p.i % 2 ? [s, s + th] : [s + th, s + th + ex];
+      r.mark = { i: p.i, part, from, to, slow: p.slow, num: sec1(v.m.v[p.i]), sub: w('spotName')(...spotOf(p.i)) };
+    }
+    return r;
+  }
+  // なぞった時刻 s の所: 部分と高さと、出す言葉 (どこで、いつもより何秒)
+  function readAt(r, s) {
+    const part = partAt(r.me.ends, s), thinking = s < (part ? r.me.ends[part - 1] : 0) + r.parts[part][0]; let diff = '';
+    if (r.us) { const d = s - sameAt(r, s), v = sec1(Math.abs(d)); diff = v === '0.0' ? w('hoverSame') : w(d > 0 ? 'hoverSlow' : 'hoverFast')(v); }
+    return { y: height(r.me.knots, s), part, num: sec1(s), where: thinking ? w('thinking')(part) : w('seg')(part), diff };
+  }
+
+  // ---- 競走を描く (材料は raceOf と readAt。ここは見た目だけ) ----
+  // 秒の目盛りの刻みと、数字を添える間隔 (ミリ秒)。目盛りは輪と同じく 5 本ごとに長くする
+  const SCALE = [[100, 500], [200, 1000], [500, 5000], [1000, 5000], [2000, 10000], [3000, 15000], [6000, 30000], [12000, 60000], [30000, 300000], [60000, 300000]];
+  function drawRace(cv) {
+    const r = races[cv.dataset.race]; if (!r || !cv.clientWidth) return;
+    const [ctx, W2, H] = A.fit(cv), ms = r.ms, muted = A.css('--muted'), fg = A.css('--fg'), tone = TONES.map(A.css), warm = A.css('--orange'), cool = A.css('--green');
+    const L = 46, bot = H - 40, x0 = L + 4, x1 = W2 - 10, top = 12, by = bot - 8, max = r.max, me = r.me, us = r.us, m = r.mark;
+    const X = t => x0 + (x1 - x0) * t / max, Y = y => by - (by - top) * y;
+    const t = cl(ms / RUN) * max, tm = Math.min(t, me.end), arrive = RUN * me.end / max, flash = Math.max(0, 1 - Math.abs(ms - arrive - 180) / 260);
+    const s = r.hov === null || !me.end ? null : cl((r.hov - x0) / (x1 - x0) * max, 0, me.end);
+    const clip = (x, y, w, h, f) => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); f(); ctx.restore(); };
+    // 段階の区切りと名前。いま走っている段階と、そろった段階の名前は濃くする
+    const names = A.STEPS(), bands = [[0, 0], [1, 4], [5, 5], [6, 6]];
+    bands.forEach(([f, last], k) => {
+      const lo = Y(LEVEL[f]), hi = Y(LEVEL[last + 1]), lit = me.ends[f - 1] !== undefined && tm >= me.ends[f - 1] || !f && tm > 0;
+      hair(ctx, x0, lo, W2, lo, fg, 0.07);
+      text(ctx, names[k], 0, (lo + hi) / 2, tone[k], { font: `500 11px ${root.Draw.SANS}`, a: lit ? 1 : 0.4 });
+    });
+    // 秒の目盛り: 回していた所は段階の色で灯り、止まっていた所は暗い。通った直後がいちばん明るい
+    const [step, label] = SCALE.find(v => max / v[0] <= 60) || SCALE[SCALE.length - 1];
+    let labelled = -99;
+    clip(x0 - 3, bot, W2 - x0 + 3, H - bot, () => {
+      for (let i = 0; i * step <= max; i++) {
+        const v = i * step, p = me.ends.length ? partAt(me.ends, v) : 0, stop = v < (p ? me.ends[p - 1] : 0) + (r.parts[p] ? r.parts[p][0] : 0), big = i % 5 === 0, past = t - v;
+        const hot = !!m && v >= m.from && v < m.to && past >= 0, lit = past < 0 || v >= me.end ? 0.16 : (stop ? 0.2 : 0.62) + Math.max(0, 1 - past / (max / 9)) * 0.6 + (stop ? 0 : flash * 0.4);
+        const color = past < 0 || v >= me.end ? muted : hot ? A.css(m.slow ? '--orange' : '--green') : stop ? muted : tone[PARTSTEP[p]];
+        tick(ctx, X(v) - 1, bot + 4, 2, big ? 12 : 7, color, hot ? Math.max(lit, 0.3 + 0.7 * fade(ms, arrive + 500)) : lit);
+        if (v % label === 0 && X(v) - labelled >= 28) { labelled = X(v); const sec = String(v / 1000); ctx.font = `10px ${root.Draw.MONO}`; text(ctx, sec, Math.min(X(v), W2 - ctx.measureText(sec).width / 2), H - 12, muted, { al: 'center', a: 0.9 }); }
+      }
+    });
+    const path = pts => A.trace(ctx, pts, i => X(pts[i].t), p => Y(p.y));
+    clip(x0 - 6, 0, W2 - x0 + 6, bot + 2, () => {
+      // 2 人の間を細い横線でつなぐ。長いほど離れている。遅れているときは橙、先に行っているときは緑
+      r.rungs.forEach(g => {
+        const d = g.t - g.u; if (g.t > tm || Math.abs(d) < 120) return;
+        const a = Math.min(X(g.t), X(g.u)) + 2, b = Math.max(X(g.t), X(g.u)) - 2; if (b <= a) return;
+        hair(ctx, a, Y(g.y), b, Y(g.y), d > 0 ? warm : cool, 0.2 + 0.45 * Math.max(0, 1 - (tm - g.t) / (max / 8)) + 0.2 * flash);
+      });
+      ctx.lineJoin = 'round';
+      if (us) { ctx.strokeStyle = fg; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.3; ctx.lineCap = 'butt'; ctx.setLineDash([2, 3.5]); path(upto(us.knots, t)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+      const mine = upto(me.knots, t); ctx.lineCap = 'round';
+      tone.forEach((c, k) => { ctx.strokeStyle = c; ctx.lineWidth = 2.2; path(mine.filter(p => PARTSTEP[p.i] === k)); ctx.stroke(); });
+      // 段階が終わるたびに、細い輪が 1 つ広がる
+      bands.forEach(([, last], k) => {
+        const end = me.ends[last]; if (end === undefined) return;
+        const q = (ms - end / max * RUN) / 900, x = X(end), y = Y(LEVEL[last + 1]);
+        beat(ctx, x, y, q, tone[k], k === 3 ? 32 : 24); if (q > 0 && k < 3) pt(ctx, x, y, 2, tone[k]);
+      });
+      if (!r.parts.length) return;
+      // 走者: いつもの自分は白い輪、今回は塗った点
+      if (us) {
+        beat(ctx, X(us.end), Y(1), (ms - us.end / max * RUN) / 900, fg, 24);
+        const u = Math.min(t, us.end), x = X(u), y = Y(height(us.knots, u));
+        erase(ctx, () => ctx.arc(x, y, 3.4, 0, 7)); ring(ctx, x, y, 3.4, fg, 1, 1.4);
+      }
+      const x = X(tm), y = Y(height(me.knots, tm)), c = tone[PARTSTEP[partAt(me.ends, tm)]];
+      pt(ctx, x, y, 3.4, c); ring(ctx, x, y, 8, c, 0.4);
+    });
+    // 線と目盛りの上の字の置き場所を避けるための、線分の一覧
+    const segs = () => {
+      const l = r.rungs.map(g => [X(g.t), Y(g.y), X(g.u), Y(g.y)]);
+      for (const k of [me.knots, us ? us.knots : []]) for (let i = 1; i < k.length; i++) l.push([X(k[i - 1].t), Y(k[i - 1].y), X(k[i].t), Y(k[i].y)]);
+      return l;
+    };
+    const place = (box, want, lines) => spot({ x0: x0 - 2, x1: W2 - 1, y0: 0, y1: bot - 1 }, box.w, box.h, want, (a, b, c, d) => lines.some(v => crosses(v, a - 3, b - 2, c + 3, d + 2)));
+    if (s !== null) {
+      // なぞっている所の値は左上に (線が通るときだけ、空いた所へよける)。縦線は、値にかかるときは下から引く
+      const at = readAt(r, s), one = at.diff ? `${at.where}　${at.diff}` : at.where, unit = w('unit').trim();
+      const subs = readSize(ctx, at.num, unit, [one]).w > W2 - x0 - 12 && at.diff ? [at.where, at.diff] : [one], box = readSize(ctx, at.num, unit, subs);
+      const tip = place(box, { x: x0 + 4, y: 6 }, segs()), under = X(s) > tip.x - 5 && X(s) < tip.x + box.w + 5;
+      hair(ctx, X(s), under ? Math.max(top, tip.y + box.h + 2) : top, X(s), bot + 2, fg, 0.35); pt(ctx, X(s), Y(at.y), 3, tone[PARTSTEP[at.part]]);
+      return read(ctx, tip.x, tip.y + 15, at.num, unit, subs, tone[PARTSTEP[at.part]], muted);
+    }
+    // 走っている間、いまの差を今回の点の下に出し続ける
+    const live = us && r.parts.length ? (1 - fade(ms, arrive + 60, 260)) * fade(ms, 250, 250) : 0;
+    if (live > 0) {
+      // 右端では、字の幅の分だけ左に止めて、点と重ならないように下げる
+      const d = tm - sameAt(r, tm), flat = sec1(Math.abs(d)) === '0.0', label = (flat ? '±' : d > 0 ? '+' : '−') + sec1(Math.abs(d)), font = `300 20px ${root.Draw.MONO}`;
+      ctx.font = font; const right = W2 - ctx.measureText(label).width - 2, over = Math.max(0, X(tm) + 12 - right);
+      text(ctx, label, Math.min(X(tm) + 12, right), Math.min(Y(height(me.knots, tm)) + 22 + over * 1.5, by), flat ? fg : d > 0 ? warm : cool, { font, a: live });
+    }
+    // 主な指摘の所: 両端つきの細い線と、その時間
+    const at = arrive + 650, z = m ? fade(ms, at, 520) : 0; if (!z) return;
+    const c = m.slow ? warm : cool, a = X(m.from), b = X(m.to);
+    // 線は、遅かった所なら下、速かった所なら上 (2 本の線のない側)。クロスは底の線のすぐ下
+    const low = Math.min(height(me.knots, m.from), us ? height(us.knots, m.from) : 1), high = Math.max(height(me.knots, m.to), us ? height(us.knots, m.to) : 0);
+    let y = Y(low) + (m.part === 0 ? 4 : 12); if (!m.slow || y > bot - 4) y = Math.max(6, Y(high) - 11);
+    hair(ctx, a, y, mix(a, b, z), y, c, 0.9); tick(ctx, a - 0.5, y - 4, 1, 8, c, z); tick(ctx, b - 0.5, y - 4, 1, 8, c, fade(ms, at + 400, 200));
+    const unit = w('unit').trim(), box = readSize(ctx, m.num, unit, [m.sub]), key = `${W2}`;
+    if (r.place?.key !== key) r.place = { key, ...place(box, { x: b + 12, y: y - 11 }, [...segs(), [a - 6, y, b + 6, y], [a - 6, y - 5, b + 6, y - 5], [a - 6, y + 5, b + 6, y + 5]]) };
+    read(ctx, r.place.x, r.place.y + 15, m.num, unit, [m.sub], c, muted, fade(ms, at + 300));
+  }
+
+  // グラフのカード (分析の画面と、グラフの画面の「今回」で同じもの)。x は記録、latest はいちばん新しい 1 本か
+  function raceCard(key, v, x, { latest = true, moving = false } = {}) {
+    const r = races[key] = { ...raceOf(v), ms: moving ? 0 : DONE, hov: null }, { me, us, max } = r;
+    const dur = Math.max(RUN * (me.end / max) + AFTER, RUN + 900);
+    let diff = '', kind = '';
+    if (us) { const d = me.end - us.end, s = sec1(Math.abs(d)); kind = s === '0.0' ? 'even' : d > 0 ? 'slow' : 'fast'; diff = s === '0.0' ? w('level') : w(d > 0 ? 'slower' : 'faster')(s); }
+    const time = A.show(x), names = A.STEPS(), p = v.parts, sum = l => l.reduce((s, q) => s + q[0] + q[1], 0);
+    const steps = [p[0] && sum([p[0]]), p.length >= 5 ? sum(p.slice(1, 5)) : undefined, p[5] && sum([p[5]]), p[6] && sum([p[6]])].map((t, k) => t === undefined ? '' : `${names[k]} ${sec1(t)}${w('unit')}`).filter(Boolean);
+    const spoken = [`${w('cap')(latest)} ${time}`, ...(steps.length ? [w('chartSum')(steps)] : []), ...(diff ? [diff] : []), ...(v.point ? [`${w('spotName')(...spotOf(v.point.i))} ${w(v.point.slow ? 'hoverSlow' : 'hoverFast')(sec1(v.point.x))}`] : [])].join('. ');
+    return `<div class="card sm-board"><div class="sm-cap">${w('cap')(latest)}</div><div class="sm-total">${num(time, x.pen === 1 ? x.t + 2 : x.t, 'time', moving, RUN * me.end / max, true)}${diff ? `<em class="${kind}">${diff}</em>` : ''}</div>
+      <canvas class="sm-race" data-race="${key}" data-dur="${Math.round(dur)}" role="img" aria-label="${esc(spoken)}"></canvas><div class="sm-lg muted"><span><i></i>${w('me')(latest)}</span>${us ? `<span><i class="h"></i>${w('usualMe')}</span><span><i class="d2${kind === 'fast' ? ' fast' : ''}"></i>${w('gap')}</span>` : ''}</div></div>`;
+  }
+  // 練習へのボタンの言葉
+  const practice = step => w('practiceT')(A.STEPS()[step]);
+  // ひとことのカード: 太字の主な指摘、良かった所と伸びた所、練習へのボタン
+  function sayCard(v) {
+    const { d, m, base, point: p } = v, more = [];
+    let main, kind = '';
+    if (!base) {
+      // 比べられないときは、いちばん長く止まった所。0.6 秒以下の間しかなければ、そう言う
+      const i = m.th.reduce((a, t, k) => t > 0 && (a < 0 || t > m.th[a]) ? k : a, -1);
+      main = i < 0 ? w('noStop') : w('longMain')(i === 0 ? 0 : i <= 4 ? 1 : i - 3, i, sec1(m.th[i]));
+    } else {
+      main = p ? w(p.slow ? 'lateMain' : 'fastMain')(...spotOf(p.i), sec1(p.x)) : w('levelMain'); kind = p && !p.slow ? ' fast' : '';
+      if (p && p.slow && d.fast && d.fast.x >= SLOW && !(d.grown && d.grown.i === d.fast.i)) more.push(w('fastSub')(...spotOf(d.fast.i), sec1(d.fast.x)));
+    }
+    if (d.grown) more.push(`<span class="sm-good">${w('grownT')(partName(d.grown.i), sec1(d.grown.x))}</span>`);
+    if (d.need) more.push(w('needSub')(d.need));
+    const step = p && p.slow ? stepOf(p.i) : d.gain && d.gain.x >= 50 ? stepOf(d.gain.i) : null;
+    return `<div class="card sm-say"><div class="sm-main${kind}">${main}</div>${more.slice(0, 2).map(t => `<div class="sm-more">${t}</div>`).join('')}${step === null ? '' : `<button class="btn main" data-a="smGo" data-i="${step}">${practice(step)}</button>`}</div>`;
+  }
+  // 開いた直後の動き: 数字を数え上げながら、競走を描く。返すのは、最後の姿にする関数
+  function run(el, cls) {
+    const cv = el.querySelector('canvas.sm-race'), r = cv && races[cv.dataset.race];
+    const end = play(el, cv ? +cv.dataset.dur : RUN, t => { if (t === DONE) settle(el, cls); else count(el, t); if (r) { r.ms = t; drawRace(cv); } });
+    if (r) r.stop = end;
+    return end;
+  }
+  function paint() {
+    document.querySelectorAll('canvas.sm-race').forEach(cv => {
+      scrub(cv, x => { const r = races[cv.dataset.race]; if (!r) return; if (x !== null && r.ms !== DONE && r.stop) r.stop(); r.hov = x; drawRace(cv); });
+      drawRace(cv);
+    });
+  }
+
+  // いちばん新しい 1 本か (同じ種目で、これより後の記録がない)
+  const isLatest = x => !A.S.sess.some(g => g.ev === A.S.now.ev && g.times.some(y => y.at > x.at));
+  // 分析の画面の見出し
+  const title = x => isLatest(x) ? w('titleNow') : w('titleOn')(new Date(x.at * 1000).toLocaleDateString(A.lang(), { month: 'numeric', day: 'numeric' }));
+
+  // ---- 計測の画面の、直前の 1 本のひとこと ----
+  let said = null;   // 数え直さないための控え
+  // ひとことの言い方を、長い順に。主な指摘はひとことのカードと同じ。部分の最速が輪の上に出る 1 本は、重ならない言葉にする
+  function oneTexts(x) {
+    const k = recKey(x), sig = [k, x.pen, summaries(), A.lang()];
+    if (said && said.sig.every((v, i) => v === sig[i])) return said.v;
+    const rec = K.readMoves().find(r => r.k === k), p = rec && !(badge(x) && !x.re) ? look(rec).point : null;
+    const name = p ? w('seg')(Math.ceil(p.i / 2)) : '', v = [...(p ? w(p.slow ? 'oneSlow' : 'oneFast')(name, sec1(p.x)) : [w('seeIt')]), w('seeShort')];
+    said = { sig, v }; return v;
+  }
+  // el はボタン。同じ行に収まる言い方を選ぶ (行を増やさない)
+  function oneLine(el, x) {
+    const row = el.parentNode, first = row.firstElementChild;
+    for (const text of oneTexts(x)) { el.textContent = text; if (el.offsetTop === first.offsetTop && row.scrollWidth <= row.clientWidth) return; }
+  }
+
   // ---- 画面 ----
   let view = null;   // いま開いているふり返り
   const modal = () => A.U.modal && A.U.modal.type === 'review' ? A.U.modal : null;
@@ -359,25 +629,9 @@
   const legend = (first, label) => `<div class="sm-grid sm-ph"><span>${first}</span><span class="sm-legend"><i class="t"></i>${label}<i></i>${w('turn')}</span><span>${w('total')}</span><span>${w('count')}</span></div>`;
 
   // ---- 開いた直後の動き ----
-  const counted = (kind, v) => kind === 'time' ? A.fmtT(v) : kind === 'int' ? String(Math.round(v)) : v.toFixed(2);
-  // 数え上げる数字。本当の値は始めから置いて (場所がずれず、読み上げもこの値だけ)、途中の値は data-v に入れて上に重ねる
-  const num = (text, to, kind) => view.enter && /^[\d:.]+\+?$/.test(text) ? `<span class="sm-count" data-k="${kind}" data-to="${to}" data-v="${counted(kind, 0)}">${text}</span>` : `<span>${text}</span>`;
-  let motion = null;   // 動いている間の、最後の姿にする関数
-  const STOPS = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+  let motion = null;   // 開いた直後の動きを、最後の姿にする関数
   function enter() {
-    const el = document.querySelector('#modal .sm-enter'); if (!el) return;
-    const list = [...el.querySelectorAll('.sm-count')], t0 = performance.now(); let raf = 0;
-    const end = () => {
-      motion = null; cancelAnimationFrame(raf); clearTimeout(timer); STOPS.forEach(k => removeEventListener(k, end, true));
-      el.classList.remove('sm-enter'); list.forEach(n => { n.classList.remove('sm-count'); delete n.dataset.v; });
-    };
-    const step = () => {
-      const p = Math.min(1, (performance.now() - t0) / COUNT), k = 1 - (1 - p) ** 3;
-      list.forEach(n => { if (n.dataset.v !== undefined) n.dataset.v = counted(n.dataset.k, n.dataset.to * k); });
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    const timer = setTimeout(end, ENTER);
-    motion = end; STOPS.forEach(k => addEventListener(k, end, { capture: true, passive: true })); step();
+    const el = document.querySelector('#modal .sm-enter'); if (el) motion = run(el, 'sm-enter');
   }
   // 折りたたみを開くときは中身をなめらかに出す。4 ペアの棒は、その 1 本で最初に開いたときだけ伸びる
   const seen = new Set(), grown = new Set();
@@ -389,34 +643,17 @@
   }
 
   function boxes(rec, a, x) {
-    const total = x.pen === 2 ? rec.t[rec.t.length - 1] / 1000 : x.t, m = modal(), r = view.m.rhythm, score = r && !rec.x ? r.score : null;
-    const time = A.show(x), tps = total > 0 ? (a.moves.length / total).toFixed(2) : '—', flow = view.best && view.best.stage < 0;
-    let h = `<div class="notes"><div class="note"><b>${w('time')}</b>${num(time, x.pen === 1 ? x.t + 2 : x.t, 'time')} <small class="muted">${w('moves')(a.moves.length)}</small></div><div class="note" style="--c:var(--blue)"><b>${w('tps')}</b>${num(tps, tps, 'dec')}</div><button class="note" style="--c:var(--green)" data-a="smSmooth" aria-expanded="${!!m.smooth}"><b>${w('smooth')} <u aria-hidden="true">?</u>${flow ? ` <em class="sm-mark">★${w('markFlow')}</em>` : ''}</b>${num(score === null ? '—' : String(score), score, 'int')}</button></div>`;
+    const total = x.pen === 2 ? rec.t[rec.t.length - 1] / 1000 : x.t, m = modal(), r = view.m.rhythm, score = r && !rec.x ? r.score : null, on = view.enter;
+    const tps = total > 0 ? (a.moves.length / total).toFixed(2) : '—', flow = view.best && view.best.stage < 0;
+    let h = `<div class="notes"><div class="note"><b>${w('moveCount')}</b>${num(String(a.moves.length), a.moves.length, 'int', on)}</div><div class="note" style="--c:var(--blue)"><b>${w('tps')}</b>${num(tps, tps, 'dec', on)}</div><button class="note" style="--c:var(--green)" data-a="smSmooth" aria-expanded="${!!m.smooth}"><b>${w('smooth')} <u aria-hidden="true">?</u>${flow ? ` <em class="sm-mark">★${w('markFlow')}</em>` : ''}</b>${num(score === null ? '—' : String(score), score, 'int', on)}</button></div>`;
     if (!m.smooth) return h;
     const past = view.h.others.map(d => d.score).filter(v => v !== undefined), mean = past.length >= FEW ? Math.round(past.reduce((s, v) => s + v, 0) / past.length) : null;
     const diff = score === null || mean === null ? '' : `<div>${score === mean ? w('same') : w('diff')((score > mean ? '+' : '') + (score - mean))}</div>`;
     return h + `<div class="card sm-smooth"><div class="small muted">${w('smoothNote')}</div>${score === null ? `<div>${w('smoothNone')}</div>` : `${diff}<button class="rvstop" data-a="smSeek" data-i="${r.at}"><span class="grow">${w('hitch')}: ${w('before')(r.at + 1)}</span><b class="mono">${w('sec')(sec(r.worst))}</b></button>`}</div>`;
   }
-  function diagCard() {
-    const d = diagnose(view.h, view.m);
-    if (d.need) return `<div class="card sm-diag small muted">${w('more')(d.need)}</div>`;
-    const even = !d.gain || d.gain.x < 50, up = d.grown;
-    const go = even ? '' : `<button class="pill" data-a="smGo" data-i="${stepOf(d.gain.i)}">${w('practice')}</button>`;
-    // 伸びた所があるときは「今回」「伸びた所」「次に縮める所」の 3 つを、短い言葉で
-    const next = !up ? (even ? w('even') : w('gain')(partName(d.gain.i), sec1(d.gain.x))) : even ? w('even') : w('nextT')(partName(d.gain.i), sec1(d.gain.x));
-    return `<div class="card sm-diag">${d.mine ? `<div class="sm-dl"><b>${w('now')}</b><div>${d.late && d.late.x >= SLOW ? w('slow')(partName(d.late.i), sec1(d.late.x)) : w('usual')}</div></div>` : ''}${up ? `
-      <div class="sm-dl sm-up"><b>${w('grown')}</b><div>${w('grownT')(partName(up.i), sec1(up.x))}</div></div>` : ''}
-      <div class="sm-dl"><div class="row"><b class="grow">${w(up ? 'next' : 'recent')(d.n)}</b>${go}</div><div>${next}</div></div></div>`;
-  }
-  function stageCard(rec) {
-    const names = A.STEPS(), colors = A.COLORS, whole = rec.t[rec.t.length - 1];
-    const rows = view.m.st.map((s, k) => {
-      const mark = view.best && view.best.stage === k ? `<em class="sm-mark">★${w('mark')}</em>` : '';
-      const name = `<span class="sm-bn${mark ? ' marked' : ''}">${names[k]}${mark}</span>`;
-      if (!s || !s.done && !s.count) return `<div class="sm-grid sm-stage" style="--c:${colors[k]}">${name}<span></span><b>—</b><span>—</span></div>`;
-      return `<details class="sm-stage" data-k="s${k}" style="--c:${colors[k]}"${isOpen('s' + k)}><summary class="sm-grid">${name}${bar(s, whole, w('think'), k * 0.12)}<b>${A.fmtT(s.total / 1000)}</b><span>${s.count}</span></summary><div class="small muted">${w('perSec')(s.total > 0 ? (s.count * 1000 / s.total).toFixed(2) : '—')}<br>${w('stageNote')}${k ? '' : ' ' + w('crossNote')}</div></details>`;
-    }).join('');
-    return `<div class="card sm-stages">${legend(w('stage'), w('think'))}${rows}${note(w('stageTap'))}</div>`;
+  function stagesFold() {
+    const mark = view.best && view.best.stage >= 0 ? view.best.stage : -1;
+    return { head: mark < 0 ? '' : `<em class="sm-mark">★${A.STEPS()[mark]} ${w('mark')}</em>`, body: `${table(view.m.st, c => c, { mark })}${note(`${w('stageNote')} ${w('crossNote')}`)}` };
   }
   function pairsFold() {
     const l = view.m.list; if (!l.length) return null;
@@ -462,14 +699,14 @@
     const pauses = a.pauses.length ? a.pauses.map(p => `<button class="rvstop" data-a="rvJump" data-i="${p.no}"><span class="grow" style="color:${p.step < 0 ? 'var(--muted)' : colors[p.step]}">${p.step < 0 ? '' : names[p.step]} ・ ${w('before')(p.no + 1)}</span><b class="mono">${w('sec')(sec(p.v))}</b></button>`).join('') : `<div class="small muted">${w('noPause')}</div>`;
     return { head, body: `${regrip}<div class="label sm-sub">${w('long')}</div>${pauses}<div class="row small sm-sub"><span class="grow muted">${w('waste')}</span><b class="mono sm-waste">${w('times')(a.waste)}</b></div>${note(w('stopsNote') + (turned ? ' ' + w('regripNote') : ''))}` };
   }
-  const titles = () => ({ tips: w('tips'), pairs: w('pairs'), cross: w('cross'), cases: w('cases'), stops: w('stops') });
+  const titles = () => ({ stages: w('numbers'), tips: w('tips'), pairs: w('pairs'), cross: w('cross'), cases: w('cases'), stops: w('stops') });
 
   function page(rec, a, x) {
-    const m = modal(), me = measure(rec, a);
-    // 数え上げと棒が伸びる動きは、その 1 本を初めて開いたときだけ (開き直しと、開いたままの描き直しでは動かさない)
+    const m = modal(), v = look(rec, a), me = v.m;
+    // 競走と数え上げの動きは、その 1 本を初めて開いたときだけ (開き直しと、開いたままの描き直しでは動かさない)
     if (motion) motion();
     const first = !seen.has(rec.k) && !calm.matches; seen.add(rec.k);
-    view = { rec, a, m: me, h: history(rec), key: rec.k, cross: null, tips: [], best: best(rec.k), enter: first };
+    view = { rec, a, m: me, h: v.h, key: rec.k, cross: null, tips: [], best: best(rec.k), enter: first };
     if (first) queueMicrotask(enter);
     // クロスは、始めからそろっていたり、そろわなかったりしたら出さない
     if (me.st[0] && me.st[0].done && a.res.at[0]) {
@@ -478,9 +715,10 @@
     }
     const t = titles(), alt = m.alt !== undefined && m.alt !== null && view.cross ? crossLists()[m.alt] : null;
     return `<div class="stack sm-review${first ? ' sm-enter' : ''}">
+      ${raceCard('modal', v, x, { latest: isLatest(x), moving: first })}
+      ${sayCard(v)}
       ${boxes(rec, a, x)}
-      ${diagCard()}
-      ${stageCard(rec)}
+      ${fold('stages', t.stages, stagesFold())}
       ${fold('tips', t.tips, tipsFold(rec, a))}
       ${fold('pairs', t.pairs, pairsFold())}
       ${fold('cross', t.cross, crossFold())}
@@ -527,14 +765,15 @@
   root.SmartCoach = {
     init(a) {
       A = a; Object.assign(a.ACT, ACT);
-      document.addEventListener('click', e => { const s = e.target.closest('.sm-fold > summary, .sm-stage > summary'); if (s && !s.parentNode.open) animate(s.parentNode); }, true);
+      document.addEventListener('click', e => { const s = e.target.closest('.sm-fold > summary'); if (s && !s.parentNode.open) animate(s.parentNode); }, true);
       // 開き方は、そのふり返りを開いている間だけ覚える
-      document.addEventListener('toggle', e => { const m = A.U.modal; if (e.target.matches('.sm-fold, .sm-stage') && m && m.type === 'review') m.open = { ...m.open, [e.target.dataset.k]: e.target.open }; }, true);
+      document.addEventListener('toggle', e => { const m = A.U.modal; if (e.target.matches('.sm-fold') && m && m.type === 'review') m.open = { ...m.open, [e.target.dataset.k]: e.target.open }; }, true);
     },
-    page, closed, keep, shrink, summaries, badge,
+    page, closed, keep, shrink, summaries, badge, paint, title, oneLine,
     // グラフの画面の分析 (smartstats.js) も使う
     usable, bar, quantile,
+    kit: { num, count, settle, table, look, raceCard, sayCard, run, practice, isLatest },
     // 試験で使う
-    math: { best, growth, analyzed: rec => { const a = K.analyze(rec); return { a, ...measure(rec, a) }; }, summary, fromSummary, history, diagnose: rec => diagnose(history(rec), measure(rec, K.analyze(rec))), tips: (rec, best = null) => { const a = K.analyze(rec); return tips(rec, a, measure(rec, a), history(rec), best); }, frCode, caseOfPair, algLen, worker: () => ({ alive: !!worker, busy: !!job }) }
+    math: { best, growth, analyzed: rec => { const a = K.analyze(rec); return { a, ...measure(rec, a) }; }, summary, fromSummary, history, diagnose: rec => diagnose(history(rec), measure(rec, K.analyze(rec))), look, course, height, sameAt, raceOf, readAt, race: key => races[key], tips: (rec, best = null) => { const a = K.analyze(rec); return tips(rec, a, measure(rec, a), history(rec), best); }, frCode, caseOfPair, algLen, worker: () => ({ alive: !!worker, busy: !!job }) }
   };
 })(window);

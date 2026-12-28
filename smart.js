@@ -13,18 +13,18 @@
   const ms = v => Math.round(v * 1000) / 1000;
 
   const W = {
-    ja: { title: 'スマートキューブ', review: 'ふり返り', loading: '準備しています…', busy: 'つないでいます…', pick: 'キューブを選んでください', adv: '広告データを読んでいます…', verify: 'データを確かめています…', testing: a => `アドレスを試しています (${a})…`,
+    ja: { title: 'スマートキューブ', review: '分析', loading: '準備しています…', busy: 'つないでいます…', pick: 'キューブを選んでください', adv: '広告データを読んでいます…', verify: 'データを確かめています…', testing: a => `アドレスを試しています (${a})…`,
       stop: 'やめる', failed: 'つなげませんでした', retry: 'もう一度つなぐ', noLib: '部品を読み込めませんでした。通信できる所で、もう一度試してください', press: 'もう一度押してください', not3: '3×3 のキューブでつないでください',
       macT: 'MAC アドレスを入力してください', macNote: '自動で取れませんでした。Android の Chrome では、chrome://flags の「Experimental Web Platform features」を Enabled にすると自動で取れることがあります。手で調べるときは chrome://bluetooth-internals の Devices に出ます。', macBad: '2 桁ずつ 6 組 (例 AA:BB:CC:DD:EE:FF) で入力してください。', ok: '決定',
       name: '機器名', batt: '電池', state: 'いまの状態', wrong: '展開図が手もとのキューブと違うときは、キューブをそろえてから、下のボタンを押してください。', reset: 'そろった状態として覚え直す', resetAsk: 'キューブは本当にそろっていますか？ いまの状態を「そろった状態」としてキューブに覚えさせます。', resetFail: '覚え直せませんでした', cut: '切る',
       reading: 'キューブを読んでいます', lost: 'キューブの接続が切れました', lostRun: '接続が切れました\n画面を押してストップ', ready: '回すとスタート', readyDaily: '画面を押してスタート', next: m => `次の手 ${m}`, undo: m => `戻す: ${m}`, solveFirst: '一度そろえてから\n回し直してください',
-            just: 'つながりました', low: n => `キューブの電池が\n残り ${n}% です`, cubeB: n => `キューブ（電池 ${n}%）` },
-    en: { title: 'Smart cube', review: 'Review', loading: 'Getting ready…', busy: 'Connecting…', pick: 'Select your cube', adv: 'Reading advertisements…', verify: 'Verifying connection…', testing: a => `Testing address (${a})…`,
+            just: 'つながりました', mark: t => `${t} の分析を開く`, low: n => `キューブの電池が\n残り ${n}% です`, cubeB: n => `キューブ（電池 ${n}%）` },
+    en: { title: 'Smart cube', review: 'Analysis', loading: 'Getting ready…', busy: 'Connecting…', pick: 'Select your cube', adv: 'Reading advertisements…', verify: 'Verifying connection…', testing: a => `Testing address (${a})…`,
       stop: 'Cancel', failed: 'Could not connect', retry: 'Try again', noLib: 'Could not load the Bluetooth parts. Try again while online', press: 'Please press again', not3: 'Please connect a 3×3 cube',
       macT: 'Enter the MAC address', macNote: 'It could not be read automatically. In Chrome on Android, enabling "Experimental Web Platform features" in chrome://flags may help. You can look it up under Devices in chrome://bluetooth-internals.', macBad: 'Six pairs of characters, like AA:BB:CC:DD:EE:FF.', ok: 'OK',
       name: 'Device', batt: 'Battery', state: 'Current state', wrong: 'If this picture does not match your cube, solve the cube and press the button below.', reset: 'Remember this as solved', resetAsk: 'Is your cube really solved? It will remember the current state as solved.', resetFail: 'Could not reset', cut: 'Disconnect',
       reading: 'Reading the cube', lost: 'Cube disconnected', lostRun: 'Disconnected\nTap to stop', ready: 'Turn to start', readyDaily: 'Tap to start', next: m => `Next ${m}`, undo: m => `Undo: ${m}`, solveFirst: 'Solve the cube,\nthen scramble again',
-            just: 'Connected', low: n => `Cube battery is\ndown to ${n}%`, cubeB: n => `Cube (battery ${n}%)` }
+            just: 'Connected', mark: t => `Analysis of ${t}`, low: n => `Cube battery is\ndown to ${n}%`, cubeB: n => `Cube (battery ${n}%)` }
   };
   let A = null;
   const w = k => W[A.lang()][k];
@@ -503,8 +503,22 @@
     return { base: C.apply(C.make(rec.s), tilt), toks, dur, rest };
   }
   // ふり返りの画面と分析は smartcoach.js
+  // 開いている 1 本: いまの仕分けの何番目か (i)、ほかの仕分けの記録そのもの (x)
+  const reviewed = () => A.U.modal.x || A.S.times[A.U.modal.i];
   function mReview() {
-    const x = A.S.times[A.U.modal.i], rec = recordOf(x); return rec ? Coach().page(rec, analyze(rec), x) : '';
+    const x = reviewed(), rec = recordOf(x); return rec ? Coach().page(rec, analyze(rec), x) : '';
+  }
+  function openReview(x, at) {
+    const rec = recordOf(x); if (!rec) return;
+    if (Coach()) Coach().closed();
+    A.U.modal = { type: 'review', ...at }; A.player(playerOf(rec, analyze(rec)));
+    A.renderModal(); A.paint(); document.querySelector('#modal').scrollTop = 0;
+  }
+  // 計測の画面のボタンを、直前の 1 本のひとことにする。解き終わりの表示を遅らせないように、描いたあとで数える
+  function oneLine() {
+    const el = document.querySelector('.timer .pen .rv'); if (!el || el.dataset.said) return;
+    el.dataset.said = '1';
+    requestAnimationFrame(() => setTimeout(() => { if (el.isConnected && Coach() && A.S.times[0]) Coach().oneLine(el, A.S.times[0]); }));
   }
 
   const ACT = {
@@ -519,12 +533,7 @@
       if (!conn || !confirm(w('resetAsk'))) return;
       conn.sendCommand({ type: 'REQUEST_RESET' }).then(() => { serialHi = null; lastMoveAt = -1e9; setTimeout(() => send('REQUEST_FACELETS'), 500); }).catch(() => alert(w('resetFail')));
     },
-    review(i) {
-      const rec = recordOf(A.S.times[i]); if (!rec) return;
-      if (Coach()) Coach().closed();
-      A.U.modal = { type: 'review', i }; A.player(playerOf(rec, analyze(rec)));
-      A.renderModal(); A.paint(); document.querySelector('#modal').scrollTop = 0;
-    }
+    review(i) { openReview(A.S.times[i], { i }); }
   };
   // 画面を閉じたとき
   function closed(k) { if (k === 'cube') { cancel(); ui.just = false; } if (k === 'review') { if (Coach()) Coach().closed(); A.setP(); } if (k === 'case' && Drill()) Drill().close(); }
@@ -542,15 +551,18 @@
     usable: () => !!navigator.bluetooth, on: () => !!conn,
     // 自動で止まった直後の「止めるつもりの」ひと押しは受けない
     justStopped: () => now() - autoAt < 1200,
-    modals: { cube: mCube, review: mReview }, titles: { cube: () => w('title'), review: () => w('review') },
-    attach, view, press, draw, closed, has, button, fromFacelets, handStart, battery,
+    modals: { cube: mCube, review: mReview }, titles: { cube: () => w('title'), review: () => Coach() && reviewed() ? Coach().title(reviewed()) : w('review') },
+    attach, view, press, draw, closed, has, button, oneLine, fromFacelets, handStart, battery,
+    // 仕分けを選ばずに、記録の分析を開く
+    open: x => openReview(x, { x }),
+    markLabel: time => w('mark')(time),
     // 画面のキューブと形の練習 (つないでいなければ、何も足さない)
     liveOn: () => !!(conn && View() && View().on()),
     liveDraw: () => View().draw(true),
     // 直前の 1 本で出た部分の最速 (なければ null)
     best: x => Coach() ? Coach().badge(x) : null,
     // グラフの画面の「解き方」(使える記録がなければ null)
-    stats: () => Stats() ? Stats().view() : null, statsPaint: () => { if (Stats()) Stats().paint(); },
+    stats: () => Stats() ? Stats().view() : null, statsPaint: () => { if (Stats()) Stats().paint(); if (Coach()) Coach().paint(); },
     timingCanvas: () => conn && View() ? View().timingCanvas() : '',
     drill: (step, i) => Drill() ? Drill().panel(step, i) : '',
     weak: step => Drill() ? Drill().weak(step) : '',

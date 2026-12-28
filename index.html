@@ -197,10 +197,31 @@ body.away .timer .bottom { transform: translateY(140%); opacity: 0; pointer-even
 /* ふり返り */
 .sm-review { gap: 9px; } .sm-review .note small { font-size: 10px; white-space: nowrap; } .sm-review > .card { padding: 9px 12px; }
 button.note { font: inherit; text-align: left; } button.note u { text-decoration: none; display: inline-block; width: 12px; border: 1px solid; border-radius: 50%; font-size: 8px; line-height: 10px; text-align: center; }
-.sm-diag { font-size: 13px; line-height: 1.45; } .sm-dl b { display: block; font-size: 10px; font-weight: 500; letter-spacing: .08em; color: var(--muted); } .sm-dl .row b { display: block; } .sm-dl + .sm-dl { margin-top: 6px; } .sm-diag .pill { --c: var(--accent); padding-block: 3px; margin-bottom: 2px; }
+/* グラフのカードと、ひとことのカード (分析の画面と、グラフの画面で共通) */
+.sm-review > .card.sm-board, .sm-review > .card.sm-say, .sms > .card.sm-board, .sms > .card.sm-say { padding: 13px 14px; }
+.sm-cap { font-size: 13px; color: var(--muted); }
+/* 大きな数字は、計測の画面の時計と同じ細い書体 */
+.sm-total { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; font: 300 44px/1.15 var(--mono); letter-spacing: -.02em; }
+.sm-total em { font: 500 13px/1.4 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; letter-spacing: 0; color: var(--muted); } .sm-total em.slow { color: var(--orange); } .sm-total em.fast { color: var(--green); }
+@media (max-width: 359px) { .sm-total { font-size: 36px; } .sm-total em { font-size: 12px; } }
+canvas.sm-race, canvas.sms-board { width: 100%; margin-top: 8px; touch-action: pan-y; } canvas.sm-race { height: 300px; } canvas.sms-board { height: 270px; }
+/* 凡例: 図と同じ形の小さな見本 */
+.sm-lg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 12px; }
+.sm-lg i { display: inline-block; width: 14px; height: 2px; margin-right: 6px; vertical-align: 3px; background: var(--green); }
+.sm-lg i.h { height: 0; background: none; border-top: 1.5px dotted var(--fg); opacity: .6; }
+.sm-lg i.d2 { height: 11px; vertical-align: -2px; background: repeating-linear-gradient(0deg, var(--orange) 0 1.5px, transparent 1.5px 4.5px); } .sm-lg i.d2.fast { background: repeating-linear-gradient(0deg, var(--green) 0 1.5px, transparent 1.5px 4.5px); }
+.sm-lg i.m { background: var(--fg); } .sm-lg i.m.o { height: 1px; opacity: .55; }
+.sm-lg i.v { width: 12px; height: 12px; vertical-align: -2px; background: repeating-linear-gradient(0deg, var(--green) 0 2px, transparent 2px 5px); }
+.sm-main { font-size: 16px; font-weight: 600; line-height: 1.5; word-break: auto-phrase; text-wrap: pretty; } @media (max-width: 359px) { .sm-main { font-size: 15px; } } .sm-main em { font-style: normal; color: var(--orange); } .sm-main.fast em { color: var(--green); }
+.sm-more { font-size: 13px; line-height: 1.5; margin-top: 4px; } .sm-more b, .sm-good { color: var(--green); }
+.sm-say .btn { min-height: 46px; margin-top: 12px; font-size: 15px; font-weight: 600; transition: transform .3s cubic-bezier(.2,.8,.2,1); } .sm-say .btn:active { transform: scale(.985); transition-duration: .05s; }
+/* 段階ごとの数字 */
+.sm-tbl { width: 100%; border-collapse: collapse; font: 13px var(--mono); text-align: right; white-space: nowrap; }
+.sm-tbl th, .sm-tbl td { padding: 4px 0 4px 6px; font-weight: 400; } .sm-tbl thead th { font: 500 10px system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: var(--muted); }
+.sm-tbl th:first-child { padding-left: 4px; text-align: left; } .sm-tbl tbody th { font: 600 13px system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: var(--c); } .sm-tbl tbody th .sm-mark { margin-left: 4px; }
+.sm-tbl td b { font-weight: 600; } .sm-tbl tr.on { background: color-mix(in srgb, var(--c) 14%, transparent); }
 .sm-grid { display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px 34px; gap: 6px; align-items: center; width: 100%; text-align: right; font: 13px var(--mono); }
 .sm-grid > b { font-weight: 600; } .sm-bn { display: flex; align-items: center; gap: 3px; text-align: left; font: 600 13px system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
-.sm-stage .sm-bn { color: var(--c); } summary.sm-grid { list-style: none; cursor: pointer; padding: 2px 0; } summary.sm-grid::-webkit-details-marker { display: none; }
 .sm-bm { display: block; min-width: 0; text-align: left; } .sm-bm small { display: flex; flex-wrap: wrap; column-gap: 9px; margin-top: 2px; font: 11px/1.4 var(--mono); color: var(--muted); white-space: nowrap; } .sm-bm small b { font-weight: 600; color: var(--fg); }
 @media (max-width: 359px) { .sm-grid { grid-template-columns: 40px minmax(0, 1fr) 38px 33px; gap: 3px; } .sm-bm small { font-size: 10px; } }
 .sm-bar { display: flex; height: 8px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--fg) 8%, transparent); }
@@ -213,23 +234,24 @@ button.note { font: inherit; text-align: left; } button.note u { text-decoration
 .sm-fold > summary::after { content: ""; display: block; clear: both; }   /* 見出しが 2 行になっても、右の言葉が中身に重ならないように */
 .sm-alt { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; width: 100%; margin-top: 5px; padding: 7px 10px; border-radius: 10px; text-align: left; font-size: 12px; background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .sm-alt .alg { grid-column: 1 / -1; font-size: 14px; } .sm-alt.long { background: color-mix(in srgb, var(--orange) 24%, transparent); } .sm-alt[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
-.sm-up > b, .sm-up > div { color: var(--green); }
 .sm-fill { display: flex; width: 100%; transform-origin: left; }
-.sm-mark { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: 0; color: var(--yellow); } .sm-bn.marked { flex-direction: column; align-items: flex-start; gap: 0; }
+.sm-mark { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: 0; color: var(--yellow); } .sm-fold summary .sm-mark { font-size: 11px; }
 /* 数え上げの途中の値は、本当の値 (透明) の上に重ねる。読み上げるのは本当の値だけ */
 .sm-count { position: relative; color: transparent; } .sm-count::after { content: attr(data-v); content: attr(data-v) / ""; position: absolute; left: 0; top: 0; color: var(--fg); }
 @media (prefers-reduced-motion: no-preference) {
-  .sm-enter .sm-fill { animation: smgrow .33s ease-out var(--d) both; }
+  .sm-enter .sm-total em { animation: smfade .3s ease-out 3.1s both; }
+  .sms-go .sm-total em { animation: smfade .3s ease-out 1.2s both; } .sms-now.sms-go .sm-total em { animation-delay: 3.1s; }
   .sm-fold.sm-grow .sm-fill { animation: smgrow .4s ease-out var(--d) both; }
   .sm-anim > :not(summary) { animation: smopen .2s ease-out; }
 }
 @keyframes smgrow { from { transform: scaleX(0); } }
 @keyframes smopen { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes smfade { from { opacity: 0; } }
 .sm-pn { margin-top: 7px; } .sm-sub { margin-top: 9px; } .sm-regrip .row + .row, .sm-regrip .row + div { margin-top: 4px; } .sm-smooth { font-size: 13px; }
-/* グラフの画面の「解き方」 */
+/* グラフの画面の分析 */
+.sms-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; font: 12px var(--mono); color: var(--muted); } .sms-nav button { font: 12px system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; min-height: 40px; padding: 0 10px; border-radius: 10px; color: var(--accent); background: color-mix(in srgb, var(--muted) 12%, transparent); white-space: nowrap; } .sms-nav button:disabled { opacity: .3; cursor: default; }
+.sms-link { align-self: center; min-height: 40px; padding: 0 12px; font-size: 13px; color: var(--muted); }
 .sms { gap: 9px; } .sms > .card { padding: 9px 12px; } .sms details .card { background: none; padding: 0; }
-.sms .sm-grid { grid-template-columns: 46px minmax(0, 1fr) 48px 34px; } @media (max-width: 359px) { .sms .sm-grid { grid-template-columns: 42px minmax(0, 1fr) 42px 36px; gap: 4px; } }
-.sms-top { font-size: 14px; line-height: 1.5; margin: 2px 0 4px; }
 .sms-rank { display: grid; grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-top: 3px; font-size: 12px; line-height: 1.35; } .sms-rank b { min-width: 3.6em; font: 600 12px var(--mono); text-align: right; white-space: nowrap; }
 .sms-trend { display: block; width: 100%; height: 140px; margin-top: 6px; color: var(--c); touch-action: pan-y; } .sms-read { font-family: var(--mono); font-size: 11px; margin: 2px 0; }
 .sms-steps { margin-top: 2px; } .sms-steps button { padding: 6px 0; } .sms-sort { display: flex; justify-content: flex-end; margin-top: 7px; }
@@ -261,6 +283,8 @@ button.note { font: inherit; text-align: left; } button.note u { text-decoration
 .cell b { display: block; font-family: var(--mono); font-size: 15px; font-weight: 500; }
 .cell span { position: absolute; left: 8px; top: 5px; font-size: 10px; line-height: 1.2; color: var(--muted); }
 .cell.nd { padding: 13px 4px; } .cell.nd span { display: none; }
+/* 分析を開く印: 右の上の角。押せる所は、下のマスの数字にかかりすぎない大きさに */
+.cellw { position: relative; display: grid; } .cellmark { position: absolute; right: -3px; top: -3px; width: 32px; height: 27px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 7px 8px 0 0; color: var(--accent); line-height: 0; }
 .sum { display: flex; align-items: flex-end; padding: 2px 2px 14px; border-bottom: 1px solid var(--line); }
 .sum > div { flex: 1 1 0; min-width: 0; padding-left: 10px; border-left: 1px solid var(--line); } .sum > div:first-child { flex: 0 0 auto; padding: 0 16px 0 0; border: 0; }
 .sum b { display: block; font-size: 11px; font-weight: 500; color: var(--muted); } .sum span { font: 17px/1.3 var(--mono); white-space: nowrap; }
@@ -442,6 +466,7 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 <script src="smart.js"></script>
 <script src="smartview.js"></script>
 <script src="smartdrill.js"></script>
+<script src="draw.js"></script>
 <script src="smartcoach.js"></script>
 <script src="smartstats.js"></script>
 <script src="app.js"></script>

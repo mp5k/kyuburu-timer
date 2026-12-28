@@ -282,7 +282,9 @@
     if (!S.times.length) return `<div class="row"><div class="h grow">${T('times')}</div></div><p class="muted" style="text-align:center;margin-top:60px">${T('noTimes')}</p>${Backup.on() ? '' : `<button class="btn" data-a="dMoveOpen" style="margin-top:28px">${Backup.t('restore')}</button>`}`;
     const b = bestOf(), idx = S.times.map((x, i) => i);
     if (U.sort) idx.sort((p, q) => eff(S.times[p]) - eff(S.times[q]));
-    const cell = (i, nd) => { const x = S.times[i]; return `<button class="cell ${nd ? 'nd' : ''} ${eff(x) === b ? 'best' : ''} ${x.pen === 2 ? 'dnf' : ''} ${show(x).length > 7 ? 'long' : ''}" data-a="time" data-i="${i}"><b>${show(x)}</b><span>${dayText(x.at)}</span></button>`; };
+    // キューブの手の控えがある記録には、分析を開く印を重ねる
+    const mark = (i, x, html) => Smart.has(x) ? `<div class="cellw">${html}<button class="cellmark" data-a="review" data-i="${i}" aria-label="${Smart.markLabel(show(x))}"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 10.5L4 7H6L8 3.5H10.5"/></svg></button></div>` : html;
+    const cell = (i, nd) => { const x = S.times[i]; return mark(i, x, `<button class="cell ${nd ? 'nd' : ''} ${eff(x) === b ? 'best' : ''} ${x.pen === 2 ? 'dnf' : ''} ${show(x).length > 7 ? 'long' : ''}" data-a="time" data-i="${i}"><b>${show(x)}</b><span>${dayText(x.at)}</span></button>`); };
     const list = idx.slice(0, 400), sum = [[T('best'), fmt(b)], [aoName(n1()).toUpperCase(), fmt(ao(n1()))], ['AO12', fmt(ao(12))], [T('count'), S.times.length]];
     let body = '';
     if (U.sort) body = `<div class="grid">${list.map(i => cell(i)).join('')}</div>`;
@@ -732,6 +734,7 @@
     const rate = $('#rate'); if (rate) drawRate(rate);
     const bars = $('#bars'); if (bars) drawBars(bars);
     Smart.statsPaint();
+    Smart.oneLine();
   }
   const ease = t => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
 
