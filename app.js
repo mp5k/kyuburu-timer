@@ -1110,10 +1110,11 @@
     if (!spread) {
       const box = cv.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2, half = Math.ceil(r + 176 * k);
       const l = Math.floor(Math.max(0, x - half)), t = Math.floor(Math.max(0, y - half)), w = Math.ceil(Math.min(innerWidth, x + half)) - l, h = Math.ceil(Math.min(innerHeight, y + half)) - t;
-      const el = document.createElement('canvas'), q = Math.min(window.devicePixelRatio || 1, 2);
+      const el = document.createElement('canvas'), q = Math.min(window.devicePixelRatio || 1, 1.5);
       el.className = 'burst'; el.setAttribute('aria-hidden', 'true'); el.width = w * q; el.height = h * q; el.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px`;
       document.body.append(el);
-      const ctx = el.getContext('2d'); ctx.scale(q, q); ctx.translate(x - l, y - t);
+      // GPU に置くと、この大きな層を作って消したあと、次の解き終わりの表示が待たされることがある。この層だけ CPU で描く (そのぶん重いので、細かさは 1.5 倍まで)
+      const ctx = el.getContext('2d', { willReadFrequently: true }); ctx.scale(q, q); ctx.translate(x - l, y - t);
       spread = { el, ctx, far: half };
     }
     const { ctx, far } = spread, gold = css('--gold'), fg = css('--fg');
