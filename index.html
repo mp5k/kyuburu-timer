@@ -212,6 +212,18 @@ button.note { font: inherit; text-align: left; } button.note u { text-decoration
 .sm-fold summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); padding: 3px 0; } .sm-fold summary span { float: right; font-weight: 500; color: var(--fg); } .sm-fold[open] > summary { margin-bottom: 7px; }
 .sm-alt { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; width: 100%; margin-top: 5px; padding: 7px 10px; border-radius: 10px; text-align: left; font-size: 12px; background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .sm-alt .alg { grid-column: 1 / -1; font-size: 14px; } .sm-alt.long { background: color-mix(in srgb, var(--orange) 24%, transparent); } .sm-alt[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.sm-up > b, .sm-up > div { color: var(--green); }
+.sm-fill { display: flex; width: 100%; transform-origin: left; }
+.sm-mark { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: 0; color: var(--yellow); } .sm-bn.marked { flex-direction: column; align-items: flex-start; gap: 0; }
+/* 数え上げの途中の値は、本当の値 (透明) の上に重ねる。読み上げるのは本当の値だけ */
+.sm-count { position: relative; color: transparent; } .sm-count::after { content: attr(data-v); content: attr(data-v) / ""; position: absolute; left: 0; top: 0; color: var(--fg); }
+@media (prefers-reduced-motion: no-preference) {
+  .sm-enter .sm-fill { animation: smgrow .33s ease-out var(--d) both; }
+  .sm-fold.sm-grow .sm-fill { animation: smgrow .4s ease-out var(--d) both; }
+  .sm-anim > :not(summary) { animation: smopen .2s ease-out; }
+}
+@keyframes smgrow { from { transform: scaleX(0); } }
+@keyframes smopen { from { opacity: 0; transform: translateY(-6px); } }
 .sm-pn { margin-top: 7px; } .sm-sub { margin-top: 9px; } .sm-regrip .row + .row, .sm-regrip .row + div { margin-top: 4px; } .sm-smooth { font-size: 13px; }
 /* そろった瞬間の光 */
 @media (prefers-reduced-motion: no-preference) {
@@ -222,6 +234,11 @@ button.note { font: inherit; text-align: left; } button.note u { text-decoration
 @keyframes smflash { 25% { filter: drop-shadow(0 0 12px var(--green)) brightness(1.3); } }
 @keyframes smflashpb { 20%, 55% { filter: drop-shadow(0 0 18px var(--yellow)) brightness(1.5); } }
 @keyframes smring { 0%, 100% { box-shadow: 0 0 0 0 transparent, inset 0 0 0 0 transparent; } 30% { box-shadow: 0 0 20px 3px var(--g, var(--green)), inset 0 0 24px 1px var(--g, var(--green)); } }
+/* そろった直後の部分の最速。輪の上の行 (下見の表示と同じ場所) に出すので、行は増えない */
+#sm-best { position: relative; height: 16px; padding: 0; white-space: nowrap; font-size: min(11px, 4.8cqw); line-height: 16px; font-weight: 700; color: var(--yellow); }
+#sm-best[hidden] { display: none; } #sm-best::before { content: ""; position: absolute; inset: -12px -10px; } .ring:has(#sm-best:not([hidden])) #ilabel { display: none; }
+@media (prefers-reduced-motion: no-preference) { #sm-best.lit { animation: smlit .9s ease-out both; } }
+@keyframes smlit { from { opacity: 0; transform: scale(.9); } 30% { opacity: 1; transform: scale(1.12); text-shadow: 0 0 10px var(--yellow); } }
 
 /* 記録 */
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

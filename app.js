@@ -252,7 +252,7 @@
     const bt = canSplit() && Smart.usable();   // Bluetooth が使える端末だけ、キューブの入口を出す
     return `<div class="timer">
       <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${scrHtml(scr)}</button>${Smart.liveOn() ? `<canvas id="live" data-a="scr3d" role="img" aria-label="${lang() === 'ja' ? '手もとのキューブ' : 'My cube'}"></canvas>` : '<canvas id="net" data-a="scr3d"></canvas>'}</div>
-      <div class="pad"><div class="ring"><canvas id="ring"></canvas><div id="ilabel"></div><div id="clock"></div><div id="hint"></div><div id="rem"></div></div></div>
+      <div class="pad"><div class="ring"><canvas id="ring"></canvas>${Smart.has(last) ? '<button id="sm-best" data-a="review" data-i="0" hidden></button>' : ''}<div id="ilabel"></div><div id="clock"></div><div id="hint"></div><div id="rem"></div></div></div>
       <div class="bottom">${R.fresh && splitShown() ? splitRow(0) : ''}
         <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}${Smart.button(0)}` : ''}</div>
         <div class="notes">
@@ -825,6 +825,7 @@
       hint.classList.toggle('cu', !!(cu && cu.hint != null));
       const rm = $('#rem'); rm.textContent = end ? remText(last) : ''; rm.style.color = end ? css(remDiff(last) > 0 ? '--green' : '--blue') : '';
       drawRing(tone, css(iTone), e, inI, re && last, ready && !inI);
+      showBest(!away && R.fresh && !ready && !re && !R.pb && !R.sweep);
     }
     // 手順のタイムを計っている間は、画面いっぱいに出す。どこを押しても止まる
     const go3 = M.ph === 3, run = $('#run');
@@ -840,6 +841,27 @@
   // 輪: 60 個の目盛り。待ちは薄く灯る。長押しで赤が満ち、緑で準備完了。計測中は 1 秒で 1 周する光と、1 分で 1 周する内側の線。
   // 下見中は残り時間のぶんだけ灯って時計回りに消えていき、1 秒ごとに内側の輪から波が広がる (残り 3 秒からは倍の速さ)
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // キューブで計ってそろった直後は、段階の色を実際の時間の割合のまま順に塗る。塗る長さ (ミリ秒) を返す
+  const SWEEP = 700;
+  function sweep() { R.sweep = calm.matches ? 0 : now(); tick(); return R.sweep ? SWEEP : 0; }
+  // 輪の内側の線にかからない大きさにする。字が小さくなりすぎる狭い輪では、差を省く
+  function fitBest(el, b) {
+    el.textContent = b.text; el.style.fontSize = '';
+    const ring = el.parentNode.getBoundingClientRect(), r = el.getBoundingClientRect(), ri = ring.width / 2 - 32, dy = ring.top + ring.height / 2 - r.top - 3;
+    const room = 2 * Math.sqrt(Math.max(0, ri * ri - dy * dy)), text = document.createRange(), size = parseFloat(getComputedStyle(el).fontSize);
+    const wide = () => { text.selectNodeContents(el); return text.getBoundingClientRect().width; };
+    if (wide() > room && size * room / wide() < 8) el.textContent = b.short;
+    if (wide() > room) el.style.fontSize = `${Math.floor(size * room / wide() * 10) / 10}px`;
+  }
+  // 部分の最速は、輪の上の行に小さく出す。出た直後だけ短く光る (描き直しても続きから)
+  function showBest(can) {
+    const el = $('#sm-best'); if (!el) return;
+    const b = can ? Smart.best(S.times[0]) : null; el.hidden = !b; if (!b) return el.classList.remove('lit');
+    const key = `${b.key} ${el.parentNode.clientWidth}`; if (el.dataset.k === key) return;
+    el.dataset.k = key; el.classList.remove('lit'); fitBest(el, b);
+    if (!R.lit || R.lit.key !== b.key) R.lit = { key: b.key, at: now() };
+    const past = now() - R.lit.at; if (past < 900) { el.style.animationDelay = `${-Math.round(past)}ms`; el.classList.add('lit'); }
+  }
   const raceT = () => calm.matches ? 1 : Math.min((now() - R.stopT) / REM.race, 1);
   function drawRing(tone, iTone, e, inI, race, ready) {
     const cv = $('#ring'); if (!cv) return;
@@ -860,7 +882,10 @@
     else if (R.ph === 3) circle(ri, tone, 0.7, 2, 0, (el % 60) / 60 * TAU);
     // 解いた直後は、棒の代わりに輪を段階の色で塗り分ける (再戦の競走のときは、輪はそちらが使う)
     const sp = !inI && !race && !ready && R.ph === 0 && R.fresh && splitShown() && S.times[0] && parts(S.times[0]);
-    if (sp) { const all = sp.reduce((a, b) => a + b, 0) || 1; let a = 0; sp.forEach((v, i) => { const z = a + v / all * TAU, g = Math.min(0.05, (z - a) / 3); circle(ri, css(['--cyan', '--green', '--accent', '--purple'][i]), 1, 5, a + g, z - g); a = z; }); }
+    if (sp) {
+      const all = sp.reduce((a, b) => a + b, 0) || 1, k = R.sweep ? Math.min((now() - R.sweep) / SWEEP, 1) : 1, head = (1 - (1 - k) * (1 - k)) * TAU; let a = 0;
+      sp.forEach((v, i) => { const z = a + v / all * TAU, g = Math.min(0.05, (z - a) / 3); if (head > a + g) circle(ri, css(['--cyan', '--green', '--accent', '--purple'][i]), 1, 5, a + g, Math.min(z - g, head)); a = z; });
+    }
     if (inI) {
       const beat = e >= 12 ? (e * 2) % 1 : e % 1;
       circle(ri + beat * 14, iTone, 0.55 * (1 - beat), 2);
@@ -883,7 +908,8 @@
   function frame() {
     const t = now(), dt = (t - prevT) / 1000; prevT = t;
     const race = t - R.stopT < REM.race + 200;   // 終わった次の 1 回も描く (端末が重くて間があいても、結果が出ないまま止まらないように)
-    if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3 || race || R.tail) tick();
+    const swept = R.sweep && t - R.sweep >= SWEEP; if (swept) R.sweep = 0;
+    if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3 || race || R.tail || R.sweep || swept) tick();
     R.tail = race;
     // 手順の再生。step は 1 手だけの送り (1) と戻し (-1)、wait は動き出す前に最初の形を見せておく秒数
     if (P && P.playing && P.wait > 0) P.wait -= dt;
@@ -910,6 +936,7 @@
   }
   function press() {
     if (R.ph === 3) return tap();
+    if (R.sweep) { R.sweep = 0; tick(); }   // そろった直後の動きの途中でも、始める操作が来たらすぐ終える
     if (now() - R.stopT < 400 || Smart.justStopped()) return;
     if (ev().moves) { if (!U.fm || U.fm.scr !== scr) U.fm = { scr, val: '', t0: Date.now() }; U.modal = { type: 'fm', scr }; renderModal(); paint(); fmTick(); return; }
     if (inspOn() && !R.insp) { R.insp = true; R.i0 = now(); R.skip = true; R.pb = false; wake(true); return tick(); }
@@ -1171,7 +1198,7 @@
     if (M.ph === 3) { eat = true; e.preventDefault(); return mtPress(); }
     eat = !!e.target.closest('#catch') || now() - M.stopT < 400;   // 両手で止めたときの 2 本めの指も、下のボタンに届かせない
     if (e.target.closest('#cancel')) return;
-    if (e.target.closest('.pad, #catch') && !e.target.closest('#xtree')) { e.preventDefault(); return press(); }
+    if (e.target.closest('.pad, #catch') && !e.target.closest('#xtree, #sm-best')) { e.preventDefault(); return press(); }
     const mt = e.target.closest('.mt'); if (mt) { e.preventDefault(); return mtPress(mt); }
     const cv = e.target.closest('canvas.drag'); if (cv) cancelAnimationFrame(VW.raf), drag = { v: cv.dataset.v, x: e.clientX, y: e.clientY, id: e.pointerId };
   });
@@ -1241,7 +1268,7 @@
     calm: () => !(R.insp || R.ph || M.ph || U.modal || U.edit || U.goalEdit || Daily.on(scr) || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)),
     synced(moved) { R.fresh = false; R.pb = false; if (moved) go(S.cur); if (U.view < 3) render(); },
     look: () => ({ css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily }) };
-  Smart.init({ ...app, R, canSplit, record, wake, tick, paint, setP, syncBack, playRow, algHtml, show, STEPS, COLORS, stickers, render0, algsOf, algOf, gname, cid,
+  Smart.init({ ...app, R, canSplit, record, wake, tick, sweep, isPb, paint, setP, syncBack, playRow, algHtml, show, STEPS, COLORS, stickers, render0, algsOf, algOf, gname, cid,
     scr: () => scr, daily: () => Daily.on(scr), manual: () => M.ph,
     // キューブで計った手順のタイム。画面を押して計ったときと同じ形で残す
     practiced(id, t, a) { M.id = id; M.val = t; S.ptimes.unshift({ id, t, at: Math.floor(Date.now() / 1000), a }); save(); buzz(25); render0(); },

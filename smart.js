@@ -96,7 +96,7 @@
     const rec = { k: recKey(x), s: scr, m: toks.map(t => t.t).join(' '), t: rel.map(Math.round) };
     if (regrips) rec.r = regrips; if (doubt) rec.x = 1;
     // 1 本ごとの要約は、結果を出したあとで作る
-    if (Coach()) setTimeout(() => Coach().keep(rec, insp), 0);
+    if (Coach()) setTimeout(() => { Coach().keep(rec, insp); A.tick(); }, 0);   // 部分の最速が出せるようになるので描き直す
     let l = [rec, ...readMoves().filter(r => r.k !== rec.k)].slice(0, MAX);
     // 書けなければ、まず要約を減らし、それでもだめなら古い手の記録から減らす
     while (l.length) { try { localStorage.setItem(KEY, JSON.stringify(l)); keys = new Set(l.map(r => r.k)); return; } catch (e) { if (!(Coach() && Coach().shrink())) l = l.slice(0, Math.floor(l.length * 0.8)); } }
@@ -217,6 +217,7 @@
     if (!cur) return;
     const g = ensure();
     if (!seen && canStart() && isReady(g)) { const start = C.clone(cur); turn(); return begin(e, tok, start); }
+    A.R.sweep = 0;   // 次を回し始めたら、そろった直後の動きはすぐ終える
     turn(); if (!seen) { evaluate(tok); if (Drill()) Drill().moved(e, tok); }
     if (inModal('cube')) draw(); else A.tick();
   }
@@ -412,10 +413,14 @@
     R.sp = null; R.smart = false; guide = null;   // 計測中は案内を追っていないので、作り直す
     const doubt = got.filled || !res.solved;   // 手が抜けていて、段階の区切りが怪しい
     keep(x, s.scr, toks, rel, regripsOf(s, turned), doubt, s.insp);
-    A.record(x); done();
+    A.record(x); done(x.sp ? A.sweep() : 0);
   }
-  // そろった瞬間の光。記録を出し直したあとの画面に当てる
-  function done() { A.syncBack(); if (View()) View().flash(A.R.pb); }
+  // そろった瞬間の光。記録を出し直したあとの画面に当てる。輪を段階の色で塗る間は、塗り終わるまで待つ
+  function done(wait = 0) {
+    A.syncBack(); if (!View()) return;
+    const pb = A.R.pb, light = () => { if (!A.R.ph && !A.R.insp) View().flash(pb); };
+    if (wait) setTimeout(light, wait); else light();
+  }
   // 計測中に画面を押した。手で始めた計測はその場で止める。キューブで始めた計測は、3 手以内なら取り消し、それより多ければ DNF
   function press() {
     const R = A.R, s = solve; solve = null; R.smart = false; R.sp = null;
@@ -542,6 +547,8 @@
     // 画面のキューブと形の練習 (つないでいなければ、何も足さない)
     liveOn: () => !!(conn && View() && View().on()),
     liveDraw: () => View().draw(true),
+    // 直前の 1 本で出た部分の最速 (なければ null)
+    best: x => Coach() ? Coach().badge(x) : null,
     timingCanvas: () => conn && View() ? View().timingCanvas() : '',
     drill: (step, i) => Drill() ? Drill().panel(step, i) : '',
     weak: step => Drill() ? Drill().weak(step) : '',

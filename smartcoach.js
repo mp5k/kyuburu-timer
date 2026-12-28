@@ -6,6 +6,9 @@
   'use strict';
   const C = root.Cube, K = root.Smart.core;
   const RECENT = 30, FEW = 5, SLOW = 300, HESITATE = 500, EXTRA = 3, BEAT = 1.5, LEAST = 50, BUDGET = 3000, KEEP = 60000;
+  const LATELY = 10, GROWN = 300, RATE = 0.1;          // 伸び: 直近の本数、縮んだと言う最小の時間と割合
+  const FORM = 3;                                      // 形ごとの最速を言うのに要る、前の回数
+  const COUNT = 650, ENTER = 750;                      // 開いた直後の数え上げと、動き全体の長さ (ミリ秒)
   const SIDES = [2, 1, 5, 4];               // 横の面 (緑・赤・青・橙)
   const SKEY = 'kyuburu-cases', SMAX = 2000, VER = 2;
   const ROT = ['', 'y', 'y2', "y'"], AUF = ['', 'U', 'U2', "U'"];
@@ -16,6 +19,8 @@
       time: 'タイム', moves: n => `${n} 手`, tps: '1 秒あたり', smooth: 'なめらかさ', smoothNote: '手を回すリズムの点数（0〜100）です。速さは入りません。段階やペアの最初の手の前の間は数えません。', smoothNone: '手の記録が足りないので、この 1 本は出しません。',
       same: '最近の平均と同じです', diff: d => `最近の平均より ${d}`, hitch: 'いちばん引っかかった所', before: n => `全体の ${n} 手目の前`, sec: v => `${v} 秒`, about: v => `約 ${v} 秒`,
       now: '今回', usual: 'いつもと比べて、いつもどおりのペースです', slow: (p, s) => `いつもと比べて、${p}が ${s} 秒長めでした`, recent: n => `最近の ${n} 本`, gain: (p, s) => `${p}が、縮めやすい所です。調子のよいときと同じなら、平均で約 ${s} 秒縮みます`, even: 'どの部分も、ばらつきは小さめです', practice: '練習する', more: n => `あと ${n} 本で、弱い所がわかります`,
+      mark: '最速', markFlow: '最高', crossName: 'クロス', bestT: (n, v) => `${n}${/[A-Za-z0-9]$/.test(n) ? ' ' : ''}最速 ${v}`, bestF: v => `なめらかさ最高 ${v}`, gained: d => `（${d}）`,
+      grown: '伸びた所', grownT: (p, s) => `${p}が、前より ${s} 秒縮みました`, next: n => `次に縮める所 ・ 最近の ${n} 本`, nextT: (p, s) => `${p}（平均で約 ${s} 秒）`,
       part: (step, n, turn) => step === 0 ? 'クロスの時間' : step === 1 ? `F2L ${n} ペア目を${turn ? '回す' : '探す'}時間` : `${step === 2 ? 'OLL' : 'PLL'} を${turn ? '回す' : '考える'}時間`,
       stage: '段階', think: '考えた', turn: '回した', total: '合計', count: '手数', perSec: v => `1 秒あたり ${v} 手`, stageNote: '「考えた」は、最初の手までの間と、途中で 0.6 秒を超えて止まった分です。', crossNote: 'キューブで始めた計測のクロスは、途中の停止だけです（インスペクションは含みません）。', stageTap: '行を押すと、くわしく見られます。',
       tips: '縮められる所', tipsHead: (n, s) => `${n} つ ・ 約 ${s} 秒`, noTipsHead: 'なし', noTips: '大きな無駄はありませんでした', tipsLead: 'この 1 本で直せること', tipsNote: '秒数は見積もりです。行を押すと、練習や該当の所を開きます。', tipsDoubt: '手の記録に抜けがあるため、この 1 本では出しません。',
@@ -29,6 +34,8 @@
       time: 'Time', moves: n => `${n} moves`, tps: 'Per second', smooth: 'Flow', smoothNote: 'A 0–100 score for the rhythm of your turning, not your speed. The wait before the first move of each step and pair is left out.', smoothNone: 'Not enough moves to score this solve.',
       same: 'Same as your recent average', diff: d => `${d} from your recent average`, hitch: 'Biggest hitch', before: n => `before move ${n} overall`, sec: v => `${v} s`, about: v => `about ${v} s`,
       now: 'This solve', usual: 'Compared with usual, about your normal pace', slow: (p, s) => `Compared with usual, ${p} took ${s} s longer`, recent: n => `Last ${n} solves`, gain: (p, s) => `The easiest place to gain is ${p}. Matching your good solves would save about ${s} s on average`, even: 'No part varies much', practice: 'Practice', more: n => `${n} more solves to find your weak spot`,
+      mark: 'best', markFlow: 'best', crossName: 'cross', bestT: (n, v) => `Best ${n} ${v}`, bestF: v => `Best flow ${v}`, gained: d => ` (${d})`,
+      grown: 'Improved', grownT: (p, s) => `${p[0].toUpperCase()}${p.slice(1)} is ${s} s faster than before`, next: n => `Work on next ・ last ${n}`, nextT: (p, s) => `${p[0].toUpperCase()}${p.slice(1)} (about ${s} s)`,
       part: (step, n, turn) => step === 0 ? 'the cross' : step === 1 ? `${turn ? 'turning' : 'finding'} F2L pair ${n}` : `${turn ? 'turning' : 'thinking before'} ${step === 2 ? 'OLL' : 'PLL'}`,
       stage: 'Step', think: 'Think', turn: 'Turn', total: 'Total', count: 'Moves', perSec: v => `${v} moves per second`, stageNote: '"Think" is the wait before the first move plus any stop beyond 0.6 s.', crossNote: 'When the cube starts the timer, the cross only counts stops (inspection is not included).', stageTap: 'Tap a row for details.',
       tips: 'Where to save', tipsHead: (n, s) => `${n} ・ about ${s} s`, noTipsHead: 'none', noTips: 'Nothing big was wasted', tipsLead: 'What you could fix in this solve', tipsNote: 'The seconds are estimates. Tap a line to practise or to see the spot.', tipsDoubt: 'Some moves are missing from this solve, so there are no estimates.',
@@ -187,13 +194,63 @@
     [[9, 5], [11, 6]].forEach(([i, j]) => { const s = r.d[j]; if (s && s[2]) { v[i] = s[0]; v[i + 1] = s[1]; th[j] = s[0]; } });
     return { v, th, score: typeof r.s === 'number' ? r.s : undefined };
   }
-  // 比べる記録: 同じ種目で、消していない、DNF でない、最後までそろった、怪しい印のない直近の 30 本
-  function history(rec) {
+  const recKey = x => `${A.S.now.ev}|${x.at}|${Math.round(x.t * 1000)}`;
+  // 比べられる記録か: 同じ種目で、消していない、DNF でない、最後までそろった、怪しい印がない
+  function usable() {
     const ev = A.S.now.ev, alive = new Set();
     for (const g of A.S.sess) if (g.ev === ev) for (const x of g.times) if (x.pen !== 2) alive.add(`${ev}|${x.at}|${Math.round(x.t * 1000)}`);
-    const good = r => !r.x && alive.has(r.k) && !!r.d[6], list = [];
+    return { alive, good: r => !r.x && alive.has(r.k) && !!r.d[6] };
+  }
+  // 比べる記録: 比べられる記録の、直近の 30 本
+  function history(rec) {
+    const { alive, good } = usable(), list = [];
     for (const r of summaries()) { if (good(r)) list.push(r); if (list.length > RECENT) break; }
     return { others: list.filter(r => r.k !== rec.k).slice(0, RECENT).map(fromSummary), recent: list.slice(0, RECENT).map(fromSummary), mine: !rec.x && alive.has(rec.k) };
+  }
+
+  // ---- 部分の最速 ----
+  // それより前の記録と比べて、いちばん先に当てはまる 1 つ: F2L、OLL と PLL の全体、その形、クロス、なめらかさ。全体の自己ベストのときは出さない
+  const part = (r, k) => r.d[k] && r.d[k][2] ? r.d[k][0] + r.d[k][1] : undefined;
+  const whole = [r => r.d.slice(1, 5).every(Boolean) ? r.d.slice(1, 5).reduce((s, p) => s + p[0] + p[1], 0) : undefined,
+    r => r.c[4] === -1 ? undefined : part(r, 5), r => r.c[5] === -1 ? undefined : part(r, 6), r => part(r, 0)];
+  function best(key) {
+    const all = summaries(), at = all.findIndex(r => r.k === key); if (at < 0) return null;
+    const me = all[at], { good } = usable(); if (!good(me)) return null;
+    const i = A.S.times.findIndex(x => recKey(x) === key); if (i >= 0 && A.isPb(i)) return null;
+    const older = all.slice(at + 1).filter(good);
+    // short は、置き場所が狭いときの、差を省いた形
+    const found = (stage, gain, short, diff) => ({ stage, gain, short, text: short + w('gained')(diff) });
+    // 時間は画面の表示 (100 分の 1 秒で切り捨て) で上回ったときだけ
+    const faster = (value, need, name, stage, list = older) => {
+      const now = value(me); if (now === undefined) return null;
+      const past = list.map(value).filter(v => v !== undefined); if (past.length < need) return null;
+      const gain = Math.floor(Math.min(...past) / 10) - Math.floor(now / 10);
+      return gain > 0 ? found(stage, gain, w('bestT')(name(), A.fmtT(now / 1000)), `−${(gain / 100).toFixed(2)}`) : null;
+    };
+    const form = step => {
+      const j = step + 2, c = me.c[j]; if (c === null || c < 0) return null;
+      const name = () => (step === 3 ? 'PLL ' : '') + A.gname(root.DATA.cases[step - 1][c].n);
+      return faster(whole[step - 1], FORM, name, step, older.filter(r => r.c[j] === c));
+    };
+    const top = (...l) => l.filter(Boolean).sort((x, y) => y.gain - x.gain)[0];
+    const smooth = () => {
+      const past = older.map(r => r.s).filter(v => typeof v === 'number'); if (typeof me.s !== 'number' || past.length < FEW) return null;
+      const gain = me.s - Math.max(...past);
+      return gain > 0 ? found(-1, gain, w('bestF')(me.s), `+${gain}`) : null;
+    };
+    return faster(whole[0], FEW, () => 'F2L', 1)
+      || top(faster(whole[1], FEW, () => 'OLL', 2), faster(whole[2], FEW, () => 'PLL', 3))
+      || top(form(2), form(3))
+      || faster(whole[3], FEW, () => w('crossName'), 0)
+      || smooth();
+  }
+  // 計測の画面の輪の中に出すひとこと。描き直しのたびに呼ばれるので、変わらない間は控えを返す
+  let badged = null;
+  function badge(x) {
+    if (!x) return null;
+    const sig = [recKey(x), x.pen, summaries(), A.S.times.length, A.lang()];
+    if (!badged || badged.sig.some((v, i) => v !== sig[i])) { const b = best(sig[0]); badged = { sig, v: b && { key: sig[0], text: b.text, short: b.short } }; }
+    return badged.v;
   }
   // 速いほうから q の位置
   const quantile = (l, q) => { const s = [...l].sort((x, y) => x - y), p = (s.length - 1) * q, i = Math.floor(p); return s[i] + (s[Math.min(i + 1, s.length - 1)] - s[i]) * (p - i); };
@@ -209,14 +266,28 @@
   }
   const stepOf = i => i === 0 ? 0 : i <= 8 ? 1 : i <= 10 ? 2 : 3;
   const partName = i => w('part')(stepOf(i), Math.ceil(i / 2), i > 0 && i % 2 === 0);
+  const mean = l => l.reduce((s, x) => s + x, 0) / l.length;
+  // 直近の 10 本の平均が、その前の 20 本より 0.3 秒以上かつ 1 割以上縮んだ部分のうち、縮みがいちばん大きいもの。
+  // たまたまの速い 1 本で伸びと言わないように、中央値も小さくなっていることを見る
+  function growth(rows) {
+    const now = rows.slice(0, LATELY), before = rows.slice(LATELY, RECENT); if (before.length < LATELY) return null;
+    let top = null;
+    for (let i = 0; i < 13; i++) {
+      const l = column(now, i), p = column(before, i); if (l.length < FEW || p.length < LATELY) continue;
+      const x = mean(p) - mean(l);
+      if (x >= GROWN && x >= mean(p) * RATE && quantile(l, 0.5) < quantile(p, 0.5) && (!top || x > top.x)) top = { i, x };
+    }
+    return top;
+  }
   // now: この 1 本の材料
   function diagnose(h, now) {
     if (h.others.length < FEW) return { need: FEW - h.others.length };
-    const mine = h.mine && now.st[3] && now.st[3].done ? now.v : null;
+    const mine = h.mine && now.st[3] && now.st[3].done ? now.v : null, grown = growth(h.recent.map(d => d.v));
     return {
-      n: h.recent.length, mine: !!mine,
+      n: h.recent.length, mine: !!mine, grown,
       late: mine && pick(h.others.map(d => d.v), (i, l) => mine[i] === undefined ? null : mine[i] - quantile(l, 0.5)),
-      gain: pick(h.recent.map(d => d.v), (i, l) => l.reduce((s, x) => s + x, 0) / l.length - quantile(l, 0.25))
+      // 伸びた部分は、前の遅い記録のせいでばらつきが大きく見えるので、次に縮める所には選ばない
+      gain: pick(h.recent.map(d => d.v), (i, l) => grown && grown.i === i ? null : mean(l) - quantile(l, 0.25))
     };
   }
 
@@ -280,16 +351,47 @@
   const fold = (k, title, inner) => inner ? `<details class="card sm-fold" data-k="${k}"${isOpen(k)}>${heading(title, inner.head)}${inner.body}</details>` : '';
   const heading = (title, head) => `<summary>${title}<span>${head}</span></summary>`;
   const note = t => `<div class="small muted sm-pn">${t}</div>`;
-  // 考えた (薄い色) と回した (濃い色) の 1 本の横棒と、その下の秒
-  const bar = (v, whole, label) => {
+  // 考えた (薄い色) と回した (濃い色) の 1 本の横棒と、その下の秒。delay は伸び始めるまでの秒
+  const bar = (v, whole, label, delay) => {
     const pct = x => whole > 0 ? Math.min(100, 100 * x / whole).toFixed(1) : 0;
-    return `<span class="sm-bm"><span class="sm-bar" aria-hidden="true"><i class="t" style="width:${pct(v.think)}%"></i><i style="width:${pct(v.exec)}%"></i></span><small><b>${label} ${sec(v.think)}</b> <span>${w('turn')} ${sec(v.exec)}</span></small></span>`;
+    return `<span class="sm-bm"><span class="sm-bar" aria-hidden="true"><span class="sm-fill" style="--d:${delay}s"><i class="t" style="width:${pct(v.think)}%"></i><i style="width:${pct(v.exec)}%"></i></span></span><small><b>${label} ${sec(v.think)}</b> <span>${w('turn')} ${sec(v.exec)}</span></small></span>`;
   };
   const legend = (first, label) => `<div class="sm-grid sm-ph"><span>${first}</span><span class="sm-legend"><i class="t"></i>${label}<i></i>${w('turn')}</span><span>${w('total')}</span><span>${w('count')}</span></div>`;
 
+  // ---- 開いた直後の動き ----
+  const counted = (kind, v) => kind === 'time' ? A.fmtT(v) : kind === 'int' ? String(Math.round(v)) : v.toFixed(2);
+  // 数え上げる数字。本当の値は始めから置いて (場所がずれず、読み上げもこの値だけ)、途中の値は data-v に入れて上に重ねる
+  const num = (text, to, kind) => view.enter && /^[\d:.]+\+?$/.test(text) ? `<span class="sm-count" data-k="${kind}" data-to="${to}" data-v="${counted(kind, 0)}">${text}</span>` : `<span>${text}</span>`;
+  let motion = null;   // 動いている間の、最後の姿にする関数
+  const STOPS = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+  function enter() {
+    const el = document.querySelector('#modal .sm-enter'); if (!el) return;
+    const list = [...el.querySelectorAll('.sm-count')], t0 = performance.now(); let raf = 0;
+    const end = () => {
+      motion = null; cancelAnimationFrame(raf); clearTimeout(timer); STOPS.forEach(k => removeEventListener(k, end, true));
+      el.classList.remove('sm-enter'); list.forEach(n => { n.classList.remove('sm-count'); delete n.dataset.v; });
+    };
+    const step = () => {
+      const p = Math.min(1, (performance.now() - t0) / COUNT), k = 1 - (1 - p) ** 3;
+      list.forEach(n => { if (n.dataset.v !== undefined) n.dataset.v = counted(n.dataset.k, n.dataset.to * k); });
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    const timer = setTimeout(end, ENTER);
+    motion = end; STOPS.forEach(k => addEventListener(k, end, { capture: true, passive: true })); step();
+  }
+  // 折りたたみを開くときは中身をなめらかに出す。4 ペアの棒は、その 1 本で最初に開いたときだけ伸びる
+  const seen = new Set(), grown = new Set();
+  function animate(d) {
+    if (calm.matches || !view) return;
+    const mark = (c, ms) => { d.classList.add(c); setTimeout(() => d.classList.remove(c), ms); };
+    mark('sm-anim', 250);
+    if (d.dataset.k === 'pairs' && !grown.has(view.key)) { grown.add(view.key); mark('sm-grow', 700); }
+  }
+
   function boxes(rec, a, x) {
     const total = x.pen === 2 ? rec.t[rec.t.length - 1] / 1000 : x.t, m = modal(), r = view.m.rhythm, score = r && !rec.x ? r.score : null;
-    let h = `<div class="notes"><div class="note"><b>${w('time')}</b><span>${A.show(x)}</span> <small class="muted">${w('moves')(a.moves.length)}</small></div><div class="note" style="--c:var(--blue)"><b>${w('tps')}</b><span>${total > 0 ? (a.moves.length / total).toFixed(2) : '—'}</span></div><button class="note" style="--c:var(--green)" data-a="smSmooth" aria-expanded="${!!m.smooth}"><b>${w('smooth')} <u aria-hidden="true">?</u></b><span>${score === null ? '—' : score}</span></button></div>`;
+    const time = A.show(x), tps = total > 0 ? (a.moves.length / total).toFixed(2) : '—', flow = view.best && view.best.stage < 0;
+    let h = `<div class="notes"><div class="note"><b>${w('time')}</b>${num(time, x.pen === 1 ? x.t + 2 : x.t, 'time')} <small class="muted">${w('moves')(a.moves.length)}</small></div><div class="note" style="--c:var(--blue)"><b>${w('tps')}</b>${num(tps, tps, 'dec')}</div><button class="note" style="--c:var(--green)" data-a="smSmooth" aria-expanded="${!!m.smooth}"><b>${w('smooth')} <u aria-hidden="true">?</u>${flow ? ` <em class="sm-mark">★${w('markFlow')}</em>` : ''}</b>${num(score === null ? '—' : String(score), score, 'int')}</button></div>`;
     if (!m.smooth) return h;
     const past = view.h.others.map(d => d.score).filter(v => v !== undefined), mean = past.length >= FEW ? Math.round(past.reduce((s, v) => s + v, 0) / past.length) : null;
     const diff = score === null || mean === null ? '' : `<div>${score === mean ? w('same') : w('diff')((score > mean ? '+' : '') + (score - mean))}</div>`;
@@ -298,16 +400,21 @@
   function diagCard() {
     const d = diagnose(view.h, view.m);
     if (d.need) return `<div class="card sm-diag small muted">${w('more')(d.need)}</div>`;
-    const even = !d.gain || d.gain.x < 50;
-    return `<div class="card sm-diag">${d.mine ? `<div class="sm-dl"><b>${w('now')}</b><div>${d.late && d.late.x >= SLOW ? w('slow')(partName(d.late.i), sec1(d.late.x)) : w('usual')}</div></div>` : ''}
-      <div class="sm-dl"><div class="row"><b class="grow">${w('recent')(d.n)}</b>${even ? '' : `<button class="pill" data-a="smGo" data-i="${stepOf(d.gain.i)}">${w('practice')}</button>`}</div><div>${even ? w('even') : w('gain')(partName(d.gain.i), sec1(d.gain.x))}</div></div></div>`;
+    const even = !d.gain || d.gain.x < 50, up = d.grown;
+    const go = even ? '' : `<button class="pill" data-a="smGo" data-i="${stepOf(d.gain.i)}">${w('practice')}</button>`;
+    // 伸びた所があるときは「今回」「伸びた所」「次に縮める所」の 3 つを、短い言葉で
+    const next = !up ? (even ? w('even') : w('gain')(partName(d.gain.i), sec1(d.gain.x))) : even ? w('even') : w('nextT')(partName(d.gain.i), sec1(d.gain.x));
+    return `<div class="card sm-diag">${d.mine ? `<div class="sm-dl"><b>${w('now')}</b><div>${d.late && d.late.x >= SLOW ? w('slow')(partName(d.late.i), sec1(d.late.x)) : w('usual')}</div></div>` : ''}${up ? `
+      <div class="sm-dl sm-up"><b>${w('grown')}</b><div>${w('grownT')(partName(up.i), sec1(up.x))}</div></div>` : ''}
+      <div class="sm-dl"><div class="row"><b class="grow">${w(up ? 'next' : 'recent')(d.n)}</b>${go}</div><div>${next}</div></div></div>`;
   }
   function stageCard(rec) {
     const names = A.STEPS(), colors = A.COLORS, whole = rec.t[rec.t.length - 1];
     const rows = view.m.st.map((s, k) => {
-      const name = `<span class="sm-bn">${names[k]}</span>`;
+      const mark = view.best && view.best.stage === k ? `<em class="sm-mark">★${w('mark')}</em>` : '';
+      const name = `<span class="sm-bn${mark ? ' marked' : ''}">${names[k]}${mark}</span>`;
       if (!s || !s.done && !s.count) return `<div class="sm-grid sm-stage" style="--c:${colors[k]}">${name}<span></span><b>—</b><span>—</span></div>`;
-      return `<details class="sm-stage" data-k="s${k}" style="--c:${colors[k]}"${isOpen('s' + k)}><summary class="sm-grid">${name}${bar(s, whole, w('think'))}<b>${A.fmtT(s.total / 1000)}</b><span>${s.count}</span></summary><div class="small muted">${w('perSec')(s.total > 0 ? (s.count * 1000 / s.total).toFixed(2) : '—')}<br>${w('stageNote')}${k ? '' : ' ' + w('crossNote')}</div></details>`;
+      return `<details class="sm-stage" data-k="s${k}" style="--c:${colors[k]}"${isOpen('s' + k)}><summary class="sm-grid">${name}${bar(s, whole, w('think'), k * 0.12)}<b>${A.fmtT(s.total / 1000)}</b><span>${s.count}</span></summary><div class="small muted">${w('perSec')(s.total > 0 ? (s.count * 1000 / s.total).toFixed(2) : '—')}<br>${w('stageNote')}${k ? '' : ' ' + w('crossNote')}</div></details>`;
     }).join('');
     return `<div class="card sm-stages">${legend(w('stage'), w('think'))}${rows}${note(w('stageTap'))}</div>`;
   }
@@ -320,7 +427,7 @@
       if (!p) return `<div class="sm-grid sm-pr"><span class="sm-bn">${n + 1}</span><span class="sm-with">—</span></div>`;
       const name = w('pair')(n + 1, p.colors.map(c => w('colors')[c]));
       const head = `<span class="sm-bn">${n + 1}${p.colors.map(c => `<i class="sm-dot" style="background:${pal[c]}" aria-hidden="true"></i>`).join('')}</span>`;
-      const body = p.with ? `<span class="sm-with">${w(p.with)}</span>` : `${bar(p, whole, w('find'))}<b>${A.fmtT(p.total / 1000)}</b><span>${p.count}</span>`;
+      const body = p.with ? `<span class="sm-with">${w(p.with)}</span>` : `${bar(p, whole, w('find'), n * 0.08)}<b>${A.fmtT(p.total / 1000)}</b><span>${p.count}</span>`;
       return `<button class="sm-grid sm-pr${p === long ? ' long' : ''}" data-a="smPair" data-i="${p.jump}" aria-label="${esc(p.with ? `${name}: ${w(p.with)}` : w('row')(name, sec(p.think), sec(p.exec), p.count, sec(p.total)))}">${head}${body}</button>`;
     }).join('');
     return { head: worst ? w('pairHead')(l.indexOf(worst) + 1, sec1(worst.think)) : w(l[0].with), body: `<div style="--c:var(--green)">${legend('', w('find'))}${rows}</div>${note(w('pairsNote'))}` };
@@ -359,14 +466,18 @@
 
   function page(rec, a, x) {
     const m = modal(), me = measure(rec, a);
-    view = { rec, a, m: me, h: history(rec), key: rec.k, cross: null, tips: [] };
+    // 数え上げと棒が伸びる動きは、その 1 本を初めて開いたときだけ (開き直しと、開いたままの描き直しでは動かさない)
+    if (motion) motion();
+    const first = !seen.has(rec.k) && !calm.matches; seen.add(rec.k);
+    view = { rec, a, m: me, h: history(rec), key: rec.k, cross: null, tips: [], best: best(rec.k), enter: first };
+    if (first) queueMicrotask(enter);
     // クロスは、始めからそろっていたり、そろわなかったりしたら出さない
     if (me.st[0] && me.st[0].done && a.res.at[0]) {
       const p = K.playerOf(rec, a), own = p.toks.slice(0, a.steps[0].count);
       view.cross = { base: p.base, own, r: ask(rec.k + rec.s + rec.m, p.base) };
     }
     const t = titles(), alt = m.alt !== undefined && m.alt !== null && view.cross ? crossLists()[m.alt] : null;
-    return `<div class="stack sm-review">
+    return `<div class="stack sm-review${first ? ' sm-enter' : ''}">
       ${boxes(rec, a, x)}
       ${diagCard()}
       ${stageCard(rec)}
@@ -407,20 +518,21 @@
       const v = view.tips[k]; if (!v) return;
       if (v.kind === 'alg') { leave(); return A.openCase(v.step, v.i); }
       if (v.kind === 'think') { leave(); return A.openList(v.step); }
-      const el = document.querySelector('#modal details[data-k="cross"]'); if (el) { el.open = true; show(el); }
+      const el = document.querySelector('#modal details[data-k="cross"]'); if (el) { if (!el.open) animate(el); el.open = true; show(el); }
     }
   };
   // 画面を閉じたら、途中の探索は止める
-  function closed() { view = null; if (job) stop(); else if (worker) rest(); }
+  function closed() { if (motion) motion(); view = null; if (job) stop(); else if (worker) rest(); }
 
   root.SmartCoach = {
     init(a) {
       A = a; Object.assign(a.ACT, ACT);
+      document.addEventListener('click', e => { const s = e.target.closest('.sm-fold > summary, .sm-stage > summary'); if (s && !s.parentNode.open) animate(s.parentNode); }, true);
       // 開き方は、そのふり返りを開いている間だけ覚える
       document.addEventListener('toggle', e => { const m = A.U.modal; if (e.target.matches('.sm-fold, .sm-stage') && m && m.type === 'review') m.open = { ...m.open, [e.target.dataset.k]: e.target.open }; }, true);
     },
-    page, closed, keep, shrink, summaries,
+    page, closed, keep, shrink, summaries, badge,
     // 試験で使う
-    math: { analyzed: rec => { const a = K.analyze(rec); return { a, ...measure(rec, a) }; }, summary, fromSummary, history, diagnose: rec => diagnose(history(rec), measure(rec, K.analyze(rec))), tips: (rec, best = null) => { const a = K.analyze(rec); return tips(rec, a, measure(rec, a), history(rec), best); }, frCode, caseOfPair, algLen, worker: () => ({ alive: !!worker, busy: !!job }) }
+    math: { best, growth, analyzed: rec => { const a = K.analyze(rec); return { a, ...measure(rec, a) }; }, summary, fromSummary, history, diagnose: rec => diagnose(history(rec), measure(rec, K.analyze(rec))), tips: (rec, best = null) => { const a = K.analyze(rec); return tips(rec, a, measure(rec, a), history(rec), best); }, frCode, caseOfPair, algLen, worker: () => ({ alive: !!worker, busy: !!job }) }
   };
 })(window);
