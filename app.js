@@ -213,6 +213,19 @@
       ${list.length >= 8 && gap[g] >= 0.05 ? `<div class="row" style="margin-top:10px"><div class="grow small">${F('spGap', STEPS()[g], gap[g].toFixed(2))}</div><button class="pill" data-a="spGo" data-i="${g}" style="--c:${COLORS[g]}">${T('spGo')}</button></div>` : ''}</div>`;
   }
 
+  // 分析やグラフから練習の手順へ飛んだときの、元の場所。練習を見ている間だけ使い、閉じるか「戻る」で同じ位置へ帰る
+  const from = () => U.view === 3 && U.from || null;
+  function leaveFor(direct) {
+    const m = U.modal && U.modal.type === 'review' ? U.modal : null; if (U.view === 3 && !m) return;
+    U.from = { view: U.view, x: m && S.times[m.i], open: m && m.open, smooth: m && m.smooth, my: $('#modal').scrollTop, vy: $('#view').scrollTop, wy: scrollY, d: depth(), direct };
+  }
+  function goFrom() {
+    const f = U.from, i = f.x ? S.times.indexOf(f.x) : -1; U.from = null;
+    U.view = f.view; U.edit = false; U.modal = null; setP(); render(); $('#view').scrollTop = f.vy; scrollTo(0, f.wy);
+    if (i >= 0) { ACT.review(i); if (U.modal) { Object.assign(U.modal, { open: f.open, smooth: f.smooth }); renderModal(); paint(); $('#modal').scrollTop = f.my; } }
+  }
+  const backBtn = () => from() ? `<button class="pill from" data-a="goFrom" style="--c:var(--accent)">‹ ${from().x ? (lang() === 'ja' ? '分析に戻る' : 'Analysis') : (lang() === 'ja' ? 'グラフに戻る' : 'Stats')}</button>` : '';
+
   // ---- 描く ----
   const TABS = [0, 1, 2, 3], ORDER = [0, 1, 2, 3, 4];   // 下に並べる画面。4 (今日の 1 問) は右上のボタンから開く
   function render() {
@@ -248,7 +261,7 @@
     gone(); m.classList.add('on');
     // どの画面も、上に題名と ✕ の帯を固定する。長い画面を下まで送らなくても閉じられる
     const k = U.modal && U.modal.type;
-    m.innerHTML = k ? `<div class="mtop"><div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
+    m.innerHTML = k ? `<div class="mtop"><div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${k === 'case' ? backBtn() : ''}${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
     if (U.modal && U.modal.type === 'settings') paint();
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
@@ -490,7 +503,7 @@
   // 上から、種目 → 段階 (覚えた数つき) → 練習のしかた → 中身
   function vPractice() {
     const kit = kitOf(), got = i => i ? `${D.cases[i - 1].filter((_, k) => S.known.includes(cid(k, i))).length} / ${D.cases[i - 1].length}` : pt('cross');
-    let h = `<div class="stack" style="--c:${COLORS[U.pstep]}"><div class="row"><div class="h grow">${T('practice')}</div><div class="chips">${D.kits.map((k, i) => `<button class="chip ${k === kit ? 'on' : ''}" data-a="kit" data-i="${i}">${Z.EV[k.ev][lang()]}</button>`).join('')}</div></div>
+    let h = `<div class="stack" style="--c:${COLORS[U.pstep]}">${from() && !from().direct ? `<div>${backBtn()}</div>` : ''}<div class="row"><div class="h grow">${T('practice')}</div><div class="chips">${D.kits.map((k, i) => `<button class="chip ${k === kit ? 'on' : ''}" data-a="kit" data-i="${i}">${Z.EV[k.ev][lang()]}</button>`).join('')}</div></div>
       <div class="seg psteps">${kit.steps.map(i => `<button class="${U.pstep === i ? 'on' : ''}" style="--c:${COLORS[i]}" data-a="pstep" data-i="${i}">${STEPS()[i]}<small>${got(i)}</small></button>`).join('')}</div>${U.pstep ? knownTicks() : ''}`;
     if (U.pstep >= 2) h += `<div class="words pmodes">${[pt('list'), T('mRandom'), T('mQuiz')].slice(0, U.pstep === 3 ? 3 : 2).map((t, i) => `<button class="${pm() === i ? 'on' : ''}" data-a="pm" data-i="${i}">${t}</button>`).join('')}</div>`;
     if (kit.flow && pm() === 0) h += `<details class="card flow" data-k="flow" ${U.flow ? 'open' : ''}><summary>${T('kitFlow')}</summary><ol>${kit.flow.map(k => `<li>${T(k)}</li>`).join('')}</ol></details>`;
@@ -1383,9 +1396,10 @@
 
   // ---- 操作 ----
   const ACT = {
-    tab(i) { if (R.ph || R.insp) return; R.lap = null; const d = ORDER.indexOf(i) > ORDER.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); if (i === 3) followEv(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
+    tab(i) { if (R.ph || R.insp) return; R.lap = null; U.from = null; const d = ORDER.indexOf(i) > ORDER.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); if (i === 3) followEv(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
     settings() { U.msg = ''; U.imp = null; U.modal = { type: 'settings' }; renderModal(); },
-    close() { const k = U.modal && U.modal.type; U.modal = null; Smart.closed(k); render0(); },
+    close() { const k = U.modal && U.modal.type; U.modal = null; Smart.closed(k); if (k === 'case' && from() && from().direct) return goFrom(); render0(); },
+    goFrom() { if (U.from) goFrom(); },
     scr3d() { if (VW.ev !== S.now.ev) { VW.ev = S.now.ev; VW.mcv = Z.view0(VW.ev); } U.modal = { type: 'scr', scr }; renderModal(); paint(); },
     resetView() { cancelAnimationFrame(VW.raf); VW.cv = { yaw: -38, pitch: 28 }; VW.mcv = Z.view0(S.now.ev); paint(); },
     // 反対側: クロックは左右に、スクエア1 は上下にくるりと回す
@@ -1402,7 +1416,7 @@
     news() { U.newsNew = newsNew(); U.newsTab = 0; S.news = NEWS.done[0].id; save(); U.modal = { type: 'news' }; render0(); gearDot(); $('#modal').scrollTop = 0; },
     newsTab(i) { const d = i > U.newsTab ? 8 : -8; U.newsTab = i; renderModal(); $('#modal').scrollTop = 0; Draw.enter($('#modal .news'), d); },
     splitSet(i) { S.split = i; save(); render0(); },
-    spGo(i) { U.kitEv = S.now.ev; U.pstep = i; U.view = 3; U.edit = false; setP(); swap(1); },
+    spGo(i) { leaveFor(false); U.kitEv = S.now.ev; U.pstep = i; U.view = 3; U.edit = false; setP(); swap(1); },
     pen(i) { setPen(i); },
     discard() { S.times.shift(); save(); R.fresh = false; R.pb = false; render(); },
     cancelInsp,
@@ -1616,7 +1630,7 @@
   // スマホの「戻る」: 開いているものを 1 段ずつ閉じ、計測の画面まで戻ったら、次でアプリを出る。
   // 段の数だけ履歴を積んでおく。触れる前に積んだ履歴は Chrome が「戻る」で飛ばすので、指を離したあとにそろえる
   let step = (history.state && history.state.step) || 0, moving = false;
-  const depth = () => (U.view ? 1 : Daily.on(scr) ? 2 : 0) + (U.modal ? 1 : 0) + (R.insp || R.ph || M.ph === 3 ? 1 : 0);
+  const depth = () => (U.view ? 1 : Daily.on(scr) ? 2 : 0) + (U.modal ? 1 : 0) + (R.insp || R.ph || M.ph === 3 ? 1 : 0) + (from() ? from().d : 0);
   function syncBack() {
     if (moving) return; const d = depth();
     if (d < step) { moving = true; history.go(d - step); return; }
@@ -1624,7 +1638,7 @@
   }
   function stepBack() {
     if (M.ph === 3) mtCancel(); else if (R.ph === 3) { R.sp = null; tap(); } else if (R.ph || R.insp) cancelInsp();
-    else if (U.modal) ACT.close(); else if (U.view) ACT.tab(0); else if (Daily.on(scr)) ACT.dQuit();
+    else if (U.modal) ACT.close(); else if (from()) goFrom(); else if (U.view) ACT.tab(0); else if (Daily.on(scr)) ACT.dQuit();
   }
   window.addEventListener('popstate', e => {
     step = (e.state && e.state.step) || 0;
@@ -1645,8 +1659,8 @@
     scr: () => scr, daily: () => Daily.on(scr), manual: () => M.ph,
     // キューブで計った手順のタイム。画面を押して計ったときと同じ形で残す
     practiced(id, t, a) { M.id = id; M.val = t; S.ptimes.unshift({ id, t, at: Math.floor(Date.now() / 1000), a }); save(); buzz(25); render0(); },
-    openCase(step, i) { U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); ACT.case(i); },
-    openList(step) { U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
+    openCase(step, i) { leaveFor(true); U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); ACT.case(i); },
+    openList(step) { leaveFor(false); U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
     // ふり返りの再生は、練習の手順の再生をそのまま使う
     player(p) { P = { ...p, e: THREE, yellowTop: false, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: C.clone(p.base) }; VW.cv = { yaw: -38, pitch: 28 }; },
     jump(i) { if (!P) return; P.playing = false; P.step = 0; P.wait = 0; seek(i); render0(); } });

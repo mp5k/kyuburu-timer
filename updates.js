@@ -11,6 +11,7 @@ window.UPDATES = {
       'スマートキューブにつなげるようになりました。スクランブルの案内、計測、段階ごとのタイムが自動になります。Bluetooth を使えるブラウザ（Android の Chrome など）で試せます。まだ試しの段階なので、おかしな所があれば教えてください',
       'スマートキューブで解いた 1 本ごとに、いつもの自分との競走や、時間のかかった所を「分析」で見られます',
       'グラフの画面を「推移」「今回」「伸びしろ」に分けました',
+      '分析やグラフから F2L・OLL・PLL の手順を開いたあと、閉じるか「戻る」を押すと、元の場所に戻れます',
       '自己ベストが出ると、前の自分を抜く金色の輪と、縮めた秒数が出ます',
       '展開図の形を、丸・四角・面ごと・色ごとから選べます。はじめは「丸」です。設定の「展開図」で変えられます',
       '画面の動きと見た目を、アプリ全体でそろえました',
@@ -18,6 +19,7 @@ window.UPDATES = {
       en: ['Smart cubes and a new personal best', [
       'Connect a smart cube to get scramble guidance, timing and splits automatically. It works in browsers with Bluetooth, such as Chrome on Android. This is still an early version, so please tell us if something looks wrong',
       'For each smart cube solve, Analysis shows a race against your usual self and where the time went',
+      'After opening an algorithm from Analysis or Stats, closing it or going back returns you to where you were',
       'Stats is now split into three views, from your long-term trend to your latest solve and where you can improve',
       'A new personal best now gets a golden ring that overtakes your old one, with the time you cut',
       'Choose the scramble picture style: Round, Square, By face or By color. It starts as Round; change it in Settings',
