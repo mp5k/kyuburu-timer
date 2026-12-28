@@ -194,10 +194,11 @@
   const bulb = i => { const t = calm.matches ? 0 : time(); return [[col.red, col.green, col.yellow][i % 3], clamp(0.45 + 0.75 * sin(t * (0.9 + hash(12, i) * 0.8) + hash(13, i) * TAU), 0.2, 1)]; };
 
   // 展開図の上の面に積もる雪
-  function capNet(ctx, cell) {
+  // x, w は上の面の左端と幅
+  function capNet(ctx, x, w) {
     if (!on) return;
-    ctx.fillStyle = '#fbfdff'; ctx.beginPath(); ctx.roundRect(3 * cell + 1, 0, cell * 3 - 2, 3, 1.5); ctx.fill();
-    for (let j = 0; j < 6; j++) dot(ctx, 3 * cell + 3 + j * (cell * 3 - 6) / 5, 1.5, 2 + hash(21, j) * 1.6, '#fbfdff');
+    ctx.fillStyle = '#fbfdff'; ctx.beginPath(); ctx.roundRect(x + 1, 0, w - 2, 3, 1.5); ctx.fill();
+    for (let j = 0; j < 6; j++) dot(ctx, x + 3 + j * (w - 6) / 5, 1.5, 2 + hash(21, j) * 1.6, '#fbfdff');
   }
 
   // 毎コマ呼ばれる。待ちの輪を描き直すときに true を返す

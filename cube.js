@@ -170,17 +170,43 @@
     }
   }
 
-  // 展開図
-  function drawNet(ctx, cube, cell, x0 = 0, y0 = 0, palette = PALETTE) {
-    const fl = facelets(cube), at = [[3, 0], [6, 3], [3, 3], [3, 6], [0, 3], [9, 3]];
-    fl.forEach((face, f) => face.forEach((c, i) => {
-      const x = x0 + (at[f][0] + i % 3) * cell, y = y0 + (at[f][1] + Math.floor(i / 3)) * cell;
-      ctx.fillStyle = palette[c];
-      ctx.beginPath(); ctx.roundRect(x + 0.6, y + 0.6, cell - 1.2, cell - 1.2, cell * 0.2); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 0.6; ctx.stroke();
-    }));
+  // ---- 展開図 (四角い面のキューブは、どの大きさもここで描く) ----
+  // 面の置き場所 (U R F D L B の順、何面ぶんか) と、面と面のすき間 (全体の幅との比)
+  const NET_AT = [[1, 0], [2, 1], [1, 1], [1, 2], [0, 1], [3, 1]], NET_GAP = 0.024;
+  // 上の面の左端と幅 (飾りの雪を乗せる場所)
+  const netTop = width => { const g = width * NET_GAP, side = (width - 3 * g) / 4; return [side + g, side]; };
+  // faces は面ごとの色の番号 (U R F D L B の順、どれも n×n、展開図に置いた向き)。width は全体の幅で、高さはその 3/4。
+  // style: 0 角の丸いマス / 1 四角いマス / 2 面が 1 枚の板 / 3 隣り合う同じ色がつながる
+  function netFaces(ctx, faces, n, x0, y0, width, palette = PALETTE, style = 0) {
+    const g = width * NET_GAP, c = (width - 3 * g) / (4 * n), side = n * c, top = y0 + (width * 0.75 - 3 * side - 2 * g) / 2, edge = 'rgba(0,0,0,0.22)';
+    const by = palette.map(() => []), at = f => [x0 + NET_AT[f][0] * (side + g), top + NET_AT[f][1] * (side + g)];
+    faces.forEach((face, f) => { const [fx, fy] = at(f); face.forEach((v, i) => by[v].push([fx + i % n * c, fy + Math.floor(i / n) * c, i % n, Math.floor(i / n), face, v])); });
+    let cell;
+    if (style === 2) {   // 板を先に敷く。マスのすき間から、板の色が細い線になって見える
+      const e = Math.min(0.4, c * 0.025), R = c * 0.62, last = n - 1;
+      ctx.fillStyle = ctx.strokeStyle = edge; ctx.lineWidth = 0.6; ctx.beginPath(); faces.forEach((_, f) => ctx.roundRect(...at(f), side, side, R)); ctx.fill(); ctx.stroke();
+      cell = ([x, y, q, r]) => ctx.roundRect(x + e, y + e, c - 2 * e, c - 2 * e, [!q && !r ? R : 0, q === last && !r ? R : 0, q === last && r === last ? R : 0, !q && r === last ? R : 0]);
+    } else if (style === 3) {
+      const s = c * 0.07, k = c * 0.17, o = 0.3;
+      cell = ([x, y, q, r, face, v]) => {
+        const same = (a, b) => a >= 0 && a < n && b >= 0 && b < n && face[b * n + a] === v, L = same(q - 1, r), R = same(q + 1, r), U = same(q, r - 1), D = same(q, r + 1);
+        ctx.roundRect(x + s, y + s, c - 2 * s, c - 2 * s, [L || U ? 0 : k, R || U ? 0 : k, R || D ? 0 : k, L || D ? 0 : k]);
+        if (R) ctx.rect(x + c - s - o, y + s, 2 * (s + o), c - 2 * s);
+        if (D) ctx.rect(x + s, y + c - s - o, c - 2 * s, 2 * (s + o));
+        if (R && D && same(q + 1, r + 1)) ctx.rect(x + c - s - o, y + c - s - o, 2 * (s + o), 2 * (s + o));
+      };
+    } else {
+      const i = c * (style === 1 ? 0.05 : 0.035), rad = c * (style === 1 ? 0.06 : 0.22);
+      cell = ([x, y]) => ctx.roundRect(x + i, y + i, c - 2 * i, c - 2 * i, rad);
+    }
+    // 色ごとに 1 つの道筋にまとめて塗る (つなぎ目に筋が出ないように)。縁の線は先に引いて、内側を塗りで隠す
+    const path = l => { ctx.beginPath(); l.forEach(cell); };
+    if (style !== 2) { ctx.strokeStyle = edge; ctx.lineWidth = 1.2; by.forEach(l => { if (l.length) { path(l); ctx.stroke(); } }); }
+    by.forEach((l, v) => { if (l.length) { path(l); ctx.fillStyle = palette[v]; ctx.fill(); } });
   }
+  // 3×3 の状態を展開図で描く。cell は 1 マスぶんの幅 (全体の幅の 1/12)
+  function drawNet(ctx, cube, cell, x0 = 0, y0 = 0, palette = PALETTE, style = 0) { netFaces(ctx, facelets(cube), 3, x0, y0, cell * 12, palette, style); }
 
-  const api = { MOVES, PALETTE, solved, clone, parse, turn, apply, make, invert, facelets, solvedTo, scramble, draw, drawNet };
+  const api = { MOVES, PALETTE, solved, clone, parse, turn, apply, make, invert, facelets, solvedTo, scramble, draw, drawNet, netFaces, netTop };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Cube = api;
 })(typeof window !== 'undefined' ? window : globalThis);

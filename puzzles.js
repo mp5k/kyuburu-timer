@@ -224,13 +224,27 @@
     return P.flat = { list: all, w: max(...all.flatMap(s => s.pts.map(p => p[0]))), h: max(...all.flatMap(s => s.pts.map(p => p[1]))) };
   }
   const shrink = (pts, k) => { const c = [0, 1].map(j => pts.reduce((s, p) => s + p[j], 0) / pts.length); return pts.map(p => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k]); };
+  // 四角い面のキューブ (2×2〜7×7) の種目か
+  const square = ev => /^c\d$/.test(EV[ev].p);
   // 展開図の縦横の比
   function ratio(ev) { const p = EV[ev].p; if (p === 'sq1' || p === 'clock') return 2.06; const f = flat(solid(p)); return f.w / f.h; }
-  function drawNet(ctx, ev, scr, w, h, pal) {
+  // 四角いキューブのマスが、展開図の何面の何番目か [マス, 面 (U R F D L B), 番号]。展開した座標から一度だけ出す
+  function netCells(P, n) {
+    if (P.cells) return P.cells;
+    const u = 2 / n, slot = ['1,0', '2,1', '1,1', '1,2', '0,1', '3,1'];
+    return P.cells = flat(P).list.map(s => { const [x, y] = [0, 1].map(j => Math.floor(s.pts.reduce((a, p) => a + p[j], 0) / s.pts.length / u)); return [s.i, slot.indexOf(`${Math.floor(x / n)},${Math.floor(y / n)}`), y % n * n + x % n]; });
+  }
+  // style は展開図の形 (四角いキューブだけに効く)
+  function drawNet(ctx, ev, scr, w, h, pal, style) {
     const id = EV[ev].p;
     if (id === 'sq1') return drawSq1(ctx, scr, w, h, pal);
     if (id === 'clock') return drawClock(ctx, scr, w, h, pal);
     const P = solid(id), f = flat(P), k = min(w / f.w, h / f.h), x0 = (w - f.w * k) / 2, y0 = (h - f.h * k) / 2, a = solidState(id, scr), col = colors(id, pal);
+    if (square(ev)) {   // 四角いキューブは cube.js の描き方で (面と面の間にすき間を空ける)
+      const n = +id[1], faces = [[], [], [], [], [], []];
+      for (const [i, s, pos] of netCells(P, n)) faces[s][pos] = a[i];
+      return root.Cube.netFaces(ctx, faces, n, x0, y0, f.w * k, col, style);
+    }
     ctx.lineJoin = 'round';
     for (const s of f.list) { path(ctx, shrink(s.pts.map(p => [x0 + p[0] * k, y0 + p[1] * k]), 0.9)); ctx.fillStyle = col[a[s.i]]; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 0.6; ctx.stroke(); }
   }
@@ -367,6 +381,6 @@
     ctx.save(); ctx.transform(X[0] * see, -X[1] * see, -Y[0], Y[1], cx, cy); clockFace(ctx, a.slice(see > 0 ? 0 : 9, see > 0 ? 9 : 18), (see > 0) === front, size, o.palette); ctx.restore();
   }
 
-  const api = { EVENTS, EV, scramble, ratio, drawNet, draw3d, view0, sq1Solid, solid, solidState, sq1State, clockState, RIM, read, engine };
+  const api = { EVENTS, EV, scramble, ratio, square, drawNet, draw3d, view0, sq1Solid, solid, solidState, sq1State, clockState, RIM, read, engine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Puzzles = api;
 })(typeof window !== 'undefined' ? window : globalThis);

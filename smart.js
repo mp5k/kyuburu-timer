@@ -16,13 +16,13 @@
     ja: { title: 'スマートキューブ', review: '分析', loading: '準備しています…', busy: 'つないでいます…', pick: 'キューブを選んでください', adv: '広告データを読んでいます…', verify: 'データを確かめています…', testing: a => `アドレスを試しています (${a})…`,
       stop: 'やめる', failed: 'つなげませんでした', retry: 'もう一度つなぐ', noLib: '部品を読み込めませんでした。通信できる所で、もう一度試してください', press: 'もう一度押してください', not3: '3×3 のキューブでつないでください',
       macT: 'MAC アドレスを入力してください', macNote: '自動で取れませんでした。Android の Chrome では、chrome://flags の「Experimental Web Platform features」を Enabled にすると自動で取れることがあります。手で調べるときは chrome://bluetooth-internals の Devices に出ます。', macBad: '2 桁ずつ 6 組 (例 AA:BB:CC:DD:EE:FF) で入力してください。', ok: '決定',
-      name: '機器名', batt: '電池', state: 'いまの状態', wrong: '展開図が手もとのキューブと違うときは、キューブをそろえてから、下のボタンを押してください。', reset: 'そろった状態として覚え直す', resetAsk: 'キューブは本当にそろっていますか？ いまの状態を「そろった状態」としてキューブに覚えさせます。', resetFail: '覚え直せませんでした', cut: '切る',
+      name: '機器名', batt: '電池', state: 'いまの状態', wrong: '展開図が手もとのキューブと違うときは、キューブをそろえてから、下のボタンを押してください。', reset: 'そろった状態として覚え直す', left: 'しばらく離れていたので、\n接続を切りました', other: 'ほかのスマホにつながっていませんか？', resetAsk: 'キューブは本当にそろっていますか？ いまの状態を「そろった状態」としてキューブに覚えさせます。', resetFail: '覚え直せませんでした', cut: '接続を切る',
       reading: 'キューブを読んでいます', lost: 'キューブの接続が切れました', lostRun: '接続が切れました\n画面を押してストップ', ready: '回すとスタート', readyDaily: '画面を押してスタート', next: m => `次の手 ${m}`, undo: m => `戻す: ${m}`, solveFirst: '一度そろえてから\n回し直してください',
             just: 'つながりました', mark: t => `${t} の分析を開く`, low: n => `キューブの電池が\n残り ${n}% です`, cubeB: n => `キューブ（電池 ${n}%）` },
     en: { title: 'Smart cube', review: 'Analysis', loading: 'Getting ready…', busy: 'Connecting…', pick: 'Select your cube', adv: 'Reading advertisements…', verify: 'Verifying connection…', testing: a => `Testing address (${a})…`,
       stop: 'Cancel', failed: 'Could not connect', retry: 'Try again', noLib: 'Could not load the Bluetooth parts. Try again while online', press: 'Please press again', not3: 'Please connect a 3×3 cube',
       macT: 'Enter the MAC address', macNote: 'It could not be read automatically. In Chrome on Android, enabling "Experimental Web Platform features" in chrome://flags may help. You can look it up under Devices in chrome://bluetooth-internals.', macBad: 'Six pairs of characters, like AA:BB:CC:DD:EE:FF.', ok: 'OK',
-      name: 'Device', batt: 'Battery', state: 'Current state', wrong: 'If this picture does not match your cube, solve the cube and press the button below.', reset: 'Remember this as solved', resetAsk: 'Is your cube really solved? It will remember the current state as solved.', resetFail: 'Could not reset', cut: 'Disconnect',
+      name: 'Device', batt: 'Battery', state: 'Current state', wrong: 'If this picture does not match your cube, solve the cube and press the button below.', reset: 'Remember this as solved', left: 'Disconnected while\nyou were away', other: 'Is it connected to another phone?', resetAsk: 'Is your cube really solved? It will remember the current state as solved.', resetFail: 'Could not reset', cut: 'Disconnect',
       reading: 'Reading the cube', lost: 'Cube disconnected', lostRun: 'Disconnected\nTap to stop', ready: 'Turn to start', readyDaily: 'Tap to start', next: m => `Next ${m}`, undo: m => `Undo: ${m}`, solveFirst: 'Solve the cube,\nthen scramble again',
             just: 'Connected', mark: t => `Analysis of ${t}`, low: n => `Cube battery is\ndown to ${n}%`, cubeB: n => `Cube (battery ${n}%)` }
   };
@@ -169,7 +169,8 @@
   }
   // つないだ相手を受けもつ。試験では、events$.subscribe と sendCommand を持つものを渡す
   function attach(c) {
-    drop(); conn = c; lost = false; ui.phase = 'on';
+    drop(); conn = c; lost = false; ui.phase = 'on'; leftPending = false; leftUntil = 0;
+    if (document.hidden) setTimeout(recount);
     info = { name: String(c.deviceName || ''), battery: null };
     const caps = c.capabilities || {};
     cur = caps.facelets ? null : C.solved();
@@ -184,6 +185,30 @@
   function disconnect() {
     const c = conn; drop(); lost = false; ui.phase = 'off'; ui.just = false;
     if (c && c.disconnect) c.disconnect().catch(() => {});
+  }
+  // 切り忘れを防ぐ: つないだまま画面が隠れて 3 分たったら切る。数えるのは隠れている間だけで、戻ったら 0 から。
+  // 隠れている間に回されても延ばさない (もう 1 人が回しているだけのことがある)。
+  // 隠れている間はタイマーが遅れることがあるので、戻ったときにも経った時間で判断する
+  const LEFT = 3 * 60 * 1000;
+  let hiddenAt = 0, leftTimer = 0, leftPending = false, leftUntil = 0, drilling = false;
+  // 下見・計測の最中か。形の練習は、隠れる前から計っていたものだけを数える (隠れてから回された分は数えない)
+  const measuring = () => !!(A.R.ph || A.R.insp || A.manual() || drilling && Drill().busy());
+  function recount() {
+    clearTimeout(leftTimer); hiddenAt = document.hidden ? Date.now() : 0; drilling = !!(Drill() && Drill().busy());
+    if (hiddenAt && conn) leftTimer = setTimeout(leftAlone, LEFT);
+  }
+  function leftAlone() {
+    clearTimeout(leftTimer); if (!conn || !hiddenAt || Date.now() - hiddenAt < LEFT) return;
+    if (measuring()) { leftTimer = setTimeout(leftAlone, 30000); return; }   // 下見と計測の間は切らない。終わったら ended が数え直す
+    const practising = inModal('case');
+    disconnect(); leftPending = true; if (practising) A.render0(); else refresh();
+  }
+  // 1 本が終わった。まだ隠れていたら、そこから数え直す
+  const ended = () => { if (hiddenAt) recount(); };
+  function watch() {
+    if (document.hidden) return recount();
+    leftAlone(); clearTimeout(leftTimer); hiddenAt = 0;
+    if (leftPending) A.tick();   // 戻ったときに、切ったことを知らせる
   }
   // 意図しない切断。計測中なら時計はそのまま動かして、画面を押して止める
   function onLost() {
@@ -217,7 +242,7 @@
     if (!cur) return;
     const g = ensure();
     if (!seen && canStart() && isReady(g)) { const start = C.clone(cur); turn(); return begin(e, tok, start); }
-    A.R.sweep = 0;   // 次を回し始めたら、そろった直後の動きはすぐ終える
+    A.R.sweep = 0; A.R.lap = null;   // 次を回し始めたら、そろった直後の動きはすぐ終える
     turn(); if (!seen) { evaluate(tok); if (Drill()) Drill().moved(e, tok); }
     if (inModal('cube')) draw(); else A.tick();
   }
@@ -313,6 +338,9 @@
     if (View()) View().ping();   // 計測の前後で、画面のキューブの置き場所が替わる
     if (!A || A.U.view !== 0 || !A.canSplit()) return null;
     const v = base(), R = A.R;
+    // 離れていて切ったことは、戻ったときに短く出す (意図しない切断の知らせとは別)
+    if (leftPending && !document.hidden && !R.ph && !R.insp && !A.U.modal) { leftPending = false; leftUntil = now() + 5000; setTimeout(A.tick, 5100); }
+    if (!conn && now() < leftUntil && !R.ph && !R.insp) return { hint: w('left'), warn: true };
     // 電池が少ない知らせは、接続ごとに 1 回だけ、手が空いているときに短く出す
     if (lowPending && conn && !R.ph && !R.insp && !A.U.modal) { lowPending = false; lowUntil = now() + 5000; setTimeout(A.tick, 5100); }
     if (conn && now() < lowUntil && !R.ph && !R.insp) return { ...v, hint: w('low')(info.battery), warn: true };
@@ -404,7 +432,7 @@
   function finish() {
     const s = solve, R = A.R, live = R.sp, turned = View() && View().solveEnd(); solve = null; autoAt = now();
     if (!s.log.length) {   // 手が 1 つも届かなかった (状態の知らせだけでそろった)
-      R.sp = null; R.smart = false; guide = null; A.record({ t: ms((now() - R.t0) / 1000), pen: R.pen || 0, at: stamp(), scr: s.scr }); return done();
+      R.sp = null; R.smart = false; guide = null; A.record({ t: ms((now() - R.t0) / 1000), pen: R.pen || 0, at: stamp(), scr: s.scr }); return A.syncBack();
     }
     const got = fill(s.start, s.log.map(m => m.tok), relOf(s), s.log[s.log.length - 1].e, st => keyOf(st) === SOLVED), { toks, rel } = got, res = stages(s.start, toks);
     const t = ms(rel[rel.length - 1] / 1000), x = { t, pen: R.pen || 0, at: stamp(), scr: s.scr };
@@ -413,13 +441,7 @@
     R.sp = null; R.smart = false; guide = null;   // 計測中は案内を追っていないので、作り直す
     const doubt = got.filled || !res.solved;   // 手が抜けていて、段階の区切りが怪しい
     keep(x, s.scr, toks, rel, regripsOf(s, turned), doubt, s.insp);
-    A.record(x); done(x.sp ? A.sweep() : 0);
-  }
-  // そろった瞬間の光。記録を出し直したあとの画面に当てる。輪を段階の色で塗る間は、塗り終わるまで待つ
-  function done(wait = 0) {
-    A.syncBack(); if (!View()) return;
-    const pb = A.R.pb, light = () => { if (!A.R.ph && !A.R.insp) View().flash(pb); };
-    if (wait) setTimeout(light, wait); else light();
+    A.record(x); if (x.sp) A.sweep(); A.syncBack();   // 輪の目盛りと段階の色は、app.js が一緒に灯す
   }
   // 計測中に画面を押した。手で始めた計測はその場で止める。キューブで始めた計測は、3 手以内なら取り消し、それより多ければ DNF
   function press() {
@@ -440,22 +462,21 @@
     const cv = document.querySelector('#cnet'); if (!cv || !cur) return;
     const wd = Math.min(264, cv.parentElement.clientWidth - 8), h = wd * 3 / 4, r = Math.min(root.devicePixelRatio || 1, 3);
     cv.style.width = wd + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(wd * r); cv.height = Math.round(h * r);
-    const ctx = cv.getContext('2d'); ctx.scale(r, r); C.drawNet(ctx, cur, wd / 12, 0, 0, A.stickers());
+    const ctx = cv.getContext('2d'); ctx.scale(r, r); C.drawNet(ctx, cur, wd / 12, 0, 0, A.stickers(), A.netStyle());
   }
   function mCube() {
     const esc = A.esc;
     if (conn && ui.just) return `<p class="sm-just" role="status">${w('just')}</p><p class="muted small sm-err">${esc(info.name)}</p>`;
-    if (conn) return `<div class="card"><div class="row"><span class="label">${w('name')}</span><b class="grow sm-name">${esc(info.name || '-')}</b></div><div class="row"><span class="label grow">${w('batt')}</span>${info.battery == null ? '' : cell(+info.battery)}<span class="mono">${info.battery == null ? '-' : esc(info.battery) + '%'}</span></div></div>
+    if (conn) return `<div class="card"><div class="row"><span class="label">${w('name')}</span><b class="grow sm-name">${esc(info.name || '-')}</b></div><div class="row"><span class="label grow">${w('batt')}</span>${info.battery == null ? '' : cell(+info.battery)}<span class="mono">${info.battery == null ? '-' : esc(info.battery) + '%'}</span></div><button class="btn" data-a="cubeCut" style="margin-top:10px;min-height:44px">${w('cut')}</button></div>
       ${View() ? View().panel() : ''}
       <div class="card" style="margin-top:12px"><div class="label" style="margin-bottom:8px">${w('state')}</div>${cur ? '<canvas id="cnet" role="img" aria-label="' + w('state') + '"></canvas>' : `<div class="small muted">${w('reading')}</div>`}</div>
-      ${conn.capabilities.reset ? `<div class="small muted" style="margin:12px 0 6px">${w('wrong')}</div><button class="btn soft" data-a="cubeReset">${w('reset')}</button>` : ''}
-      <button class="btn" data-a="cubeCut" style="margin-top:14px">${w('cut')}</button>`;
+      ${conn.capabilities.reset ? `<div class="small muted" style="margin:12px 0 6px">${w('wrong')}</div><button class="btn soft" data-a="cubeReset">${w('reset')}</button>` : ''}`;
     if (ui.phase === 'busy' && ui.askMac) return `<form id="macform" novalidate><div class="label" style="margin-bottom:6px">${w('macT')}</div>
       <input id="macin" class="mono" value="${esc(ui.mac)}" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
       <div class="small muted" style="margin-top:8px">${w('macNote')}</div>${ui.macBad ? `<div class="small" style="margin-top:6px;color:var(--red)">${w('macBad')}</div>` : ''}
       <div class="row" style="margin-top:12px"><button type="button" class="btn grow" data-a="close">${w('stop')}</button><button class="btn main grow">${w('ok')}</button></div></form>`;
     if (ui.phase === 'busy') return `<p class="muted" role="status" style="text-align:center">${esc(ui.status)}</p><button class="btn" data-a="close">${w('stop')}</button>`;
-    return `<p role="status" style="text-align:center;color:var(--orange)">${ui.phase === 'failed' ? w('failed') : lost ? w('lost') : ''}</p>${ui.phase === 'failed' ? `<p class="small muted sm-err">${esc(ui.error)}</p>` : ''}<button class="btn main" data-a="cubeRetry">${w('retry')}</button>`;
+    return `<p role="status" style="text-align:center;color:var(--orange)">${ui.phase === 'failed' ? w('failed') : lost ? w('lost') : ''}</p>${ui.phase === 'failed' ? `<p class="small muted sm-err">${esc(ui.error)}</p>` : ''}${(ui.phase === 'failed' ? ui.error !== w('not3') : lost) ? `<p class="small muted" style="text-align:center">${w('other')}</p>` : ''}<button class="btn main" data-a="cubeRetry">${w('retry')}</button>`;
   }
 
   // ---- ふり返り ----
@@ -544,6 +565,7 @@
     init(a) {
       A = a; Object.assign(a.ACT, ACT);
       if (View()) View().init(a); if (Drill()) Drill().init(a); if (Coach()) Coach().init(a); if (Stats()) Stats().init(a);
+      document.addEventListener('visibilitychange', watch);
       document.addEventListener('submit', e => { if (e.target.id === 'macform') { e.preventDefault(); submitMac(); } });
       document.addEventListener('input', e => { if (e.target.id === 'macin') ui.mac = e.target.value; });
     },
@@ -552,7 +574,7 @@
     // 自動で止まった直後の「止めるつもりの」ひと押しは受けない
     justStopped: () => now() - autoAt < 1200,
     modals: { cube: mCube, review: mReview }, titles: { cube: () => w('title'), review: () => Coach() && reviewed() ? Coach().title(reviewed()) : w('review') },
-    attach, view, press, draw, closed, has, button, oneLine, fromFacelets, handStart, battery,
+    attach, view, press, draw, ended, closed, has, button, oneLine, fromFacelets, handStart, battery,
     // 仕分けを選ばずに、記録の分析を開く
     open: x => openReview(x, { x }),
     markLabel: time => w('mark')(time),

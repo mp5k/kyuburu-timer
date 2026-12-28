@@ -2,12 +2,27 @@
 // id は「まだ見ていない更新」の印に使う。done の先頭に足したら、next から済んだものを消す。
 window.UPDATES = {
   next: [
-    { ja: ['スマートキューブにつなぐ', 'Bluetooth のキューブとつないで、計測と段階ごとのタイムを自動で取れるようにします。無駄な手や、止まった所もわかるようにしたいです'], en: ['Smart cube support', 'Connect a Bluetooth cube to time solves and splits automatically, and see wasted moves and pauses'], on: true },
     { ja: ['キューブの着せ替え', '漆や宇宙など、3D のキューブの見た目を選べるようにします'], en: ['Cube skins', 'Choose how the 3D cube looks: lacquer, space and more'], on: true },
     { ja: ['苦手を見つけて練習につなげる', '記録から、時間のかかっている段階や形を見つけて、練習をすすめます'], en: ['Find your weak spots', 'Spot the steps and cases that slow you down and suggest what to practise'] },
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2026-12-28', ja: ['スマートキューブと、自己ベストの演出', [
+      'スマートキューブにつなげるようになりました。スクランブルの案内、計測、段階ごとのタイムが自動になります。Bluetooth を使えるブラウザ（Android の Chrome など）で試せます。まだ試しの段階なので、おかしな所があれば教えてください',
+      'スマートキューブで解いた 1 本ごとに、いつもの自分との競走や、時間のかかった所を「分析」で見られます',
+      'グラフの画面を「推移」「今回」「伸びしろ」に分けました',
+      '自己ベストが出ると、前の自分を抜く金色の輪と、縮めた秒数が出ます',
+      '展開図の形を、丸・四角・面ごと・色ごとから選べます。はじめは「丸」です。設定の「展開図」で変えられます',
+      '画面の動きと見た目を、アプリ全体でそろえました',
+      '記録が多いときに、記録やグラフの画面が早く開くようになりました']],
+      en: ['Smart cubes and a new personal best', [
+      'Connect a smart cube to get scramble guidance, timing and splits automatically. It works in browsers with Bluetooth, such as Chrome on Android. This is still an early version, so please tell us if something looks wrong',
+      'For each smart cube solve, Analysis shows a race against your usual self and where the time went',
+      'Stats is now split into three views, from your long-term trend to your latest solve and where you can improve',
+      'A new personal best now gets a golden ring that overtakes your old one, with the time you cut',
+      'Choose the scramble picture style: Round, Square, By face or By color. It starts as Round; change it in Settings',
+      'Motion and visuals now match across the whole app',
+      'Times and Stats open faster when you have many solves']] },
     { id: '2026-12-27', ja: ['グラフと計測の画面を見やすく', [
       'グラフを作り直しました。平均の線、タイムの幅、自己ベストの歩みを 1 枚で見られます。なぞると、その回のタイムが出ます',
       '「40 秒を切れた割合」のように、どれだけ切れるようになったかのグラフを足しました',

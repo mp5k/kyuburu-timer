@@ -193,7 +193,7 @@
     dSendOpen() { msg = ''; modal({ type: 'dsend' }); },
     async dSend() {
       if (busy || !me.pend) return; busy = true; msg = ''; A.renderModal(); const p = me.pend;
-      try { const r = await call('POST', 'submit', p); delete me.pend; me.did = p.day; keep(); busy = false; ev = p.ev; back = 0; info = null; await load(); if (info) info.streak = r.streak; openResult(r.board); }
+      try { const r = await call('POST', 'submit', p); delete me.pend; me.did = p.day; keep(); busy = false; ev = p.ev; back = 0; info = null; await load(); if (info) info.streak = r.streak; openResult(r.board); A.cheer(document.querySelector('#modal .drank'), r.board.me.rank === 1 ? '--yellow' : '--accent'); }
       catch (e) { busy = false; if (['late', 'none', 'time', 'sol', 'auth', 'blocked'].includes(e.code)) { delete me.pend; keep(); msg = why(e); A.U.modal = null; alert(msg); msg = ''; info = null; A.U.view = 4; A.render(); } else { msg = why(e); if (A.U.modal) A.renderModal(); } }
     },
     dResult() { if (brd && brd.me) openResult(brd); },

@@ -168,13 +168,6 @@
       if (t.pend && now() - t.pend.at >= DWELL) commit();
       track = null; return t.got ? t.list : null;
     },
-    // そろった瞬間の光。画面のキューブがなければ輪を光らせる
-    flash(pb) {
-      if (calm.matches || A.U.view !== 0 || A.U.modal) return;
-      const el = (on() && document.querySelector('#live')) || document.querySelector('.ring'); if (!el) return;
-      el.classList.remove('sm-flash', 'pb'); void el.offsetWidth; el.classList.add('sm-flash'); if (pb) el.classList.add('pb');
-      setTimeout(() => el.classList.remove('sm-flash', 'pb'), 1500);
-    },
     panel() {
       const p = get(), live = p.view === 'live';
       return `<div class="card sm-view" style="margin-top:12px"><div class="label">${w('show')}</div>${seg('smView', live ? 1 : 0, [w('net'), w('live')])}${A.S.netSz === 3 ? `<div class="small muted">${w('off')}</div>` : ''}${!live ? '' : `${gyroCap ? `<div class="label">${w('tilt')}</div>${seg('smTilt', p.tilt ? 1 : 0, [w('no'), w('yes')])}${p.tilt ? `<button class="btn soft" data-a="smFront">${w('front')}</button><div class="small muted">${w('frontNote')}</div>` : ''}` : ''}<div class="label">${w('timing')}</div>${seg('smTiming', p.timing ? 1 : 0, [w('no'), w('yes')])}`}</div>`;

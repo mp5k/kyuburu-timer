@@ -4,7 +4,6 @@
   const C = root.Cube, K = root.Smart.core, D = root.DATA;
   const MIN = 3, WORST = 5, EXTRA = 3;
   const now = () => performance.now();
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const W = {
     ja: { title: 'キューブで練習', setup: '作り方（黄色を上、緑を手前）', reading: 'キューブを読んでいます', solve: '一度そろえてください', need: ['下の 2 段がそろっていれば始められます', '下の 2 段と上の面がそろっていれば始められます', '6 面そろっていれば始められます'],
       ready: '回すとスタート', next: m => `次の手 ${m}`, undo: m => `戻す: ${m}`, running: 'そろったら止まります', stop: 'やめる', same: '手順どおり', other: a => `別の手順（${a}）と同じでした。その手順の記録にしました`, differs: '手順と違う回し方でそろいました', notSaved: 'このタイムは、手順のタイムに入れていません', from: (n, a, b) => `${n} 手目から違います（手順 ${a} / 回した手 ${b}）`, lost: '手が届かなかったため、判定できませんでした', again: 'もう一度',
@@ -137,9 +136,10 @@
     const t = Math.round(got.rel[got.rel.length - 1]) / 1000, sel = A.algOf(s.i, step);
     const lost = !done(C.apply(C.clone(s.start), got.toks)), hit = lost ? null : judge(got.toks, [sel, ...A.algsOf(s.i, step).filter(a => a.id !== sel.id)], s.setup.rot);
     s.result = { t, lost, hit: hit && { own: hit.id === sel.id, text: hit.text }, diff: lost || hit ? null : differs(s.start, got.toks, sel, s.setup.rot) };
-    s.phase = 'guide'; rebase();
+    s.phase = 'guide'; rebase(); root.Smart.ended();
     if (hit) A.practiced(s.id, t, hit.key); else paint();
-    const el = document.querySelector('#smd'); if (el && !calm.matches) { el.classList.add('sm-flash'); setTimeout(() => el.classList.remove('sm-flash'), 900); }
+    // そろったら、タイムの所から緑の細い輪が 1 つ広がる
+    const el = hit && document.querySelector('#smd .sm-time'); if (el) { const b = el.getBoundingClientRect(); root.Draw.halo(b.left + b.width / 2, b.top + b.height / 2, A.css('--green'), { r0: 24, R: 40 }); }
   }
 
   // ---- 実戦で出た形 ----
@@ -237,6 +237,7 @@
       paint();
     },
     synced() { if (!active()) return; if (s.phase === 'run') check(); else follow(null); paint(); },
+    busy: () => !!(s && s.phase === 'run'),
     close() { s = null; },
     reset() { s = null; },
     review, weak, line,
