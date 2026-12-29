@@ -167,8 +167,8 @@
         // 使っていたのに中身が空なら、端末の側で消えている。自分の前の控えも含めて、取り込み直す
         if (empty() && b.n && !Object.keys(A.S.del || {}).length) { b.dev = newDev(); b.n = b.at = 0; b.saw = {}; b.sawM = {}; delete b.msig; keep(); }
         Store.mark(A.S); want = true; later(1500);
-        // 前に送り残した手の記録は、落ち着いてから送る
-        if (b.mleft === 1) setTimeout(() => { if (b.dirty) push(); pushMoves(); }, 4000); }
+        // 送り残した手の記録は、落ち着いてから送る。印がまだない人 (手の記録を控える前から使っている人) も、ここで一度調べる
+        if (b.mleft !== 0) setTimeout(() => { if (b.dirty) push(); pushMoves(); }, 4000); }
       // ほかのタブで控えを始めた・やめたとき。このタブの送り残しは忘れない
       addEventListener('storage', e => { if (e.key !== KEY) return; mver++; try { b = JSON.parse(e.newValue) || {}; } catch (x) { b = {}; } if (b.on && mine) b.dirty = 1; });
       addEventListener('online', () => { look(0); if (b.dirty) push(); }); document.addEventListener('visibilitychange', () => { look(20000); if (b.dirty) push(); if (document.hidden) pushMoves(); });
