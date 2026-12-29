@@ -722,7 +722,8 @@
   }
 
   // 記録を 1 つのファイルに。共有できるのは .txt まで (.json は Chrome が断る)
-  function dataFile() { const d = new Date(), p = v => String(v).padStart(2, '0'); return new File([JSON.stringify(S)], `kyuburu-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.txt`, { type: 'text/plain' }); }
+  // スマートキューブの手の記録があれば、smv に添える
+  function dataFile() { const d = new Date(), p = v => String(v).padStart(2, '0'), smv = Smart.core.readMoves(); return new File([JSON.stringify(smv.length ? { ...S, smv } : S)], `kyuburu-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.txt`, { type: 'text/plain' }); }
   const canFile = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'kyuburu.txt', { type: 'text/plain' })] })); } catch (e) { return false; } };
 
   // ---- アップデートの一覧 ----
@@ -1449,10 +1450,10 @@
     fSave() { const f = dataFile(), a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say(T('fSaved')); },
     import() { readData($('#imp').value); },
     impStop() { U.imp = null; U.msg = ''; renderModal(); },
-    impAdd() { fold(); const d = U.imp.d; U.imp = null; const res = Store.addData(S, d); if (!res) { renderModal(); return say(T('csFull')); } save(); done(F('csDone', res.times, res.sess, res.slim)); },
+    impAdd() { fold(); const { d, smv } = U.imp; U.imp = null; const res = Store.addData(S, d); if (!res) { renderModal(); return say(T('csFull')); } save(); addMoves(smv); done(F('csDone', res.times, res.sess, res.slim)); },
     impRep() {
       if (!confirm(T('resetAsk'))) return;
-      const d = U.imp.d; U.imp = null; adopt(d); done(T('loaded'));
+      const { d, smv } = U.imp; U.imp = null; adopt(d); addMoves(smv); done(T('loaded'));
     },
     sess() { if (R.ph || R.insp) return; U.modal = { type: 'sess' }; renderModal(); paintIcons(); },
     // 種目を選ぶ: その種目の仕分けのうち、最後に記録した所へ。なければ作る
@@ -1531,16 +1532,20 @@
     // 置き換えでなくなった分は「消した」に数えない。いまある記録に、前の「消した」印が残らないようにもする
     S.del = { ...d.del }; S.mod = { ...d.mod }; S.ren = { ...d.ren }; Store.mark(S); Store.undel(S); go(S.cur);
   }
+  // ファイルにあった手の記録を合わせる。足せたら、控えにも送れるようにする
+  const addMoves = l => { if (Smart.merge(l)) Backup.moved(); };
   const say = m => { U.msg = m; const el = $('#setmsg'); if (el) { el.textContent = m; el.scrollIntoView({ block: 'center' }); } };
   const done = m => { U.msg = m; render(); say(m); };
   // ファイルか貼り付けの中身を読む。csTimer のものはすぐ足し、自分の書き出しなら「足す・置き換える」を聞く
   function readData(text) {
     let d = null; text = String(text).replace(/^\uFEFF/, '').trim(); const l = Store.csv(text); if (l) return addCs(l); try { d = JSON.parse(text); } catch (e) { return say(T(text[0] === '{' ? 'cut' : 'badData')); }
     if (Store.csTimer(d)) return addCs(Store.csTimer(d));
+    // 手の記録は本体と分けて持つ。記録を足す・置き換えるときに、手の記録の置き場所へ合わせる
+    const smv = d && d.smv; if (d) delete d.smv;
     const okList = l => Array.isArray(l) && l.every(x => x && typeof x.t === 'number');
     if (!d || !(okList(d.times) || Array.isArray(d.sess) && d.sess.length && d.sess.every(s => s && Z.EV[s.ev] && okList(s.times)))) return say(T('badData'));
     const at = Store.shape(d).sess.flatMap(s => s.times.map(x => x.at)), last = at.reduce((a, b) => Math.max(a, b), 0);
-    U.imp = { d, n: at.length, last: last ? new Date(last * 1000).toLocaleDateString(lang()) : '' }; U.msg = ''; renderModal(); $('#impbox').scrollIntoView({ block: 'center' });
+    U.imp = { d, smv, n: at.length, last: last ? new Date(last * 1000).toLocaleDateString(lang()) : '' }; U.msg = ''; renderModal(); $('#impbox').scrollIntoView({ block: 'center' });
   }
   // ほかのタイマーの記録を足す
   function addCs(l) {

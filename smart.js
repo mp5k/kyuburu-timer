@@ -99,9 +99,39 @@
     if (Coach()) setTimeout(() => { Coach().keep(rec, insp); A.tick(); }, 0);   // 部分の最速が出せるようになるので描き直す
     let l = [rec, ...readMoves().filter(r => r.k !== rec.k)].slice(0, MAX);
     // 書けなければ、まず要約を減らし、それでもだめなら古い手の記録から減らす
-    while (l.length) { try { localStorage.setItem(KEY, JSON.stringify(l)); keys = new Set(l.map(r => r.k)); return; } catch (e) { if (!(Coach() && Coach().shrink())) l = l.slice(0, Math.floor(l.length * 0.8)); } }
+    while (l.length) { try { localStorage.setItem(KEY, JSON.stringify(l)); keys = new Set(l.map(r => r.k)); break; } catch (e) { if (!(Coach() && Coach().shrink())) l = l.slice(0, Math.floor(l.length * 0.8)); } }
+    if (root.Backup) root.Backup.moved();   // 控えを使う人には、送り残しがあると覚えてもらう
   }
   addEventListener('storage', e => { if (e.key === KEY) keys = null; });
+
+  // ---- 控えとファイルのための出し入れ (backup.js と app.js が使う) ----
+  const atOf = r => +String(r.k).split('|')[1] || 0;
+  // この端末の記録に、いまもあるタイムの鍵
+  const alive = () => new Set(A.S.sess.flatMap(g => g.times.map(x => `${g.ev}|${x.at}|${Math.round(x.t * 1000)}`)));
+  // いまもある記録の手を、新しい順に n 件まで
+  function mine(n) { const l = readMoves(); if (!l.length) return l; const a = alive(); return l.filter(r => a.has(r.k)).slice(0, n); }
+  // 分析が読める形かどうか
+  function sound(r) {
+    if (!r || typeof r.k !== 'string' || typeof r.s !== 'string' || typeof r.m !== 'string' || !Array.isArray(r.t) || !r.t.length || !r.t.every(Number.isFinite)) return false;
+    if (r.r !== undefined && !(Array.isArray(r.r) && r.r.every(v => Array.isArray(v) && Number.isFinite(v[0])))) return false;
+    return C.parse(r.m).length === r.t.length;
+  }
+  // ほかの端末やファイルの手の記録を合わせて、足した数を返す。記録にないタイムの分 (消したもの) は入れない
+  function merge(list) {
+    if (!Array.isArray(list) || !list.length) return 0;
+    const old = readMoves(), have = new Set(old.map(r => r.k)), a = alive();
+    const add = list.filter(r => sound(r) && a.has(r.k) && !have.has(r.k) && have.add(r.k)).sort((x, y) => atOf(y) - atOf(x));
+    // 書けなければ足す分を減らす。手元の記録や要約を、取り込みのために削ることはしない
+    for (let n = add.length; n; n = Math.floor(n / 2)) {
+      const fresh = new Set(add.slice(0, n)), l = [...old, ...fresh].sort((x, y) => atOf(y) - atOf(x)).slice(0, MAX), got = l.filter(r => fresh.has(r)).length;
+      if (!got) return 0;
+      try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { continue; }
+      keys = new Set(l.map(r => r.k)); if (Coach()) Coach().catchUp();
+      if ((A.U.view === 1 || A.U.view === 2) && A.calm()) A.render();
+      return got;
+    }
+    return 0;
+  }
 
   // ---- 接続 ----
   let conn = null, sub = null, cur = null, serialHi = null, lastMoveAt = -1e9, askTimer = 0, lost = false;
@@ -574,7 +604,7 @@
     // 自動で止まった直後の「止めるつもりの」ひと押しは受けない
     justStopped: () => now() - autoAt < 1200,
     modals: { cube: mCube, review: mReview }, titles: { cube: () => w('title'), review: () => Coach() && reviewed() ? Coach().title(reviewed()) : w('review') },
-    attach, view, press, draw, ended, closed, has, button, oneLine, fromFacelets, handStart, battery,
+    attach, view, press, draw, ended, closed, has, button, oneLine, fromFacelets, handStart, battery, mine, merge,
     // 仕分けを選ばずに、記録の分析を開く
     open: x => openReview(x, { x }),
     markLabel: time => w('mark')(time),

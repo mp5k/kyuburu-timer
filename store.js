@@ -13,7 +13,7 @@
     const ids = new Set(); for (const s of sess) { while (ids.has(s.id)) s.id++; ids.add(s.id); }
     if (!sess.length) sess = [{ id: 1, ev: '333', name: '', times: old, goal: num(d.goal) }];
     else if (old.length) { const to = sess.find(s => s.ev === '333') || (sess.push({ id: Math.max(...sess.map(s => s.id)) + 1, ev: '333', name: '', times: [], goal: 0 }), sess[sess.length - 1]); merge(to, old); }   // 古い版のアプリが書き足したぶん
-    delete S.times; delete S.goal;
+    delete S.times; delete S.goal; delete S.smv;   // smv はファイルに添えた手の記録。本体には入れない (smart.js の置き場所へ合わせる)
     S.sess = sess; S.cur = sess.some(s => s.id === d.cur) ? d.cur : sess[0].id;
     // times と goal は、いま選んでいる仕分けのもの
     Object.defineProperties(S, { now: { get: () => S.sess.find(s => s.id === S.cur) }, times: { get: () => S.now.times, set: v => { S.now.times = v; } }, goal: { get: () => S.now.goal, set: v => { S.now.goal = v; } } });

@@ -7,6 +7,10 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2026-12-29', ja: ['手の記録も控えに', [
+      'スマートキューブの 1 手ごとの記録も、控えとファイルに残るようになりました']],
+      en: ['Smart cube moves are saved too', [
+      'Move-by-move records from your smart cube are now kept in Backup and in exported files']] },
     { id: '2026-12-28', ja: ['スマートキューブと、自己ベストの演出', [
       'スマートキューブにつなげるようになりました。スクランブルの案内、計測、段階ごとのタイムが自動になります。Bluetooth を使えるブラウザ（Android の Chrome など）で試せます。まだ試しの段階なので、おかしな所があれば教えてください',
       'スマートキューブで解いた 1 本ごとに、いつもの自分との競走や、時間のかかった所を「分析」で見られます',

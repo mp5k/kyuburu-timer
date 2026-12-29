@@ -208,6 +208,27 @@
   const keep = (rec, insp) => { const v = summary(rec, insp); write([v, ...summaries().filter(r => r.k !== v.k)].slice(0, SMAX)); return v; };
   // 手の記録が書けないときは、要約のほうを先に減らす。減らせたら true
   function shrink() { const l = summaries(); if (!l.length) return false; write(l.slice(0, Math.floor(l.length * 0.8))); return true; }
+
+  // ---- 取り込んだ手の記録の要約 ----
+  // ほかの端末やファイルから来た分は、要約がまだない。画面を固めないように少しずつ作り、下見と計測の間は待つ。
+  // 途中で閉じても次に開いたときに続けられるように、印を残す
+  const TODO = 'kyuburu-cases-todo', SLICE = 12, atOf = r => +r.k.split('|')[1] || 0;
+  let todo = null, filling = 0;
+  function catchUp(wait = 100) {
+    try { localStorage.setItem(TODO, '1'); } catch (e) { /* 印が残せなくても、いまは作る */ }
+    todo = null; clearTimeout(filling); filling = setTimeout(makeSome, wait);
+  }
+  function makeSome() {
+    if (A.busy() || root.SmartDrill && root.SmartDrill.busy()) { filling = setTimeout(makeSome, 2000); return; }
+    if (!todo) { const have = new Set(summaries().map(r => r.k)); todo = K.readMoves().filter(r => !have.has(r.k)); }
+    const made = [], t0 = performance.now();
+    while (todo.length && performance.now() - t0 < SLICE) { const rec = todo.shift(); try { made.push(summary(rec)); } catch (e) { /* 読めない 1 本は飛ばす */ } }
+    // 要約は新しい順。部分の最速や直近との比較が順番を使うので、時刻の所へ入れる
+    if (made.length) { const ks = new Set(made.map(v => v.k)); write([...made, ...summaries().filter(r => !ks.has(r.k))].sort((x, y) => atOf(y) - atOf(x)).slice(0, SMAX)); }
+    if (todo.length) { filling = setTimeout(makeSome, 30); return; }
+    todo = null; filling = 0; localStorage.removeItem(TODO);
+    if (A.U.view === 2 && A.calm()) A.render();
+  }
   // 要約から、診断の材料を読む
   function fromSummary(r) {
     const v = new Array(13), th = new Array(7);
@@ -768,8 +789,9 @@
       document.addEventListener('click', e => { const s = e.target.closest('.sm-fold > summary'); if (s && !s.parentNode.open) animate(s.parentNode); }, true);
       // 開き方は、そのふり返りを開いている間だけ覚える
       document.addEventListener('toggle', e => { const m = A.U.modal; if (e.target.matches('.sm-fold') && m && m.type === 'review') m.open = { ...m.open, [e.target.dataset.k]: e.target.open }; }, true);
+      try { if (localStorage.getItem(TODO)) catchUp(3000); } catch (e) { /* 読めなければ、作らずに進む */ }   // 前に作りかけた要約の続き
     },
-    page, closed, keep, shrink, summaries, badge, paint, title, oneLine,
+    page, closed, keep, shrink, catchUp, summaries, badge, paint, title, oneLine,
     // グラフの画面の分析 (smartstats.js) も使う
     usable, bar, quantile,
     kit: { num, count, settle, table, look, raceCard, sayCard, run, practice, isLatest },

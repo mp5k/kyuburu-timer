@@ -16,7 +16,12 @@ async function who(req, env, need = true) {
   const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(await hex(m[1])).first(); if (!u && need) throw new Stop('auth', 401); return u;
 }
 async function owner(req) { const m = /^Bearer ([0-9a-f]{32})$/.exec(req.headers.get('authorization') || ''); if (!m) throw new Stop('auth', 401); return hex(m[1]); }
-const backups = async (env, own) => (await env.DB.prepare('SELECT dev, n, at FROM backups WHERE owner = ? ORDER BY at DESC').bind(own).all()).results;
+// 端末ごとの控えの一覧。手の記録の控えもある端末には、その日時を mv に添える (表をまだ作っていなくても、一覧は返す)
+async function backups(env, own) {
+  const l = (await env.DB.prepare('SELECT dev, n, at FROM backups WHERE owner = ? ORDER BY at DESC').bind(own).all()).results;
+  try { const mv = new Map((await env.DB.prepare('SELECT dev, at FROM moves WHERE owner = ?').bind(own).all()).results.map(r => [r.dev, r.at])); for (const x of l) if (mv.has(x.dev)) x.mv = mv.get(x.dev); } catch (e) { console.error(e); }
+  return l;
+}
 let words = null, wordsAt = 0;
 async function wordList(env) { if (!words || Date.now() - wordsAt > 300000) { words = (await env.DB.prepare('SELECT w FROM words').all()).results.map(r => r.w); wordsAt = Date.now(); } return words; }
 const evOf = v => { if (!EVS.includes(v)) throw new Stop('ev'); return v; };
@@ -143,9 +148,25 @@ const API = {
       env.DB.prepare('DELETE FROM backups WHERE owner = ?1 AND dev NOT IN (SELECT dev FROM backups WHERE owner = ?1 ORDER BY at DESC LIMIT 8)').bind(own)]);
     return { ok: true, list: await backups(env, own) };
   },
+  // ---- 手の記録の控え (スマートキューブの 1 手ごと) ----
+  async 'GET bkmoves'(req, env, q) {
+    const own = await owner(req), r = await env.DB.prepare('SELECT data FROM moves WHERE owner = ? AND dev = ?').bind(own, String(q.get('dev'))).first(); if (!r) throw new Stop('none', 404); return r;
+  },
+  async 'POST bkmoves'(req, env, q, b) {
+    const own = await owner(req), dev = String(b.dev), data = String(b.data), size = data.length; if (!/^[0-9a-f]{16}$/.test(dev) || !/^[gj][A-Za-z0-9+/]+=*$/.test(data)) throw new Stop('data');
+    const old = await env.DB.prepare('SELECT size FROM moves WHERE owner = ? AND dev = ?').bind(own, dev).first(), grow = size - (old ? old.size : 0);
+    // 手の記録だけで 100 MB、タイムの控えと合わせて 300 MB まで。タイムの控えの側は、手の記録を数えない
+    if (grow > (old ? 5000 : 0)) { const s = await env.DB.prepare('SELECT (SELECT coalesce(sum(size), 0) FROM moves) m, (SELECT coalesce(sum(size), 0) FROM backups) b').first(); if (s.m + grow > 100e6 || s.m + s.b + grow > 300e6) throw new Stop('full', 507); }
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO moves (owner, dev, size, at, data) VALUES (?, ?, ?, ?, ?) ON CONFLICT (owner, dev) DO UPDATE SET size = excluded.size, at = excluded.at, data = excluded.data').bind(own, dev, size, Date.now(), data),
+      env.DB.prepare('DELETE FROM moves WHERE owner = ?1 AND dev NOT IN (SELECT dev FROM moves WHERE owner = ?1 ORDER BY at DESC LIMIT 8)').bind(own)]);
+    return { ok: true };
+  },
   // dev があればその端末の分だけ、なければすべて消す
   async 'POST unbackup'(req, env, q, b) {
-    const own = await owner(req); await (b.dev ? env.DB.prepare('DELETE FROM backups WHERE owner = ? AND dev = ?').bind(own, String(b.dev)) : env.DB.prepare('DELETE FROM backups WHERE owner = ?').bind(own)).run(); return { ok: true };
+    const own = await owner(req), del = table => (b.dev ? env.DB.prepare(`DELETE FROM ${table} WHERE owner = ? AND dev = ?`).bind(own, String(b.dev)) : env.DB.prepare(`DELETE FROM ${table} WHERE owner = ?`).bind(own)).run();
+    try { await del('moves'); } catch (e) { if (!/no such table/.test(e.message)) throw e; }
+    await del('backups'); return { ok: true };
   },
   // ---- 管理 (kanri.html) ----
   async 'GET admin'(req, env) {
@@ -185,7 +206,7 @@ export default {
       const f = API[`${req.method} ${url.pathname.slice(5)}`]; if (!f) throw new Stop('path', 404);
       if (req.method === 'POST' && req.headers.get('origin') !== url.origin) throw new Stop('origin', 403);
       if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'x' })).success) throw new Stop('busy', 429);
-      let body = {}; if (req.method === 'POST') { const max = url.pathname === '/api/backup' ? 1500000 : 4000; if (+req.headers.get('content-length') > max * 3) throw new Stop('big', 413); const s = await req.text(); if (s.length > max) throw new Stop('big', 413); try { body = JSON.parse(s) || {}; } catch (e) { throw new Stop('json'); } }
+      let body = {}; if (req.method === 'POST') { const max = url.pathname === '/api/backup' ? 1500000 : url.pathname === '/api/bkmoves' ? 200000 : 4000; if (+req.headers.get('content-length') > max * 3) throw new Stop('big', 413); const s = await req.text(); if (s.length > max) throw new Stop('big', 413); try { body = JSON.parse(s) || {}; } catch (e) { throw new Stop('json'); } }
       return json(await f(req, env, url.searchParams, body));
     } catch (e) { if (e instanceof Stop) return json({ error: e.code }, e.status); console.error(e); return json({ error: 'server' }, 500); }
   }
