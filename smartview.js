@@ -10,8 +10,8 @@
   const now = () => performance.now();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const W = {
-    ja: { show: '計測の画面に出すもの', net: '展開図', live: '手もとのキューブ', off: '設定の「展開図」が「なし」なので、出ません。', tilt: '傾きも動かす', no: 'オフ', yes: 'オン', front: 'いまの向きを正面にする', fronted: '正面にしました', frontNote: '白を上、緑を自分に向けて押してください。', timing: '計測中も出す', aria: '手もとのキューブ' },
-    en: { show: 'Picture on the timer screen', net: 'Net', live: 'My cube', off: 'Hidden, because "Scramble picture" is off in Settings.', tilt: 'Follow the tilt', no: 'Off', yes: 'On', front: 'Use this as the front', fronted: 'Done', frontNote: 'Hold white on top and green towards you, then press.', timing: 'Also show while timing', aria: 'My cube' }
+    ja: { show: '計測の画面に出すもの', net: '展開図', live: 'キューブ', none: 'なし', off: '設定の「展開図」が「なし」なので、出ません。', tilt: '傾きも動かす', no: 'オフ', yes: 'オン', front: 'いまの向きを正面にする', fronted: '正面にしました', frontNote: '白を上、緑を自分に向けて押してください。', timing: '計測中も出す', aria: '手もとのキューブ' },
+    en: { show: 'Picture on the timer screen', net: 'Net', live: 'My cube', none: 'None', off: 'Hidden, because "Scramble picture" is off in Settings.', tilt: 'Follow the tilt', no: 'Off', yes: 'On', front: 'Use this as the front', fronted: 'Done', frontNote: 'Hold white on top and green towards you, then press.', timing: 'Also show while timing', aria: 'My cube' }
   };
   let A = null;
   const w = k => W[A.lang()][k];
@@ -52,7 +52,7 @@
   // ---- 描く ----
   let gyroCap = false, latest = null, front = null, target = IDENT, disp = IDENT;
   let shown = null, queue = [], prog = 0, raf = 0, prev = 0, away = false, draws = 0;
-  const on = () => !!K.conn && get().view === 'live' && A.canSplit() && A.S.netSz !== 3;
+  const on = () => !!K.conn && get().view === 'live' && A.canSplit();   // 設定の「展開図」が「なし」でも、つないでいる間は出す
   const tilting = () => gyroCap && get().tilt && !calm.matches;
   // いま描いてよいキャンバス。見えていなければ null。計測の前後は、上の部品が画面の外へすべるので、計測中の置き場所に描く
   function canvas() {
@@ -138,7 +138,7 @@
   }
 
   const ACT = {
-    smView(i) { set({ view: i ? 'live' : 'net' }); A.renderModal(); },
+    smView(i) { set({ view: ['net', 'live', 'none'][i] || 'live' }); A.renderModal(); },
     smTilt(i) { set({ tilt: !!i }); A.renderModal(); },
     smTiming(i) { set({ timing: !!i }); A.renderModal(); },
     smFront(_, el) { if (latest) { front = conj(latest); target = disp = IDENT; } el.textContent = w('fronted'); }
@@ -168,6 +168,8 @@
     // 計測の前後で置き場所が替わったら、描き直す
     ping() { const v = A.R.insp || A.R.ph > 0; if (v === away) return; away = v; if (on()) { flush(); draw(); } },
     draw() { if (!queue.length) flush(); disp = target; draw(); },
+    // つないでいる間は展開図も出さない
+    none: () => !!K.conn && get().view === 'none' && A.canSplit(),
     timingCanvas: () => on() && get().timing ? '<canvas id="livet" aria-hidden="true"></canvas>' : '',
     // first: キューブで始めたときの最初の手
     solveStart(first) { track = { base: latest, O: IDENT, acc: IDENT, pend: null, list: [], got: false, raw: latest ? [[now(), latest]] : [], moves: first ? [{ m: first.m, k: first.k, at: now() }] : [] }; },
@@ -181,7 +183,7 @@
     raw(zero) { const s = packRaw(rawLast, zero); rawLast = []; return s; },
     panel() {
       const p = get(), live = p.view === 'live';
-      return `<div class="card sm-view" style="margin-top:12px"><div class="label">${w('show')}</div>${seg('smView', live ? 1 : 0, [w('net'), w('live')])}${A.S.netSz === 3 ? `<div class="small muted">${w('off')}</div>` : ''}${!live ? '' : `${gyroCap ? `<div class="label">${w('tilt')}</div>${seg('smTilt', p.tilt ? 1 : 0, [w('no'), w('yes')])}${p.tilt ? `<button class="btn soft" data-a="smFront">${w('front')}</button><div class="small muted">${w('frontNote')}</div>` : ''}` : ''}<div class="label">${w('timing')}</div>${seg('smTiming', p.timing ? 1 : 0, [w('no'), w('yes')])}`}</div>`;
+      return `<div class="card sm-view" style="margin-top:12px"><div class="label">${w('show')}</div>${seg('smView', live ? 1 : p.view === 'none' ? 2 : 0, [w('net'), w('live'), w('none')])}${p.view === 'net' && A.S.netSz === 3 ? `<div class="small muted">${w('off')}</div>` : ''}${!live ? '' : `${gyroCap ? `<div class="label">${w('tilt')}</div>${seg('smTilt', p.tilt ? 1 : 0, [w('no'), w('yes')])}${p.tilt ? `<button class="btn soft" data-a="smFront">${w('front')}</button><div class="small muted">${w('frontNote')}</div>` : ''}` : ''}<div class="label">${w('timing')}</div>${seg('smTiming', p.timing ? 1 : 0, [w('no'), w('yes')])}`}</div>`;
     },
     state: () => ({ draws, queue: queue.length, disp, target, busy: !!raf, shown }),
     // 試験で使う

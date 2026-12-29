@@ -7,6 +7,10 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2026-12-29c', ja: ['手もとのキューブの表示', [
+      '設定の「展開図」を「なし」にしていても、キューブをつないでいる間は、手もとのキューブが計測の画面に出るようになりました。出したくないときは、「キューブ」の画面で「なし」を選べます']],
+      en: ['Your cube on the timer', [
+      'Your cube now shows on the timer screen while connected, even when "Scramble picture" is off. To hide it, choose "None" on the Cube screen']] },
     { id: '2026-12-29b', ja: ['テーマ「星」と、新しい分析の画面', [
       '夜空のテーマを選べるようになりました（設定 › いろ）。計測中は星がタイマーのまわりをめぐり、自己ベストを出すと星座がつながります',
       '分析の画面を作り直しました。遅れの原因を「止まった・手数・回す速さ」に分けた表と、始めから終わりまでの時間の道で、なぜ、どこで遅れたかがひと目で分かります',

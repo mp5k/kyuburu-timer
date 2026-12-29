@@ -346,7 +346,7 @@
     const a5 = ao(n1()), a12 = ao(12), b = bestOf(), last = S.times[0];
     const bt = canSplit() && Smart.usable();   // Bluetooth が使える端末だけ、キューブの入口を出す
     return `<div class="timer">
-      <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${scrHtml(scr)}</button>${Smart.liveOn() ? `<canvas id="live" data-a="scr3d" role="img" aria-label="${lang() === 'ja' ? '手もとのキューブ' : 'My cube'}"></canvas>` : '<canvas id="net" data-a="scr3d"></canvas>'}</div>
+      <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${scrHtml(scr)}</button>${Smart.liveOn() ? `<canvas id="live" data-a="scr3d" role="img" aria-label="${lang() === 'ja' ? '手もとのキューブ' : 'My cube'}"></canvas>` : `<canvas id="net" data-a="scr3d"${Smart.liveNone() ? ' hidden' : ''}></canvas>`}</div>
       <div class="pad"><div class="ring"><canvas id="ring"></canvas>${Smart.has(last) ? '<button id="sm-best" data-a="review" data-i="0" hidden></button>' : ''}<div id="ilabel"></div><div id="pbname" aria-hidden="true"></div><div id="clock"></div><div id="pbdiff"></div><div id="pbprev"></div><div id="hint"></div><div id="rem"></div></div></div>
       <div class="bottom">${R.fresh && splitShown() ? splitRow(0) : ''}
         <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}${Smart.button(0)}` : ''}</div>
@@ -825,7 +825,7 @@
     }
   }
   function paint() {
-    alignScr(); const net = S.netSz === 3 ? null : $('#net, #live');   // #live は手もとのキューブ (同じ場所・同じ大きさ)
+    alignScr(); const net = S.netSz === 3 ? $('#live') : $('#net:not([hidden]), #live');   // #live は手もとのキューブ (同じ場所・同じ大きさ。展開図が「なし」でも出す)
     if (net) {
       const q = Z.ratio(S.now.ev), big = scrSize(scr), low = innerHeight < 690 && innerWidth < 860, h0 = Math.min((low ? (big ? 64 : 88) : big ? 104 : 135) * netK(), (net.parentElement.clientWidth - 20) / q);
       // 大きくしたときは、画面からはみ出すぶんだけ縮める

@@ -627,6 +627,7 @@
     sparkles: () => Coach() ? Coach().sparkles() : () => false,
     // 画面のキューブと形の練習 (つないでいなければ、何も足さない)
     liveOn: () => !!(conn && View() && View().on()),
+    liveNone: () => !!(conn && View() && View().none()),
     liveDraw: () => View().draw(true),
     // 直前の 1 本で出た部分の最速 (なければ null)
     best: x => Coach() ? Coach().badge(x) : null,
