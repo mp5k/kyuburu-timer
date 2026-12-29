@@ -153,7 +153,7 @@
       entry: (all, s) => `F2L ${all} 秒のうち、<em>${s} 秒</em>止まった`, find: '探していた', build: '組む途中', turning: '回していた',
       ring: 'F2L を 1 周で表した輪。色の所が止まった時間', total: 'F2L で止まった秒数', one: s => `輪の 1 周が F2L の ${s} 秒。色の所で止まりました`,
       scene: (k, n, s) => `場面 ${k}、${n} ペア目、${s} 秒`, pair: n => `${n} ペア目`,
-      ask: '次に入れるペアは？', cube: '止まった瞬間のキューブ', how: '角と辺を押す ・ なぞると回る', swipe: 'なぞると回る', took: s => `輪の 1 周が、本番で止まった ${s} 秒`, give: '答えを見る',
+      ask: '次に入れるペアは？', cube: '止まった瞬間のキューブ', how: c => `${c}の入った角と、組になる辺を見つけて、両方押す`, start: 'はじめる', swipe: 'なぞると回る', took: s => `輪の 1 周が、本番で止まった ${s} 秒`, give: '答えを見る',
       center: '真ん中は動きません。角か辺を押してください', last: c => `${c}色の入った駒は、まだ使いません`, placed: 'その駒は、もう入っています', partner: corner => `組になる${corner ? '辺' : '角'}は？`, wrong: '色が合いません。もう一度',
       real: name => `本番は、${name}`, faster: d => `本番より <span class="stp-ok">${d}</span> 秒はやい`, found: '見つけました', times: (now, then) => `いま ${now} ・ 本番 ${then}`,
       less: (name, n) => `${name}なら、<em>${n}</em>手で入った`, lessSub: n => `本番のペアは、短い入れ方でも ${n} 手`, mine: ' ・ 本番', others: n => `ほかの ${n} ペアも見る`, next: '次の場面', toList: '場面の一覧へ', moves: '手',
@@ -162,7 +162,7 @@
       entry: (all, s) => `Stopped <em>${s} s</em> of ${all} s in F2L`, find: 'Searching', build: 'Mid-pair', turning: 'Turning',
       ring: 'F2L as one turn of the ring. The colored parts are stops', total: 'seconds stopped in F2L', one: s => `One turn of the ring is your ${s} s F2L. Color marks the stops`,
       scene: (k, n, s) => `Stop ${k}, pair ${n}, ${s} s`, pair: n => `Pair ${n}`,
-      ask: 'Which pair is next?', cube: 'The cube at the moment you stopped', how: 'Tap a corner and an edge ・ swipe to rotate', swipe: 'Swipe to rotate', took: s => `One turn of the ring is the ${s} s you stopped`, give: 'Show answer',
+      ask: 'Which pair is next?', cube: 'The cube at the moment you stopped', how: c => `Find the ${c} corner and its edge, tap both`, start: 'Start', swipe: 'Swipe to rotate', took: s => `One turn of the ring is the ${s} s you stopped`, give: 'Show answer',
       center: 'Centers do not move. Tap a corner or an edge', last: c => `Pieces with ${c} are not needed yet`, placed: 'That piece is already in', partner: corner => `And its ${corner ? 'edge' : 'corner'}?`, wrong: 'Colors do not match. Try again',
       real: name => `You did ${name}`, faster: d => `<span class="stp-ok">${d}</span> s faster than your solve`, found: 'Found it', times: (now, then) => `Now ${now} ・ solve ${then}`,
       less: (name, n) => `${name} goes in with <em>${n}</em> moves`, lessSub: n => `Your pair takes ${n} even the short way`, mine: ' ・ yours', others: n => n === 1 ? 'See the other pair' : `See ${n} other pairs`, next: 'Next stop', toList: 'Back to the list', moves: 'moves',
@@ -186,13 +186,15 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const ZOOM = .73, VIEW = { yaw: -32, pitch: 30 };
   let paper = null, solid = false;
-  // lit に当てはまらない駒は、同じ色を暗くしたもの (7 番から先) で塗る
-  function paint(cv, cube, view, lit, anim, zoom = ZOOM) {
+  // lit に当てはまらない駒は、同じ色を暗くしたもの (7 番から先) で塗る。blank は全部の面を無地の灰色にする。
+  // mark は { ids, tone, k }: その駒の見えているステッカーを縁取る。tone は間違えたときの色、k は縁が締まる動きの進み (0〜1)
+  function paint(cv, cube, view, lit, anim, zoom = ZOOM, mark = null, blank = false) {
     const wd = cv.clientWidth, h = cv.clientHeight, r = Math.min(3, devicePixelRatio || 1); if (!wd) return;
     if (cv.width !== Math.round(wd * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(wd * r); cv.height = Math.round(h * r); }
     const x = cv.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, wd, h);
     const col = A.stickers(), pal = [...col, '#6b6b74', ...col.map(c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * .22 + 26).toString(16).padStart(2, '0')).join(''))];
-    const W2 = wd * zoom, H2 = h * zoom, show = lit ? cube.map(q => lit(q) ? q : { p: q.p, st: q.st.map(s => ({ n: s.n, c: s.c + 7 })) }) : cube;
+    const W2 = wd * zoom, H2 = h * zoom, recolor = (q, f) => ({ p: q.p, st: q.st.map(s => ({ n: s.n, c: f(s.c) })) });
+    const show = blank ? cube.map(q => recolor(q, () => 6)) : lit ? cube.map(q => lit(q) ? q : recolor(q, c => c + 7)) : cube;
     // 立体の写し先はキャンバスの大きさぶんなので、外側を切るために別の紙へ描いてから写す
     const t = paper || (paper = document.createElement('canvas')); t.width = Math.round(W2 * r); t.height = Math.round(H2 * r);
     const y = t.getContext('2d'); y.setTransform(r, 0, 0, r, 0, 0);
@@ -200,16 +202,43 @@
     solid = !!root.Look.cube(y, show, W2, H2, view, pal, anim && { axis, layers, a: dir * anim.k * anim.t * Math.PI / 2 });
     if (!solid) C.draw(y, show, W2, H2, { ...view, palette: pal, flat: true, anim });
     x.drawImage(t, (wd - W2) / 2, (h - H2) / 2, W2, H2);
+    if (mark) outline(x, cv, cube, view, zoom, mark);
+  }
+  // 縁取りは、ステッカーの外周に重なる角丸の四角 (駒の外には出ない)。細い線 1 本の下にごく細い影を敷いて、どの色の上でも見えるようにする。
+  // ふだんは白い線に暗い影、間違えたときは tone の線に明るい影 (赤いステッカーの上でも分かる)
+  const rounded = (a, r) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([i, j], n) => Array.from({ length: 7 }, (_, k) => {
+    const d = (n + k / 6) * Math.PI / 2; return [i * (a - r) + r * Math.cos(d), j * (a - r) + r * Math.sin(d)];
+  }));
+  function outline(x, cv, cube, view, zoom, mark) {
+    const face = faces(cv, view, zoom), k = 1 - (1 - mark.k) ** 2, ring = rounded(.445 + .02 * (1 - k), .18), l = [];
+    for (const q of cube) if (mark.ids.includes(idc(q))) for (const s of q.st) {
+      const at = face(q, s); if (at) l.push(ring.map(([i, j]) => at(i, j, .04)));
+    }
+    x.lineJoin = 'round'; x.globalAlpha = .3 + .7 * k;
+    for (const [color, width] of mark.tone ? [['rgba(255,255,255,.8)', 3.4], [A.css(mark.tone), 2.2]] : [['rgba(0,0,0,.7)', 3.4], ['#fff', 2]]) {
+      x.strokeStyle = color; x.lineWidth = width;
+      for (const P of l) { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.stroke(); }
+    }
+    x.globalAlpha = 1;
+  }
+  // 駒の面の上の点を画面の座標 (と奥行き) にする関数を返す (paint の描き方と同じ)。向こうを向いた面は null。
+  // i, j は面の中心からの位置 (端が ±.5)、up は面から浮かせる量
+  function faces(cv, view, zoom = ZOOM) {
+    const wd = cv.clientWidth, h = cv.clientHeight, size = Math.min(wd, h) * zoom / 5.1, a = view.yaw * Math.PI / 180, b = view.pitch * Math.PI / 180, D = 11.95;
+    const turn = p => { const x = p[0] * Math.cos(a) + p[2] * Math.sin(a), z = -p[0] * Math.sin(a) + p[2] * Math.cos(a); return [x, p[1] * Math.cos(b) - z * Math.sin(b), p[1] * Math.sin(b) + z * Math.cos(b)]; };
+    const flat = p => { const q = turn(p), k = solid ? D / (D - q[2]) : 1 + q[2] * .045; return [wd / 2 + q[0] * size * k, h / 2 - q[1] * size * k, q[2]]; };
+    return (q, s) => {
+      if (turn(s.n)[2] < .05) return null;
+      const u = s.n[0] ? [0, 1, 0] : [1, 0, 0], e = s.n[2] ? [0, 1, 0] : [0, 0, 1];
+      return (i, j, up = 0) => flat(q.p.map((c, k) => c + s.n[k] * (.5 + up) + u[k] * i + e[k] * j));
+    };
   }
   // 画面の (px, py) にある、手前の駒
   function hit(cv, cube, view, px, py) {
-    const wd = cv.clientWidth, h = cv.clientHeight, size = Math.min(wd, h) * ZOOM / 5.1, a = view.yaw * Math.PI / 180, b = view.pitch * Math.PI / 180, D = 11.95;
-    const turn = p => { const x = p[0] * Math.cos(a) + p[2] * Math.sin(a), z = -p[0] * Math.sin(a) + p[2] * Math.cos(a); return [x, p[1] * Math.cos(b) - z * Math.sin(b), p[1] * Math.sin(b) + z * Math.cos(b)]; };
-    const flat = p => { const q = turn(p), k = solid ? D / (D - q[2]) : 1 + q[2] * .045; return [wd / 2 + q[0] * size * k, h / 2 - q[1] * size * k, q[2]]; };
-    let best = null;
+    const face = faces(cv, view); let best = null;
     for (const q of cube) for (const s of q.st) {
-      if (turn(s.n)[2] < .05) continue;
-      const u = s.n[0] ? [0, 1, 0] : [1, 0, 0], e = s.n[2] ? [0, 1, 0] : [0, 0, 1], P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => flat(q.p.map((c, k) => c + s.n[k] * .5 + (u[k] * i + e[k] * j) * .5)));
+      const at = face(q, s); if (!at) continue;
+      const P = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].map(([i, j]) => at(i, j));
       let on = false; for (let i = 0, j = 3; i < 4; j = i++) if ((P[i][1] > py) !== (P[j][1] > py) && px < (P[j][0] - P[i][0]) * (py - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) on = !on;
       if (on && (!best || P[0][2] > best.z)) best = { q, z: P[0][2] };
     }
@@ -217,18 +246,22 @@
   }
   // 触って回せるキューブ。run で手順を回して見せる
   function stage(cv, cube, onTap) {
-    const view = { ...VIEW }; let lit = null, anim = null, raf = 0, job = 0, from = null;
-    const draw = () => paint(cv, cube, view, lit, anim), soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+    const view = { ...VIEW }; let lit = null, marked = null, blank = false, anim = null, raf = 0, job = 0, from = null;
+    const draw = () => {
+      const k = marked && !calm.matches ? Math.min(1, (performance.now() - marked.t0) / 200) : 1;
+      paint(cv, cube, view, lit, anim, ZOOM, marked && { ...marked, k }, blank); if (k < 1) soon();
+    };
+    const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
     cv.onpointerdown = e => { from = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, far: false }; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* つかめなくても回せる */ } };
     cv.onpointermove = e => { if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; if (Math.hypot(dx, dy) > 8) from.far = true; if (from.far) { view.yaw = from.yaw + dx * .6; view.pitch = Math.max(-60, Math.min(70, from.pitch + dy * .6)); soon(); } };
-    cv.onpointerup = e => { const f = from; from = null; if (!f || f.far || !onTap) return; const b = cv.getBoundingClientRect(), q = hit(cv, cube, view, e.clientX - b.left, e.clientY - b.top); if (q) onTap(q); };
+    cv.onpointerup = e => { const f = from; from = null; if (!f || f.far || !onTap) return; const b = cv.getBoundingClientRect(); onTap(hit(cv, cube, view, e.clientX - b.left, e.clientY - b.top)); };   // 駒のない所を押したときは null
     cv.onpointercancel = () => { from = null; };
     const ro = new ResizeObserver(draw); ro.observe(cv);
     const tween = (ms, f) => new Promise(ok => { const id = job, t0 = performance.now(), len = calm.matches ? 1 : ms; const go = () => { if (id !== job || !cv.isConnected) return ok(false); const t = Math.min(1, (performance.now() - t0) / len); f(t); draw(); if (t < 1) requestAnimationFrame(go); else ok(true); }; go(); });
     const wait = ms => new Promise(ok => { const id = job; setTimeout(() => ok(id === job && cv.isConnected), ms); });
     const ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
     return {
-      light(f) { lit = f; soon(); }, set(c) { job++; cube = c; anim = null; draw(); },
+      light(f) { lit = f; soon(); }, mark(ids, tone) { marked = ids.length ? { ids: [...ids], tone, t0: performance.now() } : null; soon(); }, blank(v) { blank = v; soon(); }, set(c) { job++; cube = c; anim = null; draw(); },
       home() { job++; const a = view.yaw, b = view.pitch, to = VIEW.yaw + Math.round((a - VIEW.yaw) / 360) * 360; return tween(260, t => { view.yaw = a + (to - a) * ease(t); view.pitch = b + (VIEW.pitch - b) * ease(t); }); },
       // 持ち方を変える: 見る向きを回してから、同じ見た目のまま持ち直した形に入れ替える
       async hold(d, next) { job++; const a = view.yaw, turn = [0, -90, 180, 90][d]; if (!await tween(d ? 420 : 1, t => { view.yaw = a + (VIEW.yaw + turn - a) * ease(t); view.pitch += (VIEW.pitch - view.pitch) * ease(t); })) return false; Object.assign(view, VIEW); cube = next; draw(); return true; },
@@ -291,8 +324,10 @@
   const way = (i, head, alg) => `<button class="stp-way" data-a="stWay" data-i="${i}" aria-pressed="false"><span class="stp-h">${head}</span><span class="stp-n">${alg.length}<small>${w('moves')}</small></span><span class="stp-alg">${alg.map(m => `<span>${m}</span>`).join('')}</span></button>`;
   const big = (main, sub) => `<div class="stp-find">${main}<small>${sub}</small></div>`;
   const computing = () => `<div class="stp-note stp-wait" role="status">${w('computing')}</div>`;
-  const quizHtml = s => `<div class="stp-ask" role="status">${w('ask')}</div>${board()}<div class="stp-note stp-hint" role="status">${w('how')}</div>
-    <div class="stp-more"><div class="stp-time"><b>0.0</b><span>${w('took')(sec(s.gap))}</span></div><button class="stp-link" data-a="stGive">${w('give')}</button></div>`;
+  const guide = () => `${w('how')(w('colors')[cur.b])}<small>${w('swipe')}</small>`;
+  // 「はじめる」を押すまでは、時計と「答えを見る」を隠して、同じ場所にボタンを置く (下の位置が動かない)
+  const quizHtml = s => `<div class="stp-ask" role="status">${w('ask')}</div>${board()}<div class="stp-note stp-hint stp-guide" role="status">${guide()}</div>
+    <div class="stp-more stp-ready"><div class="stp-time"><b>0.0</b><span>${w('took')(sec(s.gap))}</span></div><button class="stp-link" data-a="stGive">${w('give')}</button><button class="stp-go" data-a="stStart">${w('start')}</button></div>`;
   const compareHtml = () => `<div class="stp-ask">${w('stopped')(sec(sceneAt().gap))}</div>${board()}<div class="stp-note stp-hint">${w('swipe')}</div>
     <div class="stp-in"><div class="stp-result"></div>${nextBtn()}</div>`;
 
@@ -324,33 +359,46 @@
     return { end: () => ro.disconnect() };
   }
 
-  // 探していた場面: 次のペアの 2 つの駒を押して当てる。輪の 1 周が、本番で止まった時間
+  // 探していた場面: 次のペアの 2 つの駒を押して当てる。輪の 1 周が、本番で止まった時間。
+  // 「はじめる」(かキューブ) を押すまでは、キューブは灰色で、時計も動かない
   function mountQuiz(el, s) {
-    const v = cur, q = x => el.querySelector(x), t0 = performance.now(), g = gauge(q('.stp-ring')), top = (v.b + 3) % 6;
-    let first = null, picked = [], over = false, raf = 0, timer = 0, got = null, y = s.y0, shown = false;
+    const v = cur, q = x => el.querySelector(x), g = gauge(q('.stp-ring')), top = (v.b + 3) % 6;
+    let t0 = null, first = null, picked = [], over = false, raf = 0, timer = 0, got = null, y = s.y0, shown = false;
     const st = stage(q('canvas'), held(v, s, s.y0), tap);
+    st.blank(true);
     const show = ms => { g.fill(ms / s.gap, 'fg', 'orange'); q('.stp-time b').textContent = sec(ms, first === null ? 1 : 2); };
-    const beat = () => { if (first !== null || over || !el.isConnected) return; show(performance.now() - t0); raf = requestAnimationFrame(beat); }; beat();
+    // 1 つ目を選んでいる間は、時計の表示を止める。間違えたり取り消したりしたら、その間も進んでいたことにして、また動かす
+    const beat = () => { cancelAnimationFrame(raf); if (first !== null || over || !el.isConnected) return; show(performance.now() - t0); raf = requestAnimationFrame(beat); };
     const ids = p => idsOf(p.c, v.b), litOf = l => c => c.st.length === 1 || l.includes(idc(c));
     want(v, s, s.pairs, true);
+    function start() {
+      if (t0 !== null || over) return; t0 = performance.now();
+      st.blank(false); q('.stp-go').remove(); q('.stp-more').classList.remove('stp-ready'); beat();
+    }
     function tap(c) {
-      if (over) return; const id = idc(c), hint = q('.stp-hint');
+      if (over) return; if (t0 === null) return start(); if (!c) return;
+      const id = idc(c), hint = q('.stp-hint');
       if (c.st.length === 1) { hint.textContent = w('center'); return; }
       if (!s.pairs.some(p => ids(p).includes(id))) { hint.textContent = c.st.some(x => x.c === top) ? w('last')(w('colors')[top]) : w('placed'); return; }
-      if (first === null) { first = performance.now() - t0; show(first); }
-      if (picked.includes(id)) picked = []; else { if (picked.length && picked[0].length === id.length) picked = []; picked.push(id); }
-      st.light(picked.length ? litOf(picked) : null); hint.textContent = picked.length === 1 ? w('partner')(id.length === 3) : w('how');
-      if (picked.length < 2) return;
+      clearTimeout(timer);
+      // 同じ駒は取り消し。同じ種類 (角どうし・辺どうし) は選び直し
+      if (picked.includes(id)) picked = [];
+      else { if (picked.length && picked[0].length === id.length) picked = []; picked.push(id); }
+      if (picked.length === 0) { first = null; beat(); }
+      else if (picked.length === 1) { first = performance.now() - t0; cancelAnimationFrame(raf); show(first); }
+      st.mark(picked);
+      if (picked.length < 2) { if (picked.length) hint.textContent = w('partner')(id.length === 3); else hint.innerHTML = guide(); return; }
       const p = s.pairs.find(p => ids(p).every(k => picked.includes(k)));
       if (p) return finish(p);
-      hint.textContent = w('wrong'); picked = []; clearTimeout(timer); timer = setTimeout(() => { if (!over && !picked.length) st.light(null); }, 500);
+      hint.textContent = w('wrong'); st.mark(picked, '--red'); picked = []; first = null; beat(); timer = setTimeout(() => { if (!over && !picked.length) st.mark([]); }, 500);
     }
     function finish(p) {
       over = true; cancelAnimationFrame(raf); clearTimeout(timer); got = p || s.pairs.find(x => x.mine);
       const d = p ? s.gap - first : 0;
+      st.mark([]);
       q('.stp-ask').innerHTML = !p ? w('real')(pairName(got.c)) : d > 0 ? w('faster')(sec(d)) : w('found');
       if (p) { if (d > 0) g.fill(1, 'green'); g.wave(d > 0 ? 'green' : 'fg'); } else g.fill(0, 'fg');
-      q('.stp-hint').textContent = p ? w('times')(sec(first), sec(s.gap)) : w('swipe');
+      const hint = q('.stp-hint'); hint.classList.remove('stp-guide'); hint.textContent = p ? w('times')(sec(first), sec(s.gap)) : w('swipe');
       q('.stp-more').innerHTML = `<div class="stp-in"><div class="stp-result"></div>${nextBtn()}</div>`;
       st.light(litOf(ids(got))); result();
     }
@@ -369,7 +417,7 @@
     }
     return {
       end() { over = true; cancelAnimationFrame(raf); clearTimeout(timer); st.end(); },
-      refresh: result, give: () => { if (!over) finish(null); },
+      refresh: result, start, give: () => { if (!over && t0 !== null) finish(null); },
       async way(i, btn) {
         const p = s.pairs[i], alg = algOf(v, s, p); toRing(); st.set(held(v, s, y)); st.light(litOf(ids(p))); g.fill(0, 'accent');
         if (!await st.hold((p.y - y + 4) % 4, held(v, s, p.y))) return;
@@ -419,6 +467,7 @@
     stScene(i) { if (modal()) go(i); },
     stBack() { if (!back()) A.ACT.close(); },
     stNext() { if (modal()) { const i = modal().stops.i; go(i >= scenesOf(cur).length - 1 ? null : i + 1); } },
+    stStart() { if (live && live.start) live.start(); },
     stGive() { if (live && live.give) live.give(); },
     stWay(i, el) { if (live && live.way) live.way(i, el); }
   };

@@ -332,6 +332,10 @@ canvas.sm-race, canvas.sms-board { width: 100%; margin-top: 8px; touch-action: p
 .stp-scene b { display: block; font: 300 23px/1.2 var(--mono); letter-spacing: -.03em; } .stp-scene span { font-size: 13px; color: var(--muted); }
 .stp-ask { font-size: 20px; font-weight: 500; line-height: 1.4; text-align: center; margin: 6px 0 14px; min-height: 28px; }
 .stp-hint { min-height: 21px; margin-top: 6px; }
+/* 探す場面の説明は 2 行ぶん取って、選ぶ間の短い言葉に変わっても下が動かないようにする */
+.stp-guide, .stp-guide + .stp-ready, .stp-guide + .stp-more:not(:has(.stp-result)) { min-height: 3.2em; } .stp-hint small { display: block; font-size: 13px; } @media (max-width: 359px) { .stp-hint small { display: none; } }
+.stp-more { position: relative; } .stp-ready .stp-time, .stp-ready .stp-link { visibility: hidden; }
+.stp-go { position: absolute; top: 14px; left: 0; right: 0; width: 100%; max-width: 280px; min-height: 52px; margin: 0 auto; border-radius: 26px; background: var(--accent); color: var(--bg); font-size: 16px; font-weight: 700; }
 .stp-time { text-align: center; margin-top: 8px; } .stp-time b { font: 300 46px/1.1 var(--mono); letter-spacing: -.05em; } .stp-time span { display: block; font-size: 13px; color: var(--muted); }
 .stp-link { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 20px; color: var(--muted); font-size: 14px; }
 .stp-next { display: block; width: 100%; min-height: 48px; margin-top: 26px; border: 1px solid color-mix(in srgb, var(--fg) 24%, transparent); border-radius: 24px; font-size: 15px; }
