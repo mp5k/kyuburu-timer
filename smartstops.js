@@ -16,6 +16,7 @@
     for (const m of l) { const p = out[out.length - 1]; if (p && p[0] === m[0]) { const s = (q(p) + q(m)) % 4; out.pop(); if (s) out.push(m[0] + ['', '', '2', "'"][s]); } else out.push(m); }
     return out;
   }
+  const score = l => l.length + l.reduce((a, m) => a + COST[m[0]], 0) * .3;
   const keyOf = q => q.p.join() + '|' + q.st.map(s => s.n.join()).join('|');
   const copy = q => ({ p: q.p.slice(), st: q.st.map(s => ({ n: s.n.slice(), c: s.c })) });
   // k 枚のステッカーの駒の、置き場所と向きの番号と、手ごとの行き先
@@ -39,7 +40,6 @@
       cs.push(num(q)); gs.push(num(h)); tb.push(T.next);
     }
     const step = (s, l) => { let r = s; for (const m of l) { const k = MV.indexOf(m); r = r.map((c, i) => tb[i][c][k]); } return r; };
-    const score = l => l.length + l.reduce((a, m) => a + COST[m[0]], 0) * .3;
     let best = null, layer = new Map([[cs.join(), []]]);
     for (let depth = 0; depth < 4; depth++) {
       const nx = new Map();
@@ -60,8 +60,15 @@
     }
     return best;
   }
+  // tries は持ち方の候補 [{ y, held, turn }]。turn は、そこへ持ち替える 90 度の数。{ alg, y } を返す (なければ null)
+  const REGRIP = 1.5;
+  function pickBest(tries, target, keep) {
+    let best = null;
+    for (const t of tries) { const alg = insert(t.held, target, keep), s = alg && score(alg) + REGRIP * t.turn; if (alg && (!best || s < best.s)) best = { alg, y: t.y, s }; }
+    return best && { alg: best.alg, y: best.y };
+  }
   if (typeof importScripts === 'function') {
-    onmessage = e => { const { id, held, target, keep } = e.data; let alg = null; try { alg = insert(held, target, keep); } catch (x) { /* 見つからない扱いにする */ } postMessage({ id, alg }); };
+    onmessage = e => { const { id, tries, target, keep } = e.data; let got = null; try { got = pickBest(tries, target, keep); } catch (x) { /* 見つからない扱いにする */ } postMessage({ id, got }); };
     return;
   }
 
@@ -111,11 +118,16 @@
     const tilt = root.Smart.core.TILT[v.b], tilted = y => C.apply(C.apply(C.clone(v.start), tilt), ROT[y]), centers = y => tilted(y).filter(q => q.st.length === 1);
     // 横の 2 色の口が右手前に来る持ち方
     const frame = c => [0, 1, 2, 3].find(y => { const l = centers(y); return c.every(k => { const n = l.find(q => q.st[0].c === k).st[0].n; return n[0] === 1 || n[2] === 1; }); });
+    // 傾きから読んだ、本当の持ち方 (読めなければ、口が右手前に来る持ち方とみなす)
+    const hold = root.SmartHold ? root.SmartHold.read(v.rec) : null, t = v.rec.t;
+    const named = [0, 1, 2, 3].map(y => { const name = {}; centers(y).forEach(q => { const n = q.st[0].n; name[F6[q.st[0].c]] = F6[root.Smart.core.NORMALS.findIndex(m => m.join() === n.join())]; }); return name; });
+    const say = (k, y) => named[y][k.m] + (k.k === 2 ? '2' : k.k === -1 ? "'" : '');
     return v.scenes = v.stops.slice().sort((x, y) => y.gap - x.gap).slice(0, 3).sort((x, y) => x.at - y.at).map(s => {
-      const target = v.list[s.n], y = frame(sides(target)), name = {};
-      centers(y).forEach(q => { const n = q.st[0].n; name[F6[q.st[0].c]] = F6[root.Smart.core.NORMALS.findIndex(m => m.join() === n.join())]; });
-      return { ...s, n: s.n + 1, y0: s.find ? (s.n ? frame(sides(v.list[s.n - 1])) : 0) : y, keep: v.list.slice(0, s.n).map(sides),
-        own: join(v.toks.slice(s.i, target.to).map(k => name[k.m] + (k.k === 2 ? '2' : k.k === -1 ? "'" : ''))),
+      const target = v.list[s.n], y = frame(sides(target)), y0 = hold ? hold.y(s.at) : s.find ? (s.n ? frame(sides(v.list[s.n - 1])) : 0) : y;
+      // 自分の続き。持ち替えたら、そこに y を書く
+      let now = y0; const own = [];
+      v.toks.slice(s.i, target.to).forEach((k, i) => { if (hold) { const to = hold.y(t[s.i + i] - 100); if (to !== now) own.push(ROT[(to - now + 4) % 4]); now = to; } else now = y; own.push(say(k, now)); });
+      return { ...s, n: s.n + 1, y0, hold: !!hold, keep: v.list.slice(0, s.n).map(sides), own: join(own),
         pairs: v.list.slice(s.n).map(p => ({ c: sides(p), y: p === target ? y : frame(sides(p)), mine: p === target })) };
     });
   }
@@ -128,8 +140,13 @@
   const algKey = (v, s, p) => `${v.key}|${s.i}|${p.c.join('')}`;
   // undefined はまだ計算中。worker が使えないときは、入れ方だけ出さない (null)
   const algOf = (v, s, p) => algs.has(algKey(v, s, p)) ? algs.get(algKey(v, s, p)) : dead ? null : undefined;
+  // 探す持ち方: 読めていれば、いまの持ち方と、口が右手前・左手前に来る持ち方。読めなければ、右手前だけ
+  const triesOf = (v, s, p) => [...new Set(s.hold ? [s.y0, p.y, (p.y + 3) % 4] : [p.y])].map(y => ({ y, held: held(v, s, y), turn: s.hold ? Math.min((y - s.y0 + 4) % 4, (s.y0 - y + 4) % 4) : 0 }));
+  // 見せる手順。いまの持ち方から持ち替えるなら、頭に y を付ける
+  const wayOf = (s, got) => got && { ...got, n: got.alg.length, alg: s.hold && got.y !== s.y0 ? [ROT[(got.y - s.y0 + 4) % 4], ...got.alg] : got.alg };
+  const count = l => l.filter(m => m[0] !== 'y').length;
   function want(v, s, pairs, first) {
-    const jobs = pairs.map(p => ({ key: algKey(v, s, p), msg: { id: ++seq, held: held(v, s, p.y), target: p.c, keep: s.keep } })).filter(j => !algs.has(j.key) && (!busy || busy.key !== j.key));
+    const jobs = pairs.map(p => ({ key: algKey(v, s, p), msg: { id: ++seq, tries: triesOf(v, s, p), target: p.c, keep: s.keep } })).filter(j => !algs.has(j.key) && (!busy || busy.key !== j.key));
     const rest = queue.filter(q => !jobs.some(j => j.key === q.key));
     queue = first ? [...jobs, ...rest] : [...rest, ...jobs];
     pump();
@@ -143,7 +160,7 @@
   }
   function hear(e) {
     if (!busy || e.data.id !== busy.msg.id) return;
-    algs.set(busy.key, e.data.alg); busy = null; pump();
+    algs.set(busy.key, e.data.got); busy = null; pump();
     if (live && live.refresh) live.refresh();
   }
 
@@ -262,7 +279,12 @@
       async hold(d, next) { job++; const a = view.yaw, turn = [0, -90, 180, 90][d]; if (!await tween(d ? 420 : 1, t => { view.yaw = a + (VIEW.yaw + turn - a) * ease(t); view.pitch += (VIEW.pitch - view.pitch) * ease(t); })) return false; Object.assign(view, VIEW); cube = next; draw(); return true; },
       async run(start, alg, tick) {
         job++; cube = C.clone(start); anim = null; tick(-1); draw(); if (!await wait(450)) return false;
-        for (const [i, k] of C.parse(alg.join(' ')).entries()) { tick(i); if (!await tween(k.k === 2 ? 420 : 300, t => { anim = { m: k.m, k: k.k, t: ease(t) }; })) return false; anim = null; C.turn(cube, k); draw(); if (!await wait(130)) return false; }
+        for (const [i, k] of C.parse(alg.join(' ')).entries()) {
+          tick(i);
+          // 持ち替え: 見る向きを回してから、同じ見た目のまま持ち直した形に入れ替える
+          if (k.m === 'y') { const a = view.yaw, to = [0, -90, 180, 90][(k.k + 4) % 4]; if (!await tween(420, t => { view.yaw = a + to * ease(t); })) return false; view.yaw = a; C.turn(cube, k); draw(); if (!await wait(130)) return false; continue; }
+          if (!await tween(k.k === 2 ? 420 : 300, t => { anim = { m: k.m, k: k.k, t: ease(t) }; })) return false; anim = null; C.turn(cube, k); draw(); if (!await wait(130)) return false;
+        }
         tick(99); return true;
       },
       end() { job++; cancelAnimationFrame(raf); ro.disconnect(); }
@@ -316,7 +338,7 @@
   }
   const board = () => `<div class="stp-ring stp-board">${ringSvg()}<canvas role="img" aria-label="${w('cube')}"></canvas></div>`;
   const nextBtn = () => `<button class="stp-next" data-a="stNext">${modal().stops.i >= scenesOf(cur).length - 1 ? w('toList') : w('next')}</button>`;
-  const way = (i, head, alg) => `<button class="stp-way" data-a="stWay" data-i="${i}" aria-pressed="false"><span class="stp-h">${head}</span><span class="stp-n">${alg.length}<small>${w('moves')}</small></span><span class="stp-alg">${alg.map(m => `<span>${m}</span>`).join('')}</span></button>`;
+  const way = (i, head, alg) => `<button class="stp-way" data-a="stWay" data-i="${i}" aria-pressed="false"><span class="stp-h">${head}</span><span class="stp-n">${count(alg)}<small>${w('moves')}</small></span><span class="stp-alg">${alg.map(m => `<span>${m}</span>`).join('')}</span></button>`;
   const big = (main, sub) => `<div class="stp-find">${main}<small>${sub}</small></div>`;
   const computing = () => `<div class="stp-note stp-wait" role="status">${w('computing')}</div>`;
   const guide = () => `${w('how')(w('colors')[cur.b])}<small>${w('swipe')}</small>`;
@@ -400,21 +422,23 @@
     // 入れ方の一覧。全部の計算がそろってから、一度に出す
     function result() {
       if (!over || shown) return;
-      const all = s.pairs.map(p => ({ p, alg: algOf(v, s, p) })), box = q('.stp-result');
+      const all = s.pairs.map(p => { const got = algOf(v, s, p); return { p, alg: got === undefined ? undefined : got ? wayOf(s, got).alg : null }; }), box = q('.stp-result');
       if (all.some(x => x.alg === undefined)) { box.innerHTML = computing(); return; }
       shown = true;
-      const found = all.filter(x => x.alg).sort((a, b) => a.alg.length - b.alg.length || b.p.mine - a.p.mine), short = found[0], mine = found.find(x => x.p.mine);
-      const less = !!mine && short !== mine && mine.alg.length - short.alg.length >= 2;
-      const main = [...new Set([less ? short : null, found.find(x => x.p === got), mine].filter(Boolean))].sort((a, b) => a.alg.length - b.alg.length), rest = found.filter(x => !main.includes(x));
+      const found = all.filter(x => x.alg).sort((a, b) => count(a.alg) - count(b.alg) || a.alg.length - b.alg.length || b.p.mine - a.p.mine), short = found[0], mine = found.find(x => x.p.mine);
+      const less = !!mine && short !== mine && count(mine.alg) - count(short.alg) >= 2;
+      const main = [...new Set([less ? short : null, found.find(x => x.p === got), mine].filter(Boolean))].sort((a, b) => count(a.alg) - count(b.alg)), rest = found.filter(x => !main.includes(x));
       const row = x => way(s.pairs.indexOf(x.p), `${x.p.c.map(k => `<i class="stp-sw" style="background:${A.stickers()[k]}"></i>`).join('')}<span>${pairName(x.p.c)}${x.p.mine ? w('mine') : ''}</span>`, x.alg);
-      box.innerHTML = `${less ? big(w('less')(pairName(short.p.c), short.alg.length), w('lessSub')(mine.alg.length)) : '<div class="stp-space"></div>'}
+      box.innerHTML = `${less ? big(w('less')(pairName(short.p.c), count(short.alg)), w('lessSub')(count(mine.alg))) : '<div class="stp-space"></div>'}
         ${found.length ? `<div class="stp-ways">${main.map(row).join('')}${rest.length ? `<details><summary>${w('others')(rest.length)}</summary>${rest.map(row).join('')}</details>` : ''}</div>` : ''}`;
     }
     return {
       end() { over = true; cancelAnimationFrame(raf); clearTimeout(timer); st.end(); },
       refresh: result, start, give: () => { if (!over && t0 !== null) finish(null); },
       async way(i, btn) {
-        const p = s.pairs[i], alg = algOf(v, s, p); toRing(); st.set(held(v, s, y)); st.light(litOf(ids(p))); g.fill(0, 'accent');
+        const p = s.pairs[i], alg = wayOf(s, algOf(v, s, p)).alg; toRing(); st.set(held(v, s, y)); st.light(litOf(ids(p))); g.fill(0, 'accent');
+        // 持ち方が読めている回は、いつも止まった瞬間の持ち方から始めて、持ち替えも手順の中で見せる
+        if (s.hold) { if (await st.home()) play(st, g, btn, held(v, s, y), alg); return; }
         if (!await st.hold((p.y - y + 4) % 4, held(v, s, p.y))) return;
         y = p.y; play(st, g, btn, held(v, s, y), alg);
       }
@@ -423,38 +447,39 @@
 
   // 組む途中で止まった場面: 自分の続きと、短い入れ方を並べて再生する
   function mountCompare(el, s) {
-    const v = cur, m = s.pairs.find(p => p.mine), start = () => held(v, s, m.y), lit = idsOf(m.c, v.b);
+    const v = cur, m = s.pairs.find(p => p.mine), start = () => held(v, s, s.y0), lit = idsOf(m.c, v.b);
     const st = stage(el.querySelector('canvas'), start()), g = gauge(el.querySelector('.stp-ring'));
     st.light(c => c.st.length === 1 || lit.includes(idc(c)));
     let shown = false;
     const own = way(0, w('own'), s.own);
     function result() {
       if (shown) return;
-      const alg = algOf(v, s, m), box = el.querySelector('.stp-result');
-      if (alg === undefined) { if (!box.innerHTML) box.innerHTML = `${computing()}<div class="stp-ways">${own}</div>`; return; }
+      const got = algOf(v, s, m), alg = got && wayOf(s, got).alg, box = el.querySelector('.stp-result');
+      if (got === undefined) { if (!box.innerHTML) box.innerHTML = `${computing()}<div class="stp-ways">${own}</div>`; return; }
       shown = true;
-      const d = alg ? s.own.length - alg.length : 0;
-      box.innerHTML = `${!alg ? '<div class="stp-space"></div>' : d > 1 ? big(w('from')(alg.length), w('was')(s.own.length)) : big(w('short'), w('shortSub'))}<div class="stp-ways">${own}${alg ? way(1, w('best'), alg) : ''}</div>`;
+      const was = count(s.own), d = alg ? was - count(alg) : 0;
+      box.innerHTML = `${!alg ? '<div class="stp-space"></div>' : d > 1 ? big(w('from')(count(alg)), w('was')(was)) : big(w('short'), w('shortSub'))}<div class="stp-ways">${own}${alg ? way(1, w('best'), alg) : ''}</div>`;
     }
     want(v, s, [m], true); result();
     return {
       end: () => st.end(), refresh: result,
-      async way(i, btn) { const alg = i ? algOf(v, s, m) : s.own; toRing(); st.set(start()); if (await st.home()) play(st, g, btn, start(), alg); }
+      async way(i, btn) { const alg = i ? wayOf(s, algOf(v, s, m)).alg : s.own; toRing(); st.set(start()); if (await st.home()) play(st, g, btn, start(), alg); }
     };
   }
 
   // ---- 操作 ----
   function redraw(top = 0) { A.renderModal(); A.paint(); document.querySelector('#modal').scrollTop = top; }
-  function go(i) { modal().stops.i = i; redraw(); }
+  function go(i) { const st = modal().stops; if (i === null || st.i === null) st.jump = false; st.i = i; redraw(); }
+  // jump: 時間の道から場面へじかに来た印。「戻る」は、一覧をはさまずに元の場所へ
   // 画面の「‹」でもスマホの「戻る」でも、場面 → 一覧 → 分析の画面と 1 段ずつ。グラフから来た一覧は、false を返して閉じてもらう
   function back() {
     const m = modal(); if (!m) return false;
-    if (m.stops.i !== null) { go(null); return true; }
+    if (m.stops.i !== null && !m.stops.jump) { go(null); return true; }
     if (m.stops.direct) return false;
     const my = m.stops.my; leave(); halt(); m.stops = null; redraw(my); return true;
   }
   // 「戻る」で閉じる段の数 (モーダルそのものは app.js が数える)
-  const depth = () => { const m = modal(); return m ? (m.stops.direct ? 0 : 1) + (m.stops.i === null ? 0 : 1) : 0; };
+  const depth = () => { const m = modal(); return m ? (m.stops.direct ? 0 : 1) + (m.stops.i === null || m.stops.jump ? 0 : 1) : 0; };
   // 画面を閉じたら、時計も再生も裏の計算も止める
   function closed() { leave(); halt(); dead = false; cur = null; }
   const ACT = {
@@ -471,8 +496,8 @@
     init(a) { A = a; Object.assign(a.ACT, ACT); },
     // 場面 i を開く。here は、分析の画面から (戻ると、元の場所へ)
     at(x, i, here) {
-      if (!here) return root.Smart.open(x, { i, direct: true });
-      A.pause(); A.U.modal.stops = { i, direct: false, my: document.querySelector('#modal').scrollTop }; redraw();
+      if (!here) return root.Smart.open(x, { i, direct: true, jump: true });
+      A.pause(); A.U.modal.stops = { i, direct: false, jump: true, my: document.querySelector('#modal').scrollTop }; redraw();
     },
     thumb, page, title, side, back, depth, closed,
     // 試験で使う

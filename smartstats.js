@@ -63,7 +63,7 @@
   function stagesOf(r) {
     let s = staged.get(r); if (s) return s;
     const pairs = r.d.slice(1, 5), one = (d, c) => r.d[d] && r.d[d][2] && r.c[c] !== -1 ? r.d[d] : undefined;
-    staged.set(r, s = [r.d[0] && r.d[0][2] ? r.d[0] : undefined, pairs.every(Boolean) ? add(pairs) : undefined, one(5, 4), one(6, 5)]);
+    staged.set(r, s = [r.d[0] && r.d[0][2] ? r.d[0] : undefined, pairs.every(Boolean) && pairs.some(p => p[2]) ? add(pairs) : undefined, one(5, 4), one(6, 5)]);
     return s;
   }
   // 部分ごとの時間: クロス、F2L の探した・回した、OLL の考えた・回した、PLL の考えた・回した

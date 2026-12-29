@@ -7,6 +7,20 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2026-12-30', ja: ['分析の画面を作り直しました', [
+      '段階の表に、F2L の 1〜4 ペア目と合計、止まった時間、持ち替えの回数が入りました。行を押すと、自分の手順と標準の手順が見られます',
+      'F2L は、ペアごとにどこで探して、どこで止まったかが、横の流れで分かります。手の速さと、手数の多かった所もグラフになりました',
+      '手順の再生が、実際の時間どおりに進むようになりました。ジャイロのあるキューブなら、そのときの手の傾きまで再現します',
+      'ジャイロのあるキューブなら、傾きの記録から実際の持ち方を読み取ります。「次に入れるペアは？」のキューブと手順が、そのときの自分の持ち方で出ます',
+      'OLL や PLL をスキップした回は「スキップ」とだけ出し、段階の最速・平均・いつもの自分には数えないようにしました',
+      '分析から場面や練習を開いて戻ると、見ていた場所に戻るようになりました']],
+      en: ['A rebuilt Analysis screen', [
+      'The step table now lists F2L pairs 1–4 and the total, with stops and rotations. Tap a row for your moves and the standard algorithm',
+      'Each F2L pair is a timeline of where you searched and where you paused. Turn speed and extra moves have their own graphs',
+      'The replay runs in real time, and with a gyro cube it even follows the tilt of your hands',
+      'With a gyro cube, your real grip is read from the tilt record, so "Which pair goes in next?" shows the cube and moves the way you held it',
+      'A skipped OLL or PLL is just marked "skipped" and no longer counts towards your step bests, averages or usual self',
+      'Going back from a stop or from practice returns you to where you were']] },
     { id: '2026-12-29c', ja: ['手もとのキューブの表示', [
       '設定の「展開図」を「なし」にしていても、キューブをつないでいる間は、手もとのキューブが計測の画面に出るようになりました。出したくないときは、「キューブ」の画面で「なし」を選べます']],
       en: ['Your cube on the timer', [

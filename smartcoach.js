@@ -5,7 +5,7 @@
 (root => {
   'use strict';
   const C = root.Cube, K = root.Smart.core;
-  const RECENT = 30, FEW = 5, SLOW = 300, HESITATE = 500, EXTRA = 3, BEAT = 1.5, LEAST = 50, BUDGET = 3000, KEEP = 60000;
+  const RECENT = 30, FEW = 5, SLOW = 300, OTHER = 500, HESITATE = 500, EXTRA = 3, BEAT = 1.5, LEAST = 50, BUDGET = 3000, KEEP = 60000;
   const LATELY = 10, GROWN = 300, RATE = 0.1;          // 伸び: 直近の本数、縮んだと言う最小の時間と割合
   const FORM = 3;                                      // 形ごとの最速を言うのに要る、前の回数
   const COUNT = 650;                                   // 開いた直後の数え上げの長さ (ミリ秒)
@@ -28,6 +28,9 @@
       
       algMain: (at, n, s) => `${at}${/[A-Za-z0-9]$/.test(at) ? ' ' : ''}の手順が ${n} 手長く、約 <em>${s} 秒</em>かかりました`, 
       oneAlg: (p, s) => [`${p}${/[A-Za-z0-9]$/.test(p) ? ' ' : ''}の手順で +${s} 秒 ›`, `${p.replace('目', '')} +${s} ›`],
+      lateMain: (step, n, turn, s) => `${step === 0 ? 'クロス' : step === 1 ? `F2L の ${n} ペア目を${turn ? '回すの' : '探すの'}` : `${step === 2 ? 'OLL' : 'PLL'} を${turn ? '回すの' : '考えるの'}`}に、いつもより <em>${s} 秒</em>長くかかりました`,
+      fastMain: (step, n, turn, s) => `${step === 0 ? 'クロス' : step === 1 ? `F2L の ${n} ペア目を${turn ? '回すの' : '探すの'}` : `${step === 2 ? 'OLL' : 'PLL'} を${turn ? '回すの' : '考えるの'}`}が、いつもより <em>${s} 秒</em>速くできました`,
+      alsoFast: (n, s) => `${n}${/\w$/.test(n) ? ' ' : ''}は ${s} 秒はやくできています`, alsoSlow: (n, s) => `${n}${/\w$/.test(n) ? ' ' : ''}は ${s} 秒長くかかっています`,
       levelMain: 'いつもどおりのペースです', longMain: (step, n, s) => `いちばん長く止まったのは、${step === 0 ? 'クロスの途中' : step === 1 ? `F2L の ${n} ペア目を探す間` : `${step === 2 ? 'OLL' : 'PLL'} を考える間`}（${s} 秒）です`, noStop: '長く止まった所はありませんでした',
       needSub: n => `あと ${n} 本で、いつもと比べられます`, practiceT: n => `${n}${/[A-Za-z0-9]$/.test(n) ? ' ' : ''}を練習する`, chartSum: l => l.join('、'), 
       markFlow: '最高', crossName: 'クロス', bestT: (n, v) => `${n}${/[A-Za-z0-9]$/.test(n) ? ' ' : ''}最速 ${v}`, bestF: v => `なめらかさ最高 ${v}`, gained: d => `（${d}）`,
@@ -35,7 +38,7 @@
       part: (step, n, turn) => step === 0 ? 'クロスの時間' : step === 1 ? `F2L ${n} ペア目を${turn ? '回す' : '探す'}時間` : `${step === 2 ? 'OLL' : 'PLL'} を${turn ? '回す' : '考える'}時間`,
       lost: (n, s) => `${n}${/[A-Za-z0-9]$/.test(n) ? ' ' : ''}で <em>${s} 秒</em>失いました`, won: (n, s) => `${n}${/[A-Za-z0-9]$/.test(n) ? ' ' : ''}で <em>${s} 秒</em>稼ぎました`, causes: ['止まった', '手数', '回す速さ'], whyLate: t => `いちばんの原因は、${t}`, whyFast: t => `いちばん効いたのは、${t}`, versusU: (now, usual) => `${now}（いつもは ${usual}）`, small: '小さい字は、今回 / いつも', where: 'どこで起きたか',
       u: [v => `${v} 秒`, v => `${v} 手`, v => `${v} 手/秒`],
-      road: '時間の道', long: n => `${n} 手長い`, detour: n => `${n} 手遠回り`, slowBy: ['止まりがち', '手数が多い', '回すのが遅い'], skip: 'スキップ', pairN: n => `${n} ペア目`, stopped: s => `<b>${s}</b> 秒止まった`, sought: s => `<b>${s}</b> 秒探した`, again: '解き直す ›', paused: '止まった', own: '自分', std: '標準', 
+      usual: 'いつも', tps: '1 秒あたり', gyro: 'ジャイロ', see: '動きを見る', regrip: '持ち替え', pairN: n => `${n} ペア目`, own: '自分', std: '標準', 
       stage: '段階', think: '考えた', turn: '回した', total: '合計', count: '手数', 
       tipAlg: (at, own, best, name) => `${at}の手順: ${own} 手 → ${best} 手（${name}）`, tipCross: (own, best) => `クロス: ${own} 手 → ${best} 手`, tipThink: at => `${at}を短くする`,
       at: (step, n) => step === 0 ? 'クロス' : step === 1 ? `F2L ${n} ペア目` : step === 2 ? 'OLL' : 'PLL', stop: (step, n) => step === 0 ? 'クロスの途中の停止' : step === 1 ? `F2L ${n} ペア目を探す間` : `${step === 2 ? 'OLL' : 'PLL'} を考える間`,
@@ -55,6 +58,9 @@
       
       algMain: (at, n, s) => `Your ${at} algorithm ran ${n} moves long, about <em>${s} s</em>`, 
       oneAlg: (p, s) => [`${p} algorithm: +${s} s ›`, `${p} +${s} ›`],
+      lateMain: (step, n, turn, s) => `${step === 0 ? 'The cross' : step === 1 ? `${turn ? 'Turning' : 'Finding'} F2L pair ${n}` : `${turn ? 'Turning' : 'Thinking before'} ${step === 2 ? 'OLL' : 'PLL'}`} took <em>${s} s</em> longer than usual`,
+      fastMain: (step, n, turn, s) => `${step === 0 ? 'The cross' : step === 1 ? `${turn ? 'Turning' : 'Finding'} F2L pair ${n}` : `${turn ? 'Turning' : 'Thinking before'} ${step === 2 ? 'OLL' : 'PLL'}`} was <em>${s} s</em> faster than usual`,
+      alsoFast: (n, s) => `${n} was ${s} s faster than usual`, alsoSlow: (n, s) => `${n} was ${s} s slower than usual`,
       levelMain: 'About your usual pace', longMain: (step, n, s) => `Your longest stop was ${step === 0 ? 'in the cross' : step === 1 ? `finding F2L pair ${n}` : `before ${step === 2 ? 'OLL' : 'PLL'}`} (${s} s)`, noStop: 'No long stops',
       needSub: n => `${n} more solves to compare with your usual`, practiceT: n => `Practice ${n}`, chartSum: l => l.join(', '), 
       markFlow: 'best', crossName: 'cross', bestT: (n, v) => `Best ${n} ${v}`, bestF: v => `Best flow ${v}`, gained: d => ` (${d})`,
@@ -62,7 +68,7 @@
       part: (step, n, turn) => step === 0 ? 'the cross' : step === 1 ? `${turn ? 'turning' : 'finding'} F2L pair ${n}` : `${turn ? 'turning' : 'thinking before'} ${step === 2 ? 'OLL' : 'PLL'}`,
       lost: (n, s) => `<em>${s} s</em> lost in ${n}`, won: (n, s) => `<em>${s} s</em> gained in ${n}`, causes: ['Stopped', 'Moves', 'Turn speed'], whyLate: t => `Biggest cause: ${t}`, whyFast: t => `What helped most: ${t}`, versusU: (now, usual) => `${now} (usually ${usual})`, small: 'Small print: this solve / usual', where: 'Where it happened',
       u: [v => `${v} s`, v => `${v}`, v => `${v}/s`],
-      road: 'Timeline', long: n => `+${n} moves`, detour: n => `+${n} moves`, slowBy: ['many pauses', 'more moves', 'slow turns'], skip: 'skipped', pairN: n => `Pair ${n}`, stopped: s => `stopped <b>${s}</b> s`, sought: s => `searched <b>${s}</b> s`, again: 'Try it again ›', paused: 'Paused', own: 'Yours', std: 'Standard', 
+      usual: 'usual', tps: 'Per second', gyro: 'Gyro', see: 'Watch', regrip: 'Rotations', pairN: n => `Pair ${n}`, own: 'Yours', std: 'Standard', 
       stage: 'Step', think: 'Think', turn: 'Turn', total: 'Total', count: 'Moves', 
       tipAlg: (at, own, best, name) => `${at} algorithm: ${own} → ${best} moves (${name})`, tipCross: (own, best) => `Cross: ${own} → ${best} moves`, tipThink: at => `Shorten ${at}`,
       at: (step, n) => step === 0 ? 'Cross' : step === 1 ? `F2L pair ${n}` : step === 2 ? 'OLL' : 'PLL', stop: (step, n) => step === 0 ? 'the stops in the cross' : step === 1 ? `the search for F2L pair ${n}` : `the wait before ${step === 2 ? 'OLL' : 'PLL'}`,
@@ -195,10 +201,13 @@
     try { const l = JSON.parse(localStorage.getItem(SKEY)); return sums = Array.isArray(l) ? l.filter(valid) : []; } catch (e) { return sums = []; }
   }
   addEventListener('storage', e => { if (e.key === SKEY) sums = null; });
+  // F2L の間に、横へ持ち替えた回数。傾きから読めなければ -1
+  const turnsOf = rec => { let h = null; try { h = root.SmartHold && root.SmartHold.read(rec); } catch (e) { /* 読めない */ } return h ? h.f2l : -1; };
   function summary(rec, insp) {
     const a = K.analyze(rec), m = measure(rec, a), c = casesOf(rec, a, m.list), seg = v => v ? [Math.round(v.think), Math.round(v.exec), v.count] : null;
     const stage = k => m.st[k] && m.st[k].done ? seg(m.st[k]) : null;
     const out = { k: rec.k, v: VER, b: a.res.b, d: [stage(0), ...[0, 1, 2, 3].map(n => seg(m.list[n])), stage(2), stage(3)], c, n: chosen(c), s: m.score === undefined ? null : m.score };
+    if (rec.q) out.y = turnsOf(rec);
     if (rec.x) out.x = 1; if (insp !== null && insp !== undefined) out.i = Math.round(insp);
     return out;
   }
@@ -214,7 +223,8 @@
   // ---- 取り込んだ手の記録の要約 ----
   // ほかの端末やファイルから来た分は、要約がまだない。画面を固めないように少しずつ作り、下見と計測の間は待つ。
   // 途中で閉じても次に開いたときに続けられるように、印を残す
-  const TODO = 'kyuburu-cases-todo', SLICE = 12, atOf = r => +r.k.split('|')[1] || 0;
+  // 持ち替えの数がない前の要約にも、同じやり方で 1 回だけ足す (HELD は足し終えた印)
+  const TODO = 'kyuburu-cases-todo', HELD = 'kyuburu-cases-held', SLICE = 12, atOf = r => +r.k.split('|')[1] || 0;
   let todo = null, filling = 0;
   function catchUp(wait = 100) {
     try { localStorage.setItem(TODO, '1'); } catch (e) { /* 印が残せなくても、いまは作る */ }
@@ -222,13 +232,13 @@
   }
   function makeSome() {
     if (A.busy() || root.SmartDrill && root.SmartDrill.busy()) { filling = setTimeout(makeSome, 2000); return; }
-    if (!todo) { const have = new Set(summaries().map(r => r.k)); todo = K.readMoves().filter(r => !have.has(r.k)); }
-    const made = [], t0 = performance.now();
-    while (todo.length && performance.now() - t0 < SLICE) { const rec = todo.shift(); try { made.push(summary(rec)); } catch (e) { /* 読めない 1 本は飛ばす */ } }
+    if (!todo) { const have = new Map(summaries().map(r => [r.k, r])); todo = K.readMoves().filter(r => { const s = have.get(r.k); return !s || r.q && s.y === undefined; }); }
+    const made = [], t0 = performance.now(), had = new Map(summaries().map(r => [r.k, r]));
+    while (todo.length && performance.now() - t0 < SLICE) { const rec = todo.shift(); const s = had.get(rec.k); try { made.push(s ? { ...s, y: turnsOf(rec) } : summary(rec)); } catch (e) { /* 読めない 1 本は飛ばす */ } }
     // 要約は新しい順。部分の最速や直近との比較が順番を使うので、時刻の所へ入れる
     if (made.length) { const ks = new Set(made.map(v => v.k)); write([...made, ...summaries().filter(r => !ks.has(r.k))].sort((x, y) => atOf(y) - atOf(x)).slice(0, SMAX)); }
     if (todo.length) { filling = setTimeout(makeSome, 30); return; }
-    todo = null; filling = 0; localStorage.removeItem(TODO);
+    todo = null; filling = 0; localStorage.removeItem(TODO); try { localStorage.setItem(HELD, '1'); } catch (e) { /* 次に開いたとき、もう一度見る */ }
     if (A.U.view === 2 && A.calm()) A.render();
   }
   // 要約から、診断の材料を読む
@@ -236,8 +246,9 @@
     const v = new Array(13), th = new Array(7);
     if (r.d[0] && r.d[0][2]) { v[0] = r.d[0][0] + r.d[0][1]; th[0] = r.d[0][0]; }
     for (let n = 0; n < 4; n++) { const p = r.d[1 + n]; if (p && r.c[n] !== -2) { v[1 + n * 2] = p[0]; v[2 + n * 2] = p[1]; th[1 + n] = p[0]; } }
-    [[9, 5], [11, 6]].forEach(([i, j]) => { const s = r.d[j]; if (s && s[2]) { v[i] = s[0]; v[i + 1] = s[1]; th[j] = s[0]; } });
-    return { v, th, n: r.d.map(p => p ? p[2] : undefined), score: typeof r.s === 'number' ? r.s : undefined };
+    const skip = j => r.c[j - 1] === -1;   // 飛ばした OLL・PLL は、いつもの自分に入れない
+    [[9, 5], [11, 6]].forEach(([i, j]) => { const s = r.d[j]; if (s && s[2] && !skip(j)) { v[i] = s[0]; v[i + 1] = s[1]; th[j] = s[0]; } });
+    return { v, th, n: r.d.map((p, j) => p && !(j > 4 && skip(j)) ? p[2] : undefined), score: typeof r.s === 'number' ? r.s : undefined, turns: r.y >= 0 ? r.y : undefined };
   }
   const recKey = x => `${A.S.now.ev}|${x.at}|${Math.round(x.t * 1000)}`;
   // 比べられる記録か: 同じ種目で、消していない、DNF でない、最後までそろった、怪しい印がない
@@ -256,7 +267,7 @@
   // ---- 部分の最速 ----
   // それより前の記録と比べて、いちばん先に当てはまる 1 つ: F2L、OLL と PLL の全体、その形、クロス、なめらかさ。全体の自己ベストのときは出さない
   const part = (r, k) => r.d[k] && r.d[k][2] ? r.d[k][0] + r.d[k][1] : undefined;
-  const whole = [r => r.d.slice(1, 5).every(Boolean) ? r.d.slice(1, 5).reduce((s, p) => s + p[0] + p[1], 0) : undefined,
+  const whole = [r => r.d.slice(1, 5).every(Boolean) && r.d.slice(1, 5).some(p => p[2]) ? r.d.slice(1, 5).reduce((s, p) => s + p[0] + p[1], 0) : undefined,
     r => r.c[4] === -1 ? undefined : part(r, 5), r => r.c[5] === -1 ? undefined : part(r, 6), r => part(r, 0)];
   function best(key) {
     const all = summaries(), at = all.findIndex(r => r.k === key); if (at < 0) return null;
@@ -407,8 +418,8 @@
   // 分析結果のカードと、計測の画面のひとことで同じ
   const fourOf = l => { const s = l.map(p => p[0] + p[1]); return [s[0], s[1] + s[2] + s[3] + s[4], s[5], s[6]]; };
   function verdict(v) {
-    const us = fourOf(v.base), diff = fourOf(v.parts).map((x, k) => x - us[k]), late = diff.reduce((s, x) => s + x, 0) > 0, top = late ? Math.max(...diff) : Math.min(...diff);
-    return { diff, late, k: Math.abs(top) < SLOW ? -1 : diff.indexOf(top), worst: diff.indexOf(Math.max(...diff)) };
+    const us = fourOf(v.base), diff = fourOf(v.parts).map((x, k) => v.skip[k] ? null : x - us[k]), have = diff.filter(x => x !== null), late = have.reduce((s, x) => s + x, 0) > 0, top = late ? Math.max(...have) : Math.min(...have);
+    return { diff, late, k: Math.abs(top) < SLOW ? -1 : diff.indexOf(top), worst: diff.indexOf(Math.max(...have)) };
   }
 
   // 遅れの原因: 段階ごとの差を、止まった・手数・回す速さの 3 つに分ける (ミリ秒)。3 つを足すと、ちょうど段階の差になる。
@@ -417,8 +428,9 @@
   function causes(v) {
     return GROUP.map((g, k) => {
       const s = v.m.st[k]; if (!s || s.done === false) return null;
-      const add = (l, i) => g.reduce((t, j) => t + l[j][i], 0); if (!v.base) return { me: [s.think, s.exec, s.count], us: null, d: null };
+      const add = (l, i) => g.reduce((t, j) => t + l[j][i], 0); if (!v.base) return { skip: v.skip[k], me: [s.think, s.exec, s.count], us: null, d: null };
       const me = [add(v.parts, 0), add(v.parts, 1), s.count], count = g.reduce((t, j) => { const l = v.h.others.map(o => o.n[j]).filter(n => n); return t + (l.length ? mean(l) : 0); }, 0), us = [add(v.base, 0), add(v.base, 1), count];
+      if (v.skip[k]) return { skip: true, me, us, d: [0, 0, 0], sum: me[0] + me[1] - us[0] - us[1] };   // 差は合計だけに出す
       const each = count ? us[1] / count : 0, moves = each ? (me[2] - count) * each : 0;
       return { me, us, d: [me[0] - us[0], moves, me[1] - us[1] - moves] };
     });
@@ -449,6 +461,14 @@
     const { id, ...got } = d, key = job.key; Object.assign(job.r, got);
     if (got.done) { results.set(key, job.r); job = null; rest(); }
     refresh(key);
+  }
+
+  // この記録で飛ばした段階か (2 OLL、3 PLL)。要約がある記録だけ分かる
+  let skips = null;
+  function skipped(x, k) {
+    if (k < 2) return false; const l = summaries();
+    if (!skips || skips.l !== l) skips = { l, m: new Map(l.filter(r => r.c && (r.c[4] === -1 || r.c[5] === -1)).map(r => [+r.k.split('|')[1], r])) };
+    const r = skips.m.get(x.at); return !!r && r.k === recKey(x) && r.c[k + 2] === -1;
   }
 
   // 描く部品と動きは draw.js
@@ -486,9 +506,13 @@
   const point = d => d.late && d.late.x >= SLOW ? { ...d.late, slow: true } : d.fast && d.fast.x >= SLOW ? { ...d.fast, slow: false } : null;
   // 分析の画面、グラフの画面の「最新」、計測の画面のボタンが使う材料。base はいつもの自分 (比べられないときは null)
   function look(rec, a = K.analyze(rec)) {
-    const m = measure(rec, a), h = history(rec), d = diagnose(h, m), parts = splits(m);
+    // F2L の 4 ペアがクロスと一緒に全部そろった回 (どのペアも 0 秒) は、比べる相手にしない
+    const m = measure(rec, a), all = history(rec), h = { ...all, others: all.others.filter(o => [1, 3, 5, 7].some(k => o.v[k] + o.v[k + 1] > 0)) }, skip = rec.x ? [] : [false, m.list.length === 4 && m.list.every(p => p.with), ...casesOf(rec, a, m.list).slice(4).map(c => c === -1)];
+    // 飛ばした OLL・PLL と、クロスの間に全部そろった F2L (どれも 0 秒) は、速かった所にも遅かった所にも数えない
+    [2, 3].forEach(k => { if (skip[k]) m.v[k * 2 + 5] = m.v[k * 2 + 6] = undefined; });
+    const d = diagnose(h, m), parts = splits(m);
     const base = h.mine && h.others.length >= FEW && parts.length === 7 ? usual(h.others) : null;
-    return { rec, a, m, h, d, parts, base, point: base ? point(d) : null };
+    return { rec, a, m, h, d, parts, base, skip, point: base ? point(d) : null };
   }
   // 部分の番号 (13 個) から、言葉に渡す [段階, ペア, 回すほうか]
   const spotOf = i => [stepOf(i), Math.ceil(i / 2), i > 0 && i % 2 === 0];
@@ -639,7 +663,7 @@
   }
   // いつもの自分との競走のグラフ。x は記録、latest はいちばん新しい 1 本か
   function raceHtml(key, v, x, { latest = true, moving = false, end = '' } = {}) {
-    const r = races[key] = { ...raceOf(v), mark: null, ms: moving ? 0 : DONE, hov: null }, { me, us, max } = r;
+    const r = races[key] = { ...raceOf(v), ms: moving ? 0 : DONE, hov: null }, { me, us, max } = r;
     const dur = Math.max(RUN * (me.end / max) + AFTER, RUN + 900), p = v.parts, names = A.STEPS(), sum = l => l.reduce((s, q) => s + q[0] + q[1], 0);
     const steps = [p[0] && sum([p[0]]), p.length >= 5 ? sum(p.slice(1, 5)) : undefined, p[5] && sum([p[5]]), p[6] && sum([p[6]])].map((t, k) => t === undefined ? '' : `${names[k]} ${sec1(t)}${w('unit')}`).filter(Boolean);
     const spoken = [`${w('cap')(latest)} ${A.show(x)}`, ...(steps.length ? [w('chartSum')(steps)] : [])].join('. ');
@@ -647,32 +671,30 @@
   }
   // 練習へのボタンの言葉
   const practice = step => w('practiceT')(A.STEPS()[step]);
-  // 原因の表: 行は段階、列は原因。遅れが大きいほど濃い。押すと、時間の道のその段階が開く
   const measureOf = (c, j) => j === 0 ? sec1(c[0]) : j === 1 ? String(Math.round(c[2])) : c[1] ? (c[2] / c[1] * 1000).toFixed(1) : '—';
-  const signed = x => (Math.abs(x) < 50 ? '±' : x > 0 ? '+' : '−') + sec1(Math.abs(x)), toneOf = x => Math.abs(x) < 50 ? 'even' : x > 0 ? 'slow' : 'fast';
-  function matrix(list) {
-    const names = A.STEPS(), have = list.filter(Boolean), base = have.every(c => c.d), top = base ? Math.max(1000, ...have.flatMap(c => c.d.map(Math.abs))) : 1, all = (l, i) => l.reduce((t, c) => t + c[i], 0), sum = l => l.reduce((t, x) => t + x, 0);
-    const pair = (me, us, j) => w('u')[j](`${measureOf(me, j)} / ${measureOf(us, j)}`), me = [0, 1, 2].map(i => all(have.map(c => c.me), i)), us = base && [0, 1, 2].map(i => all(have.map(c => c.us), i));
-    const rows = list.map((c, k) => !c ? '' : `<i style="--c:${A.COLORS[k]}">${names[k]}</i>${[0, 1, 2].map(j => {
-      const value = w('u')[j](measureOf(c.me, j)), label = `${names[k]} ${w('causes')[j]} ${base ? `${signed(c.d[j])}${w('unit')}, ${w('versusU')(value, w('u')[j](measureOf(c.us, j)))}` : value}`;
-      return `<button class="mx-c ${base ? toneOf(c.d[j]) : ''}" data-a="smCell" data-i="${k}" aria-label="${esc(label)}" style="--a:${base ? Math.round(Math.abs(c.d[j]) / top * 44) : 0}%">${base ? `<b>${signed(c.d[j])}</b><small>${pair(c.me, c.us, j)}</small>` : `<b>${measureOf(c.me, j)}</b>`}</button>`; }).join('')}<b class="mx-s ${base ? toneOf(sum(c.d)) : ''}">${base ? signed(sum(c.d)) : sec1(c.me[0] + c.me[1])}</b>`).join('');
-    const foot = [0, 1, 2].map(j => `<span class="mx-f"><b>${base ? signed(sum(have.map(c => c.d[j]))) : w('u')[j](measureOf(me, j))}</b>${base ? `<small>${pair(me, us, j)}</small>` : ''}</span>`).join('');
-    return `<div class="mx"><span></span>${w('causes').map(t => `<span class="mx-h">${t}</span>`).join('')}<span class="mx-h end">${w('total')}</span>${rows}<span class="mx-f">${w('total')}</span>${foot}<span class="mx-f end"><b>${base ? signed(sum(have.flatMap(c => c.d))) : sec1(me[0] + me[1])}</b></span></div>${base ? note(w('small')) : ''}`;
-  }
-  // 分析結果のカード: 太字のひとこと、いちばんの原因、原因の表、練習へのボタン (1 つ)
+  // 分析結果のカード: 太字のひとこと、いちばんの原因、練習へのボタン (1 つ)
+  // 主な指摘の部分があれば、その部分を言う。2 行目は、反対側 (速くできた、または遅かった) の段階が 0.5 秒以上のときだけ
   function resultCard(pl, v) {
-    const { d, m } = v, head = pl.view.head, t = v.base && verdict(v), more = [], names = A.STEPS(), list = v.rec.x ? [] : causes(v); let main, kind = '', button = '', why = '';
+    const { d, m } = v, head = pl.view.head, t = v.base && verdict(v), p = v.base && v.point, more = [], names = A.STEPS(); let main, kind = '', button = '', why = '';
     if (t) {
-      main = t.k < 0 ? w('levelMain') : w(t.late ? 'lost' : 'won')(names[t.k], sec1(Math.abs(t.diff[t.k]))); if (!t.late) kind = ' fast';
-      const c = t.k < 0 ? null : list[t.k], j = c && c.d.indexOf(t.late ? Math.max(...c.d) : Math.min(...c.d));
-      if (c) why = w(t.late ? 'whyLate' : 'whyFast')(`${w('causes')[j]} ${w('versusU')(w('u')[j](measureOf(c.me, j)), w('u')[j](measureOf(c.us, j)))}`);
-      button = `<button class="btn main" data-a="smGo" data-i="${t.worst}">${practice(t.worst)}</button>`;
+      if (p) {
+        main = w(p.slow ? 'lateMain' : 'fastMain')(...spotOf(p.i), sec1(p.x)); kind = p.slow ? ' point' : ' point fast';
+        const other = t.diff.map((x, k) => ({ x, k })).filter(o => o.x !== null && o.k !== stepOf(p.i) && (p.slow ? o.x <= -OTHER : o.x >= OTHER)).sort((x, y) => Math.abs(y.x) - Math.abs(x.x))[0];
+        if (other) more.push(`<span class="${p.slow ? 'sm-good' : 'sm-bad'}">${w(p.slow ? 'alsoFast' : 'alsoSlow')(names[other.k], sec1(Math.abs(other.x)))}</span>`);
+      } else {
+        const list = v.rec.x ? [] : causes(v);
+        main = t.k < 0 ? w('levelMain') : w(t.late ? 'lost' : 'won')(names[t.k], sec1(Math.abs(t.diff[t.k]))); if (!t.late) kind = ' fast';
+        const c = t.k < 0 ? null : list[t.k], j = c && c.d && c.d.indexOf(t.late ? Math.max(...c.d) : Math.min(...c.d));
+        if (c) why = w(t.late ? 'whyLate' : 'whyFast')(`${w('causes')[j]} ${w('versusU')(w('u')[j](measureOf(c.me, j)), w('u')[j](measureOf(c.us, j)))}`);
+      }
+      const go = p && p.slow ? stepOf(p.i) : t.worst;   // 指摘した所の練習にする
+      button = `<button class="btn main" data-a="smGo" data-i="${go}">${practice(go)}</button>`;
     } else if (head.kind === 'alg') {
       main = w('algMain')(w('at')(head.step, head.pair), head.n, sec1(head.ms)); button = `<button class="btn main" data-a="smAlg" data-i="${head.step * 100 + head.i}">${esc(w('practiceT')(head.name))}</button>`;
     } else { const i = head.i; main = i < 0 ? w('noStop') : w('longMain')(i === 0 ? 0 : i <= 4 ? 1 : i - 3, i, sec1(m.th[i])); }
     if (d.grown) more.push(`<span class="sm-good">${w('grownT')(partName(d.grown.i), sec1(d.grown.x))}</span>`);
     if (d.need) more.push(w('needSub')(d.need));
-    return `<div class="card sm-say sm-res"><div class="sm-main${kind}">${main}</div>${why ? `<div class="sm-why">${why}</div>` : ''}${more.map(l => `<div class="sm-more">${l}</div>`).join('')}${list.some(Boolean) ? matrix(list) : ''}${button}</div>`;
+    return `<div class="card sm-say sm-res"><div class="sm-main${kind}">${main}</div>${why ? `<div class="sm-why">${why}</div>` : ''}${more.map(l => `<div class="sm-more">${l}</div>`).join('')}${button}</div>`;
   }
   // 開いた直後の動き: 数字を数え上げながら、競走を描く。返すのは、最後の姿にする関数
   function run(el, cls) {
@@ -682,7 +704,6 @@
     return end;
   }
   function paint() {
-    document.querySelectorAll('.rd-pair canvas').forEach(cv => { const pl = placeOf(cv); if (pl && pl.view) root.SmartStops.thumb(cv, pl.view.rec, pl.view.a, pl.view.m.list, +cv.dataset.j); });
     document.querySelectorAll('canvas.sm-race').forEach(cv => {
       scrub(cv, x => { const r = races[cv.dataset.race]; if (!r) return; if (x !== null && r.ms !== DONE && r.stop) r.stop(); r.hov = x; drawRace(cv); });
       drawRace(cv);
@@ -741,17 +762,13 @@
   }
   const seen = new Set();
 
-  // いちばん上のカードの、凡例の右に置く「なめらかさ」と、押したときの説明。数が出せないときは何も出さない
+  // なめらかさの点数と、札を押したときの説明。数が出せないときは何も出さない
   const flowOf = pl => { const { rec, m } = pl.view; return m.rhythm && !rec.x ? m.rhythm.score : null; };
-  function flowButton(pl) {
-    const score = flowOf(pl), top = pl.view.best; if (score === null) return '';
-    return `<button class="sm-flow" data-a="smSmooth" aria-expanded="${!!pl.st().smooth}">${top && top.stage < 0 ? `<em class="sm-mark">★${w('markFlow')}</em> ` : ''}${w('smooth')} ${num(String(score), score, 'int', pl.view.enter)} <u aria-hidden="true">?</u></button>`;
-  }
   function flowNote(pl) {
     const score = flowOf(pl), r = pl.view.m.rhythm; if (!pl.st().smooth || score === null) return '';
     const list = pl.view.h.others.map(d => d.score).filter(v => v !== undefined), avg = list.length >= FEW ? Math.round(mean(list)) : null;
     const diff = avg === null ? '' : `<div>${score === avg ? w('same') : w('diff')((score > avg ? '+' : '') + (score - avg))}</div>`;
-    return `<div class="sm-smooth"><div class="small muted">${w('smoothNote')}</div>${diff}<button class="rvstop" data-a="smSeek" data-i="${r.at}"><span class="grow">${w('hitch')}: ${w('before')(r.at + 1)}</span><b class="mono">${w('sec')(sec(r.worst))}</b></button></div>`;
+    return `<div class="card sm-smooth"><div class="small muted">${w('smoothNote')}</div>${diff}<button class="rvstop" data-a="smSeek" data-i="${r.at}"><span class="grow">${w('hitch')}: ${w('before')(r.at + 1)}</span><b class="mono">${w('sec')(sec(r.worst))}</b></button></div>`;
   }
 
   // クロスの段の、並べて比べる手順 (再生と同じ持ち方)。0 自分 / 1 最短 / 2 1 ペア目も / 3 2 ペア目まで
@@ -766,75 +783,82 @@
     return `${rows}${r.done ? '' : note(w('searching'))}${note(w('hold')(w('colors')[f[3][4]], w('colors')[f[2][4]]))}`;
   }
 
-  // ---- 時間の道 ----
-  // 上から下へ、始めから終わりまで。回していた所は線、止まっていた所は粒。右に段階とペア、止まった場面を並べる
-  const RX = 40, RTOP = 16;
-  // 道の材料 (描き方はここでは決めない)
-  function roadOf(pl) {
-    const { rec, a, m, saving } = pl.view, t = rec.t, end = t[t.length - 1], time = i => i ? t[i - 1] : 0, least = cl(end * 0.05, K.PAUSE, 1000);
-    const algs = (saving || []).filter(v => v.kind === 'alg'), toks = K.playerOf(rec, a).toks, segs = [];
-    let from = 0, used = 0;
-    for (let k = 0; k < 4; k++) {
-      const s = m.st[k], done = s && s.done !== false && isFinite(a.res.at[k]), to = done ? a.res.at[k] : t.length; if (!s || !done && from >= t.length) break;
-      const stops = []; for (let i = from; i < to; i++) { const at = i ? t[i - 1] : 0, gap = t[i] - at; if (gap > K.PAUSE) stops.push({ at, gap }); }
-      const count = a.steps[k] ? a.steps[k].count : 0;
-      segs.push({ k, from: time(from), to: time(to), s, done, stops, own: toks.slice(used, used + count) });
-      used += count; from = to; if (!done) break;
-    }
-    const found = rec.x ? [] : casesOf(rec, a, m.list), shape = {};
-    [2, 3].forEach(k => { const i = found[k + 2]; if (i !== null && i !== undefined && i !== -2) shape[k] = i < 0 ? { skip: true } : { i, name: A.gname(root.DATA.cases[k - 1][i].n), alg: A.algOf(i, k).toks }; });
-    const v = root.SmartStops && root.SmartStops.math.look(rec, a, m.list), scenes = v ? root.SmartStops.math.scenesOf(v) : [];
-    const pairs = m.list.map((p, n) => ({ ...p, n, t0: time(p.from), t1: time(p.to), over: algs.find(g => g.step === 1 && g.pair === n + 1),
-      scene: scenes.map((s, j) => ({ ...s, j })).filter(s => s.n === n + 1 && s.gap >= least).sort((x, y) => y.gap - x.gap)[0] }));
-    return { end, segs, pairs, shape, algs, least };
+  // ---- 数字の札 ----
+  // いつもの自分の手数と 1 秒あたりの手数。比べる記録がないときは null
+  function usualMoves(h, base) {
+    const full = l => l.length === 7 && l.every(v => v !== undefined), past = base ? h.others.filter(o => full(o.n)) : [];
+    if (past.length < FEW) return { usualN: null, usualTps: null };
+    const usualN = mean(past.map(o => o.n.reduce((s, x) => s + x, 0))), time = base.reduce((s, p) => s + p[0] + p[1], 0);
+    return { usualN, usualTps: usualN / (time / 1000) };
   }
-  function roadCard(pl) {
-    const { rec, m, base, cross } = pl.view; if (!m.st[0]) return '<i data-slot="road" hidden></i>';   // DNF や手の抜けた記録 (rec.x) は、時間だけを出して、判定はしない
-    const d = roadOf(pl), names = A.STEPS(), pal = A.stickers(), open = pl.st().road ?? null, t = base && !rec.x ? verdict(pl.view) : null, worst = t && t.diff[t.worst] >= SLOW ? t.worst : -1, why = worst < 0 ? null : causes(pl.view)[worst];
-    // 1 秒の長さ: 速い 1 本は伸ばし、長い 1 本は縮める
-    const px = cl(430 / (d.end / 1000), Math.min(26, 860 / (d.end / 1000)), 44), Y = v => RTOP + v / 1000 * px, L = [];
-    const best = cross && cross.r && cross.r.cross ? cross.r.cross.length : null;
-    d.segs.forEach(({ k, from, to, s, done, stops }) => {
-      const shape = d.shape[k], g = d.algs.find(v => v.step === k && k > 1), far = k === 0 && !rec.x && best !== null && cross.own.length - best >= EXTRA ? w('detour')(cross.own.length - best) : g ? w('long')(g.n) : '';
-      // いちばん遅れた段階には、必ず理由を出す。原因が道の上にもう見えていれば (遠回り・長い手順・止まった所)、重ねて言わない
-      const top = worst === k && why && why.d ? why.d.indexOf(Math.max(...why.d)) : -1, long = far || k === 1 && d.pairs.some(p => p.over), seen = top === 0 ? k === 1 ? d.pairs.some(p => p.scene) : stops.some(v => v.gap >= d.least) : top === 1 && long;
-      const slow = top < 0 || seen ? '' : w('slowBy')[top], star = pl.view.best && pl.view.best.stage === k, words = [shape ? shape.skip ? w('skip') : shape.name : '', slow || (star ? '' : far)].filter(Boolean);   // 言うことは 1 つだけ
-      L.push({ k, y: Y(from) + 6, h: 33, html: y => `<button class="rd-at rd-st" data-a="smRoad" data-i="${k}" aria-expanded="${open === k}" style="--c:${A.COLORS[k]};top:${y}px"><i>${names[k]}</i><b>${done ? sec(s.total) : '—'}</b>${star ? `<em class="sm-mark">★${w('mark')}</em>` : ''}${words.map(t => `<u class="${(t === far || t === slow) && worst === k ? 'hot' : ''}">${esc(t)}</u>`).join('')}</button>` });
-      // 段階の途中の停止は、長いほうから 3 つまで
-      if (k !== 1) stops.filter(v => v.gap >= d.least).sort((x, y) => y.gap - x.gap).slice(0, 3).forEach(v => { const y = Y(v.at + v.gap / 2); L.push({ y, a: y, h: 22, html: y => `<div class="rd-at rd-stop" style="top:${y}px">${w('stopped')(sec1(v.gap))}</div>` }); });
-    });
-    d.pairs.forEach(p => {
-      const head = `<span class="rd-h">${p.colors.map(c => `<i style="background:${pal[c]}"></i>`).join('')} ${w('pairN')(p.n + 1)}${p.with ? ` ・ ${w(p.with)}` : `<b>${sec1(p.total)}</b>`}</span>`, over = p.over ? `<br><span class="${worst === 1 ? 'hot' : ''}">${w('long')(p.over.n)}</span>` : '', s = p.scene;
-      if (s) { const y = Y(s.at + s.gap / 2); L.push({ y, a: y, h: over ? 87 : 75, html: y => `<button class="rd-at rd-pair${over ? ' more' : ''}" data-a="smScene" data-i="${s.j}" style="top:${y}px"><span>${head}${over}<br>${w(s.find ? 'sought' : 'stopped')(sec1(s.gap))}<br><em>${w('again')}</em></span><canvas data-j="${s.j}" aria-hidden="true"></canvas></button>` }); }
-      else L.push({ y: Y((p.t0 + p.t1) / 2), h: over ? 46 : 28, html: y => `<button class="rd-at rd-pair lite${over ? ' more' : ''}" data-a="smPair" data-i="${p.jump}" style="top:${y}px"><span>${head}${over}</span></button>` });
-    });
-    // 重なったら、上下に均して置く
-    L.sort((x, y) => x.y - y.y); L.forEach(l => { l.s = l.y; });
-    for (let q = 0; q < 400; q++) { let moved = 0; for (let i = 1; i < L.length; i++) { const need = (L[i].h + L[i - 1].h) / 2 + 1, gap = L[i].s - L[i - 1].s; if (gap < need - 0.05) { const v = (need - gap) / 2; L[i - 1].s -= v; L[i].s += v; moved = 1; } } if (L[0].s < RTOP + 4) { L[0].s = RTOP + 4; moved = 1; } if (!moved) break; }
-    const last = L[L.length - 1], H = Math.ceil(Math.max(Y(d.end) + 12, last.s + last.h / 2 + 4)), out = [], line = (a, b, c, more) => `<path d="M${RX} ${a.toFixed(1)}V${b.toFixed(1)}" stroke="${c}" stroke-linecap="round" ${more}/>`;
-    const [step, label] = SCALE.find(v => v[0] >= 1000 && v[0] / 1000 * px >= 9) || SCALE[SCALE.length - 1];
-    for (let v = 0; v <= d.end; v += step) { const big = v % label === 0; out.push(`<path d="M${RX - 9} ${Y(v).toFixed(1)}h${big ? -8 : -4}" stroke="var(--muted)" stroke-width="1.4" opacity="${big ? .8 : .35}"/>`, big ? `<text x="${RX - 21}" y="${Y(v).toFixed(1)}">${v / 1000}</text>` : ''); }
-    d.segs.forEach(({ k, from, to, stops }) => { let a = from; const c = A.COLORS[k]; for (const { at, gap } of [...stops, { at: to, gap: 0 }]) { if (at > a) out.push(line(Y(a), Y(at), c, 'stroke-width="4"')); if (gap) out.push(line(Y(at) + 6, Math.max(Y(at) + 6.1, Y(at + gap) - 4), c, 'stroke-width="2.6" stroke-dasharray=".1 5.6"')); a = at + gap; } });
-    d.pairs.slice(1).forEach(p => { if (!p.with) out.push(`<path d="M${RX - 5} ${Y(p.t0).toFixed(1)}h10" stroke="var(--rd-bg)" stroke-width="2.4"/>`); });
-    L.forEach(l => { if (l.a) out.push(`<path d="M${RX + 6} ${l.a.toFixed(1)}h4L${RX + 15} ${l.s.toFixed(1)}" fill="none" stroke="var(--muted)" opacity=".5"/>`); });
-    out.push(`<circle cx="${RX}" cy="${Y(d.end).toFixed(1)}" r="5" fill="var(--fg)"/>`);
-    const at = open === null ? null : L.find(l => l.k === open);
-    return `<section class="card sm-road" data-slot="road" aria-label="${w('road')}"><div class="rd-cap">${w('where')}</div><div class="rd" style="height:${H}px"><svg aria-hidden="true">${out.join('')}</svg>${L.map(l => l.html(l.s.toFixed(1)) + (l === at ? roadPop(pl, d, open, l.s + 20) : '')).join('')}</div></section>`;
-  }
-  // 段階の行を押したときに、その場で開く内訳
-  function roadPop(pl, d, k, y) {
-    const g = d.segs.find(v => v.k === k), shape = d.shape[k], row = (t, l) => `<div class="rd-al">${t}<span>${w('moves')(l.length)}</span><b>${l.map(v => esc(v.t)).join(' ')}</b></div>`;
-    const body = k === 0 ? pl.view.cross ? crossBody(pl) : '' : k === 1 ? '' : `${g.own.length ? row(w('own'), g.own) : ''}${shape && !shape.skip ? `${row(w('std'), shape.alg)}<button class="btn" data-a="smAlg" data-i="${k * 100 + shape.i}">${esc(w('practiceT')((k === 3 ? 'PLL ' : 'OLL ') + shape.name.replace(/^(OLL|PLL) /, '')))}</button>` : ''}`;
-    return `<div class="rd-pop" style="top:${y.toFixed(1)}px"><div class="rd-tw"><span>${w(k ? 'think' : 'paused')}<b>${sec1(g.s.think)}</b></span><span>${w('turn')}<b>${sec1(g.s.exec)}</b></span>${k === 1 ? `<span>${w('count')}<b>${g.s.count}</b></span>` : ''}</div>${body}</div>`;
-  }
-  // 道だけを書き直す (再生と、ほかのカードはそのまま)
-  function redoRoad(pl) {
-    const el = pl.root()?.querySelector('[data-slot="road"]'); if (!el || !pl.view) return;
-    const on = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset : null;
-    el.outerHTML = roadCard(pl); if (on && on.a) pl.root().querySelector(`[data-slot="road"] [data-a="${on.a}"][data-i="${on.i}"]`)?.focus({ preventScroll: true });
-    paint();
+  // 手数・1 秒あたりの手数・なめらかさ。いつもの自分がいれば、その平均を小さく添える
+  function notes(pl) {
+    const { rec, a, h, base, usualN, usualTps, best: top } = pl.view, n = a.moves.length, end = rec.t[rec.t.length - 1], flow = flowOf(pl), flows = h.others.map(o => o.score).filter(v => v !== undefined);
+    const uf = !base || flows.length < FEW ? null : Math.round(mean(flows)), was = v => v === null ? '&nbsp;' : `${w('usual')} ${v}`;
+    const inner = (name, value, small) => `<b>${name}</b><span>${value}</span><small>${small}</small>`;
+    return `<div class="notes sm-notes"><div class="note" style="--c:var(--orange)">${inner(w('count'), n, was(usualN === null ? null : Math.round(usualN)))}</div><div class="note" style="--c:var(--blue)">${inner(w('tps'), end ? (n / end * 1000).toFixed(2) : '—', was(usualTps === null ? null : usualTps.toFixed(2)))}</div>${flow === null ? '' : `<button class="note" data-a="smSmooth" aria-expanded="${!!pl.st().smooth}" style="--c:var(--green)">${inner(`${w('smooth')} <u aria-hidden="true">?</u>`, flow, `${top && top.stage < 0 ? `<em class="sm-mark">★${w('markFlow')}</em> ` : ''}${was(uf)}`)}</button>`}</div>`;
   }
 
+  // ---- 段階の表 ----
+  // 2 層回し: 反対側の面を回しながらの持ち替え (L と x なら r)。持ち替えの読みが 1 手おくれたときは、間の手の名前も直す
+  const WIDE = { L: ['x', 1, 'r'], R: ['x', -1, 'l'], B: ['z', 1, 'f'], F: ['z', -1, 'b'] }, CYCLE = { x: 'FUBD', z: 'URDL' };
+  function wide(l) {
+    const amount = t => t.endsWith('2') ? 2 : t.endsWith("'") ? 3 : 1, fits = (v, turn) => { const d = WIDE[v.t[0]]; return !!d && !v.w && turn[0] === d[0] && !turn.includes(' ') && (amount(v.t) * d[1] + 4) % 4 === amount(turn); };
+    const make = v => { v.w = true; v.t = WIDE[v.t[0]][2] + v.t.slice(1); };
+    l.forEach((v, i) => {
+      if (!v.turn) return; const a = l[i - 1], b = l[i - 2];
+      if (a && fits(a, v.turn)) { make(a); v.turn = ''; }
+      else if (b && !a.turn && !a.w && fits(b, v.turn)) { const c = CYCLE[v.turn[0]], k = c.indexOf(a.t[0]); make(b); if (k >= 0) a.t = c[(k + amount(v.turn)) % 4] + a.t.slice(1); v.turn = ''; }
+      else if (fits(v, v.turn)) { make(v); v.turn = ''; }
+    });
+    return l;
+  }
+  // 実際の持ち方での手順。持ち替えも書く。読めなければ、底を下にした持ち方のまま
+  function movesOf(pl) {
+    if (pl.view.moves) return pl.view.moves;
+    const { rec, a } = pl.view, hold = root.SmartHold && root.SmartHold.read(rec), toks = K.playerOf(rec, a).toks; let last = null;
+    const list = a.moves.map((mv, i) => {
+      const t = rec.t[mv.to], turn = hold && last !== null ? hold.regrip(last, t) : ''; last = t;
+      return { i, from: mv.from, turn, t: hold ? K.tokOf(hold.face(t, mv.m), mv.k === -1 ? 3 : mv.k).t : toks[i].t };
+    });
+    return pl.view.moves = wide(list);
+  }
+  const algOfSpan = (pl, from, to) => movesOf(pl).filter(v => v.from >= from && v.from < to);
+  const algText = l => l.map((v, i) => `${v.turn && i ? `<i>${esc(v.turn)}</i> ` : ''}<span data-m="${v.i}">${esc(v.t)}</span>`).join(' ');
+  // 表の行。key は 0 クロス / 1 F2L / 11〜14 ペア / 2 OLL / 3 PLL。そろった所まで (F2L は、そろったペアがあれば出す)
+  function rowsOf(pl) {
+    const { rec, a, m, base, skip, found, best: star } = pl.view, at = a.res.at, names = A.STEPS(), rows = [], usualN = j => { const l = pl.view.h.others.map(o => o.n[j]).filter(Boolean); return l.length >= FEW ? mean(l) : null; };
+    const us = js => base ? { think: js.reduce((s, j) => s + base[j][0], 0), exec: js.reduce((s, j) => s + base[j][1], 0), count: js.reduce((s, j) => s + (usualN(j) || 0), 0) } : null;
+    const shape = k => !rec.x && found[k + 2] >= 0 && found[k + 2] !== null ? { i: found[k + 2], name: A.gname(root.DATA.cases[k - 1][found[k + 2]].n), alg: A.algOf(found[k + 2], k).toks } : null;
+    const hold = root.SmartHold && root.SmartHold.read(rec), past = pl.view.h.others.map(o => o.turns).filter(v => v !== undefined), turns = hold && isFinite(at[1]) ? { n: hold.f2l, usual: past.length >= FEW ? mean(past) : null } : null;
+    [0, 1, 2, 3].forEach(k => {
+      const s = m.st[k], from = k ? at[k - 1] : 0, done = !!s && s.done !== false && isFinite(at[k]); if (!s || !isFinite(from) || !done && !(k === 1 && m.list.length)) return;
+      rows.push({ key: k, k, name: names[k], s, done, us: done ? us([[0], [1, 2, 3, 4], [5], [6]][k]) : null, skip: skip[k] && done, star: star && star.stage === k, from, to: done ? at[k] : rec.t.length, shape: k > 1 ? shape(k) : null, turns: k === 1 ? turns : null });
+      if (k === 1) m.list.forEach((p, n) => rows.push({ key: 11 + n, k, pair: n, s: p, done: true, us: us([n + 1]), skip: !!p.with, word: p.with ? w(p.with) : '', from: p.from, to: p.to, jump: p.jump }));
+    });
+    return rows;
+  }
+  // 行を押したときに、その下に開く中身: いつもの値、自分の手順、標準の手順と練習
+  function detail(pl, r) {
+    const line = (t, l, n) => `<div class="ss-a"><span>${t}</span><small>${w('moves')(n)}</small><b>${l}</b></div>`, own = r.key === 1 ? [] : algOfSpan(pl, r.from, r.to), first = own[0];
+    const us = r.us ? `<div class="ss-u">${w('usual')}　${w('think')} <b>${sec1(r.us.think)}</b>　${w('turn')} <b>${sec1(r.us.exec)}</b>　<b>${w('moves')(Math.round(r.us.count))}</b></div>` : '';
+    const grip = r.turns && !Array.isArray(pl.view.rec.r) ? `<div class="ss-u">${w('regrip')} <b>${r.turns.n}</b>${r.turns.usual === null ? '' : `　${w('usual')} <b>${r.turns.usual.toFixed(1)}</b>`}</div>` : '';
+    const see = first ? `<button class="pill" data-a="smSeek" data-i="${first.i}">▶ ${w('see')}</button>` : '';
+    const body = r.key === 0 && pl.view.cross ? crossBody(pl) : own.length ? line(w('own'), algText(own), own.length) : '';
+    const std = r.shape ? line(w('std'), r.shape.alg.map(v => esc(v.t)).join(' '), r.shape.alg.length) : '';
+    const go = r.shape ? `<button class="pill" data-a="smAlg" data-i="${r.k * 100 + r.shape.i}">${esc(w('practiceT')((r.k === 3 ? 'PLL ' : 'OLL ') + r.shape.name.replace(/^(OLL|PLL) /, '')))}</button>` : '';
+    return `<div class="ss-d">${us}${grip}${body}${std}${see || go ? `<div class="ss-g">${see}${go}</div>` : ''}</div>`;
+  }
+  // 4 枚のカード (smartcards.js) に渡す材料
+  const cardData = pl => ({ A, v: pl.view, rows: rowsOf(pl), open: pl.st().road ?? null, detail: r => detail(pl, r), act: pl.act, withWord: k => w(k), few: FEW });
+  // 書き直しても、押していた所にフォーカスを残す
+  function redo(pl, slot, html) {
+    const el = pl.root()?.querySelector(`[data-slot="${slot}"]`); if (!el || !pl.view) return;
+    const on = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset : null;
+    el.innerHTML = html(cardData(pl)); if (on && on.a) el.querySelector(`[data-a="${on.a}"][data-i="${on.i}"]`)?.focus({ preventScroll: true });
+  }
+  // 段階の表だけを書き直す (再生と、ほかのカードはそのまま)
+  const redoSteps = pl => redo(pl, 'steps', c => root.SmartCards.stepsTable(c));
   // 下の再生。分析のモーダルが同じ中身を出している間、「最新」には作らない (id と再生は 1 つ)
   const replayCard = pl => pl === places.now && modal() && !modal().stops ? '' : `<div class="card sm-rep" data-k="replay">${replayBody(pl)}</div>`;
   function replayBody(pl) {
@@ -842,8 +866,31 @@
     const toks = alt === null ? mine.toks : crossLists(pl)[alt];
     // 同じ 1 本の同じ手順なら、続きから (描き直しや、上に画面を重ねても、位置を失わない)
     if (pl.player && pl.player.key === key) A.resume(pl.player.p);
-    else pl.player = { key, p: A.player(alt === null ? mine : { base: v.cross.base, toks }) };
-    return `<div id="rvplay">${alt === null ? '' : `<div class="row"><span class="label grow">${w('replays')[alt]}</span><button class="pill" data-a="smBack">${w('back')}</button></div>`}<canvas id="cv" class="cube drag" data-v="cv"></canvas>${alt === null ? '' : `<div class="alg" id="algline" style="font-size:13px;margin-bottom:10px">${A.algHtml(toks)}</div>`}${A.playRow()}</div>`;
+    else {
+      const real = alt === null, p = A.player(real ? { ...mine, rest: v.a.moves.map((mv, i) => i ? Math.max(0, (v.rec.t[mv.to] - v.rec.t[v.a.moves[i - 1].to]) / 1000 - mine.dur[i]) : 0) } : { base: v.cross.base, toks });
+      pl.player = { key, p }; if (real) alive(pl, p);
+    }
+    const tilt = alt === null && !!pl.player.p.tilt, on = tilt && root.SmartView.replayTilt();
+    return `<div id="rvplay">${alt === null ? '' : `<div class="row"><span class="label grow">${w('replays')[alt]}</span><button class="pill" data-a="smBack">${w('back')}</button></div>`}${alt === null ? `<div class="rp-h"><span class="rp-s"></span><b class="rp-c"></b>${tilt ? `<button class="pill${on ? ' on' : ''}" data-a="smTiltPlay" aria-pressed="${on}">${w('gyro')}</button>` : '<span></span>'}</div>` : ''}<canvas id="cv" class="cube drag" data-v="cv"></canvas>${alt === null ? '<div class="rp-m"></div>' : `<div class="alg" id="algline" style="font-size:13px;margin-bottom:10px">${A.algHtml(toks)}</div>`}${A.playRow()}</div>`;
+  }
+  // 自分の手順の再生に、実際の時計・段階の名前・手順の流れと、手の傾きを付ける
+  function alive(pl, p) {
+    const v = pl.view, { rec, a, m } = v, hold = root.SmartHold && root.SmartHold.read(rec), T = i => i < 0 ? 0 : rec.t[a.moves[i].to], n = a.moves.length;
+    const spans = []; a.res.at.forEach((end, k) => { const from = k ? a.res.at[k - 1] : 0, to = Math.min(end, rec.t.length); if (!isFinite(from) || to <= from) return; if (k === 1 && isFinite(end)) m.list.forEach(q => { if (!q.with) spans.push({ k, from: q.from, to: q.to, name: w('pairN')(q.n === undefined ? m.list.indexOf(q) + 1 : q.n + 1) }); }); else spans.push({ k, from, to, name: A.STEPS()[k] }); });
+    // いまの時刻 (ミリ秒): 手と手の間は、その間の長さどおりに進む
+    const now = () => p.i >= n ? T(n - 1) : p.t > 0 ? T(p.i) - p.dur[p.i] * 1000 * (1 - p.t) : p.playing && p.wait > 0 && p.i ? Math.max(T(p.i - 1), T(p.i) - (p.dur[p.i] + p.wait) * 1000) : T(p.i - 1);
+    let last = null, box = null;
+    p.tilt = hold && hold.tilt;
+    if (p.tilt) { const L = root.SmartView.LOOK; A.lookFrom(root.SmartView.replayTilt() ? L : null); }
+    p.view = look => {
+      const root0 = document.querySelector('#rvplay'), t = now(), at = Math.min(p.i, n - 1), s = spans.find(q => a.moves[at].from >= q.from && a.moves[at].from < q.to) || spans[spans.length - 1], el = root0 && root0.querySelector('.rp-m');
+      if (el && s) {
+        root0.querySelector('.rp-c').textContent = A.fmtT(t / 1000);
+        if (last !== s || box !== el) { last = s; box = el; const h = root0.querySelector('.rp-s'); h.textContent = s.name; h.style.color = A.COLORS[s.k]; el.innerHTML = algText(movesOf({ view: v }).filter(q => q.from >= s.from && q.from < s.to)); }
+        el.querySelectorAll('span').forEach(e => { const i = +e.dataset.m; e.className = i < p.i ? 'past' : i === p.i && (p.playing || p.t > 0) ? 'on' : ''; });
+      }
+      return p.tilt && root.SmartView.replayTilt() ? { rot: root.SmartView.turned(look.yaw, look.pitch, p.tilt(t)) } : null;
+    };
   }
   // ---- 最短のクロスを探し始める時 ----
   function start(pl) { const c = pl.view && pl.view.cross; if (c) c.r = ask(c.key, c.base); }
@@ -864,12 +911,12 @@
     for (const pl of Object.values(places)) {
       const c = pl.view && pl.view.cross; if (!c || c.key !== key || !pl.root()) continue;
       c.r = results.get(key) || (job && job.key === key ? job.r : c.r);
-      redoRoad(pl);
+      redoSteps(pl); redo(pl, 'moves', d => root.SmartCards.movesBody(d));   // 手数のカードは、クロスの標準が最短の手数
     }
   }
 
   // ---- 中身 ----
-  // どれだけ (タイムと競走)、なぜ (原因の表)、どこで (時間の道)、手順の再生。v は look の結果、go は開いた直後の動きを付けるか
+  // タイムと競走、数字の札、ひとこと、4 枚のカード、手順の再生。広い画面では 2 列になる。v は look の結果、go は開いた直後の動きを付けるか
   function content(pl, name, v, x, go) {
     const { rec, a, m } = v;
     // 別の 1 本に移ったら、探し始める予約も途中の計算も取り消す
@@ -883,10 +930,13 @@
     // 下の再生に並べた手順は、同じ 1 本の間だけ
     const st = pl.st(); if (st.altKey !== rec.k || st.alt != null && !(view.cross && crossLists(pl)[st.alt])) st.alt = null; st.altKey = rec.k;
     view.saving = savings(rec, a, m, v.h, null); view.head = v.base ? null : headline(view, view.saving);
+    // 出た形と、その形で選んでいる手順の手数。いつもの手数
+    view.found = casesOf(rec, a, m.list); view.lens = chosen(view.found); Object.assign(view, usualMoves(v.h, v.base));
     // クロスを開いていればすぐ、そうでなければ、しばらく見ていたら探し始める
     if (st.road === 0 && !covered(pl)) start(pl); else later(pl);
     const latest = isLatest(x);
-    return `<div class="sm-4"><div class="sm-cols"><div class="card sm-head">${timeRow(v, x, latest, go)}${raceHtml(name, v, x, { latest, moving: go, end: flowButton(pl) })}${flowNote(pl)}</div>${resultCard(pl, v)}${roadCard(pl)}${replayCard(pl)}</div></div>`;
+    const cards = root.SmartCards, data = cardData(pl);
+    return `<div class="sm-4"><div class="sm-cols"><div class="sm-col"><div class="card sm-head"><div class="sm-cap">${w('cap')(latest)}</div>${timeRow(v, x, latest, go)}${raceHtml(name, v, x, { latest, moving: go })}</div><div>${notes(pl)}${flowNote(pl)}</div>${resultCard(pl, v)}${cards.steps(data)}</div><div class="sm-col">${cards.f2l(data)}${cards.speed(data)}${cards.moves(data)}${replayCard(pl)}</div></div></div>`;
   }
   // 分析のモーダルの中身
   function page(rec, a, x) {
@@ -930,9 +980,9 @@
     smSmooth(_, el) { const pl = placeOf(el); if (!pl) return; const st = pl.st(); st.smooth = !st.smooth; pl.redraw(); },
     smGo(step) { leave(); A.openList(step); },
     smAlg(v) { leave(); A.openCase(Math.floor(v / 100), v % 100); },
-    smRoad(k, el) { const pl = placeOf(el); if (!pl || !pl.view) return; const st = pl.st(); st.road = st.road === k ? null : k; if (st.road === 0) start(pl); redoRoad(pl); },
-    // 原因の表のマス: 時間の道の、その段階の内訳を開いて見せる
-    smCell(k, el) { const pl = placeOf(el); if (!pl || !pl.view || !pl.root()?.querySelector('.sm-road')) return; pl.st().road = k; if (k === 0) start(pl); redoRoad(pl); const b = pl.root().querySelector(`.rd-st[data-i="${k}"]`); if (b) { b.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); b.focus({ preventScroll: true }); } },
+    smRoad(k, el) { const pl = placeOf(el); if (!pl || !pl.view) return; const st = pl.st(); st.road = st.road === k ? null : k; if (st.road === 0) start(pl); redoSteps(pl); },
+    // 再生の傾きを、出す・出さない
+    smTiltPlay(_, el) { const V = root.SmartView, on = !V.replayTilt(); V.replayTilt(on); A.lookFrom(on ? V.LOOK : null); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); A.paint(); },
     // 止まった場面を、その場面から開く
     smScene(i, el) { const pl = placeOf(el); if (pl && pl.view) root.SmartStops.at(pl.view.x, i, pl === places.modal); }
   };
@@ -953,14 +1003,9 @@
   root.SmartCoach = {
     init(a) {
       A = a; Object.assign(a.ACT, ACT);
-      // 道の内訳は、外を押すと閉じる
-      document.addEventListener('click', e => {
-        if (!document.querySelector('.rd-pop') || e.target.closest('.rd-pop, [data-a="smRoad"], [data-a="smCell"]')) return;
-        for (const pl of Object.values(places)) if (pl.view && pl.root() && pl.st().road != null) { pl.st().road = null; setTimeout(() => { if (pl.st() && pl.st().road == null) redoRoad(pl); }); }
-      });
-      try { if (localStorage.getItem(TODO)) catchUp(3000); } catch (e) { /* 読めなければ、作らずに進む */ }   // 前に作りかけた要約の続き
+      try { if (localStorage.getItem(TODO) || !localStorage.getItem(HELD)) catchUp(3000); } catch (e) { /* 読めなければ、作らずに進む */ }   // 前に作りかけた要約の続き
     },
-    page, closed, keep, shrink, catchUp, summaries, badge, sparkles, paint: paintAll, title, oneLine,
+    page, closed, keep, shrink, catchUp, summaries, skipped, badge, sparkles, paint: paintAll, title, oneLine,
     // グラフの画面の分析 (smartstats.js) も使う
     usable, bar, quantile,
     kit: { num, count, settle, table, run, practice, latest, away, prepare: rec => { headline(look(rec)); } },

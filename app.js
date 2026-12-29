@@ -195,22 +195,25 @@
   // 直前の 1 本の段階を出すか。キューブで計った記録は、切り替えがオフでも出す
   const splitShown = () => splitOn() || Smart.has(S.times[0]);
   function parts(x) { const p = x && x.sp; if (!Array.isArray(p) || p.length !== 3) return null; const a = [0, ...p, x.t]; return a.every((v, i) => typeof v === 'number' && isFinite(v) && (!i || v >= a[i - 1])) ? [0, 1, 2, 3].map(i => a[i + 1] - a[i]) : null; }
+  // 飛ばした OLL・PLL (0 秒か、要約で分かるもの)。平均・最速・いつもとの差には入れない
+  const skipped = (x, p, k) => k > 0 && (p[k] < 0.005 || Smart.skipped(x, k));
+  const partsIn = list => { const all = list.map(x => [x, parts(x)]).filter(v => v[1]); return [0, 1, 2, 3].map(k => all.filter(([x, p]) => !skipped(x, p, k)).map(v => v[1][k])); };
   const splitBar = p => { const all = p.reduce((a, b) => a + b, 0) || 1; return `<div class="spbar" aria-hidden="true">${p.map((v, i) => `<i style="--c:${COLORS[i]};width:${v / all * 100}%"></i>`).join('')}</div>`; };
   // 1 本ぶん。それより前の 12 回 (5 回以上あるとき) の平均との差もつける
   function splitRow(i) {
     const p = parts(S.times[i]); if (!p) return '';
-    const past = S.times.slice(i + 1).filter(x => isFinite(eff(x))).map(parts).filter(Boolean).slice(0, 12);
-    return `<div class="splits${S.times[i].re ? ' race' : ''}">${splitBar(p)}<div class="spcols">${p.map((v, k) => { const d = past.length >= 5 ? v - mean(past.map(q => q[k])) : null; return `<div style="--c:${COLORS[k]}"><b>${STEPS()[k]}</b><span>${fmt(v)}</span>${d == null ? '' : Math.abs(d) < 0.005 ? '<small>±0.00</small>' : `<small class="${d <= 0 ? 'good' : ''}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</small>`}</div>`; }).join('')}</div></div>`;
+    const past = partsIn(S.times.slice(i + 1).filter(x => isFinite(eff(x)) && parts(x)).slice(0, 12));
+    return `<div class="splits${S.times[i].re ? ' race' : ''}">${splitBar(p)}<div class="spcols">${p.map((v, k) => { const skip = skipped(S.times[i], p, k), d = !skip && past[k].length >= 5 ? v - mean(past[k]) : null; return `<div style="--c:${COLORS[k]}"><b>${STEPS()[k]}</b><span>${fmt(v)}</span>${skip ? `<small>${k < 2 ? '—' : lang() === 'ja' ? 'スキップ' : 'skipped'}</small>` : d == null ? '' : Math.abs(d) < 0.005 ? '<small>±0.00</small>' : `<small class="${d <= 0 ? 'good' : ''}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</small>`}</div>`; }).join('')}</div></div>`;
   }
   function splitCard() {
     if (!canSplit()) return '';
-    const list = statsData().map(parts).filter(Boolean);
+    const data = statsData(), list = data.map(parts).filter(Boolean), cols = partsIn(data);
     if (!list.length) return S.split ? `<div class="card"><div class="label">${T('sp')}</div><div class="small muted" style="margin-top:4px">${T('spNone')}</div></div>` : '';
-    const m = [0, 1, 2, 3].map(k => mean(list.map(p => p[k]))), all = m.reduce((a, b) => a + b, 0) || 1;
+    const m = cols.map(l => l.length ? mean(l) : 0), all = m.reduce((a, b) => a + b, 0) || 1;
     // ムラ: 平均と、速いほうから 4 分の 1 の平均との差
-    const gap = m.map((v, k) => v - mean(list.map(p => p[k]).sort((a, b) => a - b).slice(0, Math.ceil(list.length / 4)))), g = gap.indexOf(Math.max(...gap));
+    const gap = m.map((v, k) => cols[k].length ? v - mean([...cols[k]].sort((a, b) => a - b).slice(0, Math.ceil(cols[k].length / 4))) : 0), g = gap.indexOf(Math.max(...gap));
     return `<div class="card"><div class="row"><div class="label grow">${T('sp')}</div><span class="small muted">${F('spN', list.length)}</span></div>${splitBar(m)}
-      <div class="sptable"><span></span><b>${T('spMean')}</b><b>${T('spShare')}</b><b>${T('spBest')}</b>${m.map((v, k) => `<span style="color:${COLORS[k]}">${STEPS()[k]}</span><i>${fmt(v)}</i><i>${Math.round(v / all * 100)}%</i><i>${fmt(Math.min(...list.map(p => p[k])))}</i>`).join('')}</div>
+      <div class="sptable"><span></span><b>${T('spMean')}</b><b>${T('spShare')}</b><b>${T('spBest')}</b>${m.map((v, k) => `<span style="color:${COLORS[k]}">${STEPS()[k]}</span><i>${fmt(v)}</i><i>${Math.round(v / all * 100)}%</i><i>${cols[k].length ? fmt(Math.min(...cols[k])) : '—'}</i>`).join('')}</div>
       ${list.length >= 8 && gap[g] >= 0.05 ? `<div class="row" style="margin-top:10px"><div class="grow small">${F('spGap', STEPS()[g], gap[g].toFixed(2))}</div><button class="pill" data-a="spGo" data-i="${g}" style="--c:${COLORS[g]}">${T('spGo')}</button></div>` : ''}</div>`;
   }
 
@@ -836,7 +839,7 @@
     const cv = $('#cv');
     if (cv && P) {
       const [ctx, w, h] = fit(cv), v = P.fixed || VW.cv;
-      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], yellowTop: P.yellowTop, anim: P.t > 0 && P.i < P.toks.length && !(P.dur && calm.matches) ? { ...P.toks[P.i], t: ease(P.t) } : null };
+      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], yellowTop: P.yellowTop, ...(P.view && P.view(v)), anim: P.t > 0 && P.i < P.toks.length && !(P.dur && calm.matches) ? { ...P.toks[P.i], t: ease(P.t) } : null };
       if (P.e.id) Z.draw3d(ctx, P.ev, P.cur, w, h, o); else C.draw(ctx, P.cur, w, h, o);
       const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
       document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && (P.playing || P.step) ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
@@ -1280,7 +1283,7 @@
     if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3 || race || R.tail || R.sweep || swept || R.lap || lapped) tick();
     R.tail = race;
     // 手順の再生。step は 1 手だけの送り (1) と戻し (-1)、wait は動き出す前に最初の形を見せておく秒数
-    if (P && P.playing && P.wait > 0) P.wait -= dt;
+    if (P && P.playing && P.wait > 0) { P.wait -= dt; if (P.view) paint(); }
     else if (P && P.step < 0) { P.t = Math.max(0, P.t - dt / 0.38); if (!P.t) P.step = 0; paint(); }
     else if (P && (P.playing || P.step)) {
       P.t += dt / (P.step ? 0.38 : P.dur ? P.dur[P.i] : 0.3);
@@ -1641,6 +1644,8 @@
 
   // スマホの「戻る」: 開いているものを 1 段ずつ閉じ、計測の画面まで戻ったら、次でアプリを出る。
   // 段の数だけ履歴を積んでおく。触れる前に積んだ履歴は Chrome が「戻る」で飛ばすので、指を離したあとにそろえる
+  // 画面の位置は自分で戻す。ブラウザに任せると、ページごと送る作り (iPhone のホーム画面) で、戻ったあとに古い位置へ送り直される
+  try { history.scrollRestoration = 'manual'; } catch (e) { /* 使えなければ、そのまま */ }
   let step = (history.state && history.state.step) || 0, moving = false;
   const depth = () => (U.view ? 1 : Daily.on(scr) ? 2 : 0) + (U.modal ? 1 : 0) + (R.insp || R.ph || M.ph === 3 ? 1 : 0) + (from() ? from().d : 0) + Smart.depth();
   function syncBack() {
@@ -1675,6 +1680,7 @@
     openList(step) { leaveFor(false); U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
     // ふり返りの再生は、練習の手順の再生をそのまま使う。作ったものは、getP で見分けて resume で戻せる (分析を重ねて閉じても続きから)
     player(p) { P = { ...p, e: THREE, yellowTop: false, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: C.clone(p.base) }; VW.cv = { yaw: -38, pitch: 28 }; return P; },
+    lookFrom(v) { VW.cv = v ? { yaw: v.yaw, pitch: v.pitch } : { yaw: -38, pitch: 28 }; },   // 再生のキューブを見る向き
     getP: () => P, resume(p) { P = p; },
     pause() { if (P) { P.playing = false; P.step = 0; P.wait = 0; } },
     jump(i) { if (!P) return; P.playing = false; P.step = 0; P.wait = 0; seek(i); render0(); } });

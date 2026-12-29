@@ -604,6 +604,7 @@
   // smartview.js、smartdrill.js、smartcoach.js、smartstats.js が使うもの
   const core = { C, FACES, AXIS, NEED, TILT, NORMALS, POS, PAUSE, htm, span, readMoves, analyze, playerOf, regripStats, SOLVED, keyOf, fits, stages, reduce, invert, tokOf, mapOf, undo, timesOf, fill, recKey: x => recKey(x), lang: () => A.lang(), get app() { return A; }, get cur() { return cur; }, get conn() { return conn; } };
   root.Smart = {
+    skipped: (x, k) => !!Coach() && Coach().skipped(x, k),   // 飛ばした OLL・PLL か
     init(a) {
       A = a; Object.assign(a.ACT, ACT);
       if (View()) View().init(a); if (Drill()) Drill().init(a); if (Coach()) Coach().init(a); if (Stats()) Stats().init(a); if (Stops()) Stops().init(a);

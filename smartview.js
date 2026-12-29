@@ -148,6 +148,9 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && A && on()) { flush(); draw(); } });
 
   root.SmartView = {
+    // 再生で使う: 見る向き (度) に、手の傾き q を重ねた行列。その向きの初めの値と、傾きを出すかの設定
+    LOOK, turned: (yaw, pitch, q) => matrix(mul(mul(axis(0, pitch), axis(1, yaw)), q)),
+    replayTilt(v) { if (v !== undefined) set({ replay: v }); return get().replay ?? !calm.matches; },
     init(a) { A = a; Object.assign(a.ACT, ACT); },
     on,
     attach(caps) { gyroCap = !!caps.gyroscope; flush(); },
