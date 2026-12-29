@@ -51,15 +51,16 @@
       rndFromKnown: k => `From your ${k} learned cases`, rndThis: (t, a, n) => `This ${t} ・ mean ${a} (${n})`, rightAns: t => `Right  ${t} s`, wrongAns: n => `Wrong → ${n}`, secs: t => `${t} s`,
       past: (a, t) => `You, ${a}: ${t}`, faster: d => `${d} s faster!`, slower: d => `${d} s short`, impInfo: (n, d) => `${n} solves in this file${d ? ` (latest ${d})` : ''}`, csSkip: n => `. Skipped ${n} that could not be read`, csDone: (n, k, slim) => `Imported ${n} solves (${k} new sessions)${slim ? '. Older scrambles were left out to save space' : ''}`, sessDelAsk: n => n ? `Delete this session and its ${n} solves? This cannot be undone.` : 'Delete this session?', sub: g => `Sub-${g}`, goalHit: (g, k) => k === 'single' ? `Sub-${g} reached!` : `Sub-${g} ${k}!`, mv: n => `${n} moves`, under: (k, n) => `${k} of the last ${n} were under`, pbUp: d => ev().moves ? `${Math.round(d)} moves off my best` : `${d} s off my best`, remUp: (a, d) => `${d} s faster than ${a}`, shareText: (t, pb) => `${S.now.ev === '333' ? '' : evName() + ' '}${pb ? 'New personal best' : 'Solved'}: ${t}${t.includes(':') ? '' : ev().moves ? ' moves' : ' s'} on Kyuburu Timer!` }
   };
-  const THEMES = [['sumi', '墨', 'Sumi'], ['hai', '灰', 'Grey'], ['kami', '紙', 'Paper'], ['umi', '海', 'Sea'], ['mori', '森', 'Forest'], ['sakura', '桜', 'Sakura']];
+  const THEMES = [['sumi', '墨', 'Sumi'], ['hai', '灰', 'Grey'], ['kami', '紙', 'Paper'], ['umi', '海', 'Sea'], ['mori', '森', 'Forest'], ['sakura', '桜', 'Sakura'], ['hoshi', '星', 'Stars']];
   // テーマごとのキューブの色 (白, 赤, 緑, 黄, 橙, 青)
-  const STICKERS = {sumi: ["#dcd7ba", "#c34043", "#76946a", "#c0a36e", "#d27e5a", "#7e9cd8"], hai: ["#f4f4f5", "#e5383b", "#2fbf5b", "#ffd60a", "#ff8a1f", "#2f7bf6"], kami: ["#ffffff", "#c8382f", "#3f8f4a", "#e6b422", "#e07b28", "#2e5fa8"], umi: ["#f2fbff", "#ff6b5e", "#2fc49a", "#ffd166", "#ff9f43", "#3fb2ff"], mori: ["#f1eedc", "#c9443d", "#6fbf4a", "#e9c53b", "#e2853a", "#4f8fc9"], sakura: ["#fffafa", "#e0527a", "#8fbf7a", "#f5d76e", "#f6a56b", "#7fa8e0"]};
+  const STICKERS = {sumi: ["#dcd7ba", "#c34043", "#76946a", "#c0a36e", "#d27e5a", "#7e9cd8"], hai: ["#f4f4f5", "#e5383b", "#2fbf5b", "#ffd60a", "#ff8a1f", "#2f7bf6"], kami: ["#ffffff", "#c8382f", "#3f8f4a", "#e6b422", "#e07b28", "#2e5fa8"], umi: ["#f2fbff", "#ff6b5e", "#2fc49a", "#ffd166", "#ff9f43", "#3fb2ff"], mori: ["#f1eedc", "#c9443d", "#6fbf4a", "#e9c53b", "#e2853a", "#4f8fc9"], hoshi: ["#f3f5ff", "#f0566e", "#3fc79a", "#ffd97a", "#ff9d5c", "#5b8cff"], sakura: ["#fffafa", "#e0527a", "#8fbf7a", "#f5d76e", "#f6a56b", "#7fa8e0"]};
   const stickers = () => STICKERS[S.theme] || STICKERS.sumi;
   const desk = matchMedia('(hover: hover) and (pointer: fine)');
   const colors = new Map();
   function applyTheme() {
     const theme = THEMES.some(t => t[0] === S.theme) ? S.theme : 'sumi';
     if (document.documentElement.dataset.theme !== theme) { document.documentElement.dataset.theme = theme; colors.clear(); }
+    if (window.Sky) Sky.set(theme === 'hoshi');
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   }
   const lang = () => S.lang || ((navigator.language || 'en').toLowerCase().startsWith('ja') ? 'ja' : 'en');
@@ -304,6 +305,7 @@
   const shown = new Map();
   function rolls(root) {
     root.querySelectorAll(ROLLS).forEach(el => {
+      if (el.closest('.sms-now')) return;   // 「最新」の数字は、1 本を移るときに別に数え上げる
       const p = el.parentElement, of = p.dataset.i ?? p.querySelector(':scope > b')?.textContent.replace('✓ ', '') ?? el.closest('.card')?.querySelector('canvas')?.id ?? el.closest('.sheet')?.querySelector('.dnav b')?.textContent;
       const key = [S.cur, U.view, p.className.split(' ')[0], of, [...p.children].indexOf(el)].join('|'), v = el.textContent, old = shown.get(key);
       shown.set(key, v); if (old !== undefined && old !== v) Draw.roll(el, old);
@@ -375,8 +377,9 @@
     if (!S.times.length) return `<div class="row"><div class="h grow">${T('times')}</div></div><p class="muted" style="text-align:center;margin-top:60px">${T('noTimes')}</p>${Backup.on() ? '' : `<button class="btn" data-a="dMoveOpen" style="margin-top:28px">${Backup.t('restore')}</button>`}`;
     const b = bestOf(), idx = S.times.map((x, i) => i);
     if (U.sort) idx.sort((p, q) => eff(S.times[p]) - eff(S.times[q]));
-    // キューブの手の控えがある記録には、分析を開く印を重ねる
-    const mark = (i, x, html) => Smart.has(x) ? `<div class="cellw">${html}<button class="cellmark" data-a="review" data-i="${i}" aria-label="${Smart.markLabel(show(x))}"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 10.5L4 7H6L8 3.5H10.5"/></svg></button></div>` : html;
+    // キューブの手の控えがある記録には、分析を開く印 (きらめき) を重ねる。小さい星は、段階の自己最速が出た回
+    const spark = Smart.sparkles();
+    const mark = (i, x, html) => { if (!Smart.has(x)) return html; const s = spark(x); return `<div class="cellw">${html}<button class="cellmark" data-a="review" data-i="${i}" aria-label="${Smart.markLabel(show(x), s)}">${Smart.star(s)}</button></div>`; };
     const cell = (i, nd) => { const x = S.times[i]; return mark(i, x, `<button class="cell ${nd ? 'nd' : ''} ${eff(x) === b ? 'best' : ''} ${x.pen === 2 ? 'dnf' : ''} ${show(x).length > 7 ? 'long' : ''}" data-a="time" data-i="${i}"><b>${show(x)}</b><span>${dayText(x.at)}</span></button>`); };
     const list = idx.slice(0, 400), sum = [[T('best'), fmt(b)], [aoName(n1()).toUpperCase(), fmt(ao(n1()))], ['AO12', fmt(ao(12))], [T('count'), S.times.length]];
     let body = '';
@@ -1007,6 +1010,7 @@
     const away = R.insp || R.ph > 0;
     if (away) { R.lap = null; Draw.hush(); }   // 下見と計測の間は、動きを持ちこまない
     document.body.classList.toggle('away', away);
+    if (window.Sky) Sky.state(R.ph === 3, R.ph === 0 && R.fresh && R.pb);
     document.body.classList.toggle('insp', R.insp && R.ph === 0);
     const ring = $('.ring'), clock = $('#clock'), hint = $('#hint');
     let pb = false;
@@ -1178,6 +1182,8 @@
       el.dataset.r = rad; el.hidden = Math.hypot(Math.max(cx - b.left, b.right - cx), Math.max(cy - b.top, b.bottom - cy) - 2) > rad;
     }
   }
+  // 星のテーマの目盛り: 5 つごとに四方へ光る星、間は小さな星
+  const starTick = (ctx, r, five) => { ctx.beginPath(); if (!five) { ctx.arc(0, -r + 5, 1.25, 0, 7); ctx.fill(); return; } const y = -r + 6; ctx.moveTo(0, y - 7); ctx.quadraticCurveTo(.7, y - .7, 5, y); ctx.quadraticCurveTo(.7, y + .7, 0, y + 7); ctx.quadraticCurveTo(-.7, y + .7, -5, y); ctx.quadraticCurveTo(-.7, y - .7, 0, y - 7); ctx.fill(); };
   function drawRing(tone, iTone, e, inI, race, ready, pb) {
     const cv = $('#ring'); if (!cv) return;
     const [ctx, w] = fit(cv), c = w / 2, { r, s } = pb ? pbSize(cv, c - PB.pad) : { r: c - 6, s: 1 }, t = now() / 1000, TAU = Math.PI * 2;
@@ -1198,6 +1204,7 @@
       const lit = inI ? (e >= 15 ? 0.35 + 0.3 * Math.sin(t * 10) : i >= 60 - left ? 1 : 0.12) : R.ph === 2 || ready ? 1 : R.ph === 1 ? (i < hold * 60 ? 1 : 0.15) : R.ph === 3 ? Math.min(Math.max(1 - ((sweep - i + 60) % 60) / 24, 0.15), 1) : 0.22;
       ctx.save(); ctx.translate(c, c); ctx.rotate(i * TAU / 60); ctx.globalAlpha = lit;
       if (xmas) [ctx.fillStyle, ctx.globalAlpha] = H.bulb(i);
+      if (!xmas && S.theme === 'hoshi') { ctx.globalAlpha = Math.min(1, lit * 1.5 + .06); starTick(ctx, r, i % 5 === 0); ctx.restore(); continue; }
       ctx.beginPath(); if (xmas) ctx.roundRect(-1.5, -r, 3, i % 5 === 0 ? 12 : 8, 1.5); else ctx.roundRect(-1, -r, 2, i % 5 === 0 ? 12 : 7, 1); ctx.fill(); ctx.restore();
     }
     // 1 周の明るさ: 通った直後がいちばん明るく、TAIL かけて落ち着く
@@ -1666,8 +1673,9 @@
     practiced(id, t, a) { M.id = id; M.val = t; S.ptimes.unshift({ id, t, at: Math.floor(Date.now() / 1000), a }); save(); buzz(25); render0(); },
     openCase(step, i) { leaveFor(true); U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); ACT.case(i); },
     openList(step) { leaveFor(false); U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
-    // ふり返りの再生は、練習の手順の再生をそのまま使う
-    player(p) { P = { ...p, e: THREE, yellowTop: false, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: C.clone(p.base) }; VW.cv = { yaw: -38, pitch: 28 }; },
+    // ふり返りの再生は、練習の手順の再生をそのまま使う。作ったものは、getP で見分けて resume で戻せる (分析を重ねて閉じても続きから)
+    player(p) { P = { ...p, e: THREE, yellowTop: false, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: C.clone(p.base) }; VW.cv = { yaw: -38, pitch: 28 }; return P; },
+    getP: () => P, resume(p) { P = p; },
     pause() { if (P) { P.playing = false; P.step = 0; P.wait = 0; } },
     jump(i) { if (!P) return; P.playing = false; P.step = 0; P.wait = 0; seek(i); render0(); } });
   Backup.init(app, Daily.acct);

@@ -18,13 +18,13 @@
       macT: 'MAC アドレスを入力してください', macNote: '自動で取れませんでした。Android の Chrome では、chrome://flags の「Experimental Web Platform features」を Enabled にすると自動で取れることがあります。手で調べるときは chrome://bluetooth-internals の Devices に出ます。', macBad: '2 桁ずつ 6 組 (例 AA:BB:CC:DD:EE:FF) で入力してください。', ok: '決定',
       name: '機器名', batt: '電池', state: 'いまの状態', wrong: '展開図が手もとのキューブと違うときは、キューブをそろえてから、下のボタンを押してください。', reset: 'そろった状態として覚え直す', left: 'しばらく離れていたので、\n接続を切りました', other: 'ほかのスマホにつながっていませんか？', resetAsk: 'キューブは本当にそろっていますか？ いまの状態を「そろった状態」としてキューブに覚えさせます。', resetFail: '覚え直せませんでした', cut: '接続を切る',
       reading: 'キューブを読んでいます', lost: 'キューブの接続が切れました', lostRun: '接続が切れました\n画面を押してストップ', ready: '回すとスタート', readyDaily: '画面を押してスタート', next: m => `次の手 ${m}`, undo: m => `戻す: ${m}`, solveFirst: '一度そろえてから\n回し直してください',
-            just: 'つながりました', mark: t => `${t} の分析を開く`, low: n => `キューブの電池が\n残り ${n}% です`, cubeB: n => `キューブ（電池 ${n}%）` },
+            just: 'つながりました', mark: t => `${t} の分析を開く`, markBest: '（段階の最速が出ました）', low: n => `キューブの電池が\n残り ${n}% です`, cubeB: n => `キューブ（電池 ${n}%）` },
     en: { title: 'Smart cube', review: 'Analysis', loading: 'Getting ready…', busy: 'Connecting…', pick: 'Select your cube', adv: 'Reading advertisements…', verify: 'Verifying connection…', testing: a => `Testing address (${a})…`,
       stop: 'Cancel', failed: 'Could not connect', retry: 'Try again', noLib: 'Could not load the Bluetooth parts. Try again while online', press: 'Please press again', not3: 'Please connect a 3×3 cube',
       macT: 'Enter the MAC address', macNote: 'It could not be read automatically. In Chrome on Android, enabling "Experimental Web Platform features" in chrome://flags may help. You can look it up under Devices in chrome://bluetooth-internals.', macBad: 'Six pairs of characters, like AA:BB:CC:DD:EE:FF.', ok: 'OK',
       name: 'Device', batt: 'Battery', state: 'Current state', wrong: 'If this picture does not match your cube, solve the cube and press the button below.', reset: 'Remember this as solved', left: 'Disconnected while\nyou were away', other: 'Is it connected to another phone?', resetAsk: 'Is your cube really solved? It will remember the current state as solved.', resetFail: 'Could not reset', cut: 'Disconnect',
       reading: 'Reading the cube', lost: 'Cube disconnected', lostRun: 'Disconnected\nTap to stop', ready: 'Turn to start', readyDaily: 'Tap to start', next: m => `Next ${m}`, undo: m => `Undo: ${m}`, solveFirst: 'Solve the cube,\nthen scramble again',
-            just: 'Connected', mark: t => `Analysis of ${t}`, low: n => `Cube battery is\ndown to ${n}%`, cubeB: n => `Cube (battery ${n}%)` }
+            just: 'Connected', mark: t => `Analysis of ${t}`, markBest: ' (best step time yet)', low: n => `Cube battery is\ndown to ${n}%`, cubeB: n => `Cube (battery ${n}%)` }
   };
   let A = null;
   const w = k => W[A.lang()][k];
@@ -513,7 +513,9 @@
   }
 
   // ---- ふり返り ----
-  const button = (i, cls = 'pill') => has(A.S.times[i]) ? `<button class="${cls} rv" data-a="review" data-i="${i}">${w('review')}</button>` : '';
+  // 分析の印のきらめき (4 つ角の星)。small は小さい星も添える。ボタンは大きい星だけなので、その分に切りつめる
+  const star = small => `<svg class="sm-star" viewBox="${small === undefined ? '.5 2.5 12 12' : '0 0 16 16'}" aria-hidden="true"><path d="M6.5 2.5C7.2 6.8 8.2 7.8 12.5 8.5 8.2 9.2 7.2 10.2 6.5 14.5 5.8 10.2 4.8 9.2.5 8.5 4.8 7.8 5.8 6.8 6.5 2.5Z"/>${small ? '<path d="M13 .8c.3 1.8.7 2.2 2.5 2.5-1.8.3-2.2.7-2.5 2.5-.3-1.8-.7-2.2-2.5-2.5 1.8-.3 2.2-.7 2.5-2.5Z"/>' : ''}</svg>`;
+  const button = (i, cls = 'pill') => has(A.S.times[i]) ? `<button class="${cls} rv" data-a="review" data-i="${i}">${star()}${w('review')}</button>` : '';
   const recordOf = x => x && readMoves().find(r => r.k === recKey(x));
   // 手の番号 from から to の手前まで。考えた = 最初の手までの間 + 途中で 0.6 秒を超えて止まった分、回した = 残り
   function span(rel, from, to) {
@@ -566,7 +568,7 @@
     const rec = recordOf(x); if (!rec) return;
     if (Coach()) Coach().closed();
     if (Stops()) Stops().closed();
-    A.U.modal = { type: 'review', ...at }; A.player(playerOf(rec, analyze(rec)));
+    A.pause(); A.U.modal = { type: 'review', ...at };   // 再生の材料は、「手順の再生」を開いたときに作る
     A.renderModal(); A.paint(); document.querySelector('#modal').scrollTop = 0;
   }
   // 「止まった場面」を開いているときの、その 1 本
@@ -620,7 +622,9 @@
     attach, view, press, draw, ended, closed, has, button, oneLine, fromFacelets, handStart, battery, mine, merge,
     // 仕分けを選ばずに、記録の分析を開く
     open: (x, stops) => openReview(x, stops ? { x, stops } : { x }),
-    markLabel: time => w('mark')(time),
+    markLabel: (time, best) => w('mark')(time) + (best ? w('markBest') : ''), star,
+    // 記録の画面の小さい星: 段階の自己最速が出た回かを答える関数
+    sparkles: () => Coach() ? Coach().sparkles() : () => false,
     // 画面のキューブと形の練習 (つないでいなければ、何も足さない)
     liveOn: () => !!(conn && View() && View().on()),
     liveDraw: () => View().draw(true),

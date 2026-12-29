@@ -30,7 +30,7 @@
 }
 /* 動きの時間とゆるめ方 (draw.js もここを読む) */
 :root { --t1: .12s; --t2: .22s; --t3: .42s; --ease: cubic-bezier(.2,.8,.2,1); }
-/* 色のテーマ: 墨 (既定) / 灰 / 紙 / 海 / 森 / 桜 */
+/* 色のテーマ: 墨 (既定) / 灰 / 紙 / 海 / 森 / 桜 / 星 */
 [data-theme="hai"] { --bg: #1b1b1d; --surface: #26262a; --line: #3a3a40; --fg: #f4f4f5; --muted: #a9a9b0;
   --accent: #ffffff; --yellow: #ffd24d; --green: #6ddb8c; --red: #ff6b6b; --orange: #ffa24d; --blue: #6ab0ff; --cyan: #5fd4e6; --purple: #b79cff; --gold: #ffcc4d; }
 [data-theme="kami"] { --bg: #f4f0e6; --surface: #ebe5d7; --line: #d9d2c0; --fg: #2b2a27; --muted: #7a776d;
@@ -41,6 +41,20 @@
   --accent: #cfe86b; --yellow: #f6d365; --green: #8be07a; --red: #f07a63; --orange: #f29e4c; --blue: #7fc4d8; --cyan: #7fe0c8; --purple: #c9a7e8; --gold: #ffc24a; }
 [data-theme="sakura"] { --bg: #fbe9ee; --surface: #f6dbe3; --line: #eec9d4; --fg: #472733; --muted: #94707d;
   --accent: #c2416f; --yellow: #b9801a; --green: #4c8f4a; --red: #cf3340; --orange: #cc6a1e; --blue: #4a6fb8; --cyan: #2f8a99; --purple: #8a55b0; --gold: #865d00; }
+[data-theme="hoshi"] { --bg: #0b1030; --surface: #171d45; --line: #2e3768; --fg: #eef1ff; --muted: #a3abd6;
+  --accent: #ffe3a3; --yellow: #ffdc8a; --green: #7fe3bd; --red: #ff7f92; --orange: #ffb27a; --blue: #86a8ff; --cyan: #7fd6ff; --purple: #bda2ff; --gold: #ffd98a; --dim: #4a5388; }
+/* 星: 空は後ろに 1 枚。描き直さず、回すのと濃さを変えるだけ */
+#sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#sky canvas { position: absolute; } #sky .sky-b { inset: 0; width: 100%; height: 100%; } #sky .sky-t { position: absolute; inset: 0; }
+#sky .sky-r, #sky .sky-l { opacity: 0; } #sky canvas { transition: opacity 1.4s ease; }
+#sky.run .sky-r { opacity: .85; } #sky.run .sky-s { opacity: .35; } #sky.best .sky-l { opacity: .75; transition-duration: 2.4s; }
+#sky .tw { position: absolute; width: 14px; height: 14px; margin: -7px; background: radial-gradient(circle, #fff 0 8%, #cfe0ff66 16%, transparent 60%); }
+/* 記録・グラフ・練習では、文字の邪魔をしないよう星を遠くへ */
+#sky .sky-t { transition: opacity .42s, translate .42s var(--ease); } body:not(:has(.ring)) #sky .sky-t { opacity: .28; } body:not(:has(.ring)) #sky .tw { display: none; }
+#sky.run .tw { display: none; }
+@media (prefers-reduced-motion: no-preference) { #sky.run .sky-t { animation: sky 240s linear infinite; } #sky .tw { animation: tw 5s ease-in-out infinite alternate; } }
+@keyframes sky { to { transform: rotate(360deg); } } @keyframes tw { from { opacity: .1; } to { opacity: 1; } }
+[data-theme="hoshi"] body { background: none; } [data-theme="hoshi"] .sms-nav { background: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-radius: 12px; } [data-theme="hoshi"] nav { background: color-mix(in srgb, var(--bg) 72%, transparent); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overscroll-behavior: none; }
 html.tall, html.tall body { height: 100vh; }
@@ -258,7 +272,7 @@ canvas.sm-race, canvas.sms-board { width: 100%; margin-top: 8px; touch-action: p
 .sm-lg i.d2 { height: 11px; vertical-align: -2px; background: repeating-linear-gradient(0deg, var(--orange) 0 1.5px, transparent 1.5px 4.5px); } .sm-lg i.d2.fast { background: repeating-linear-gradient(0deg, var(--green) 0 1.5px, transparent 1.5px 4.5px); }
 .sm-lg i.m { background: var(--fg); } .sm-lg i.m.o { height: 1px; opacity: .55; }
 .sm-lg i.v { width: 12px; height: 12px; vertical-align: -2px; background: repeating-linear-gradient(0deg, var(--green) 0 2px, transparent 2px 5px); }
-.sm-main { font-size: 16px; font-weight: 600; line-height: 1.5; word-break: auto-phrase; text-wrap: pretty; } @media (max-width: 359px) { .sm-main { font-size: 15px; } } .sm-main em { font-style: normal; color: var(--orange); } .sm-main.fast em { color: var(--green); }
+.sm-main { font-size: 16px; font-weight: 600; line-height: 1.5; word-break: auto-phrase; text-wrap: pretty; } @media (max-width: 359px) { .sm-main { font-size: 15px; } } .sm-main em { font-style: normal; color: var(--orange); white-space: nowrap; } .sm-main.fast em { color: var(--green); }
 .sm-more { font-size: 13px; line-height: 1.5; margin-top: 4px; } .sm-more b, .sm-good { color: var(--green); }
 .sm-say .btn { min-height: 46px; margin-top: 12px; font-size: 15px; font-weight: 600; }
 /* 段階ごとの数字 */
@@ -293,9 +307,36 @@ canvas.sm-race, canvas.sms-board { width: 100%; margin-top: 8px; touch-action: p
 @keyframes smgrow { from { transform: scaleX(0); } }
 @keyframes smopen { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes smfade { from { opacity: 0; } }
-.sm-pn { margin-top: 7px; } .sm-sub { margin-top: 9px; } .sm-regrip .row + .row, .sm-regrip .row + div { margin-top: 4px; } .sm-smooth { font-size: 13px; }
+.sm-pn { margin-top: 7px; } .sm-sub { margin-top: 9px; } .sm-smooth { font-size: 13px; }
 /* グラフの画面の分析 */
-.sms-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; font: 12px var(--mono); color: var(--muted); } .sms-nav button { font: 12px system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; min-height: 40px; padding: 0 10px; border-radius: 10px; color: var(--accent); background: color-mix(in srgb, var(--muted) 12%, transparent); white-space: nowrap; } .sms-nav button:disabled { opacity: .3; cursor: default; }
+/* 前・次の行は、送っても上に残す。top と padding は main の上の余白ぶん (下の字が透けないように、地の色で塗る) */
+/* 分析の画面: タイム、時間の道、分析結果、手順の再生 */
+.sm-4 { container-type: inline-size; } .sm-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } .sm-cols > .card { padding: 16px 14px; min-width: 0; }
+.sm-head .sm-total { font-size: 54px; line-height: 1.05; letter-spacing: -.05em; } .sm-head .sm-total em { font-size: 14px; } .sm-head .sm-lg { align-items: center; }
+.sm-flow { margin: -8px 0 -8px auto; min-height: 36px; font-size: 12px; color: var(--muted); } .sm-flow > span { font-family: var(--mono); font-size: 14px; color: var(--fg); } .sm-flow u { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 2px; border: 1px solid; border-radius: 50%; font-size: 10px; text-decoration: none; } .sm-head .sm-smooth { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sm-why { margin-top: 2px; font-size: 13px; color: var(--muted); } .rd-cap { margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+.sm-road { --rd-bg: var(--surface); position: relative; z-index: 1; } .rd { position: relative; } .rd > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .rd text { font: 10px var(--mono); fill: var(--muted); text-anchor: end; dominant-baseline: central; }
+.rd-at { position: absolute; left: 60px; right: 0; translate: 0 -50%; text-align: left; white-space: nowrap; }
+.rd-st { display: flex; align-items: baseline; gap: 9px; min-height: 32px; width: calc(100% - 60px); padding-top: 4px; } .rd-st i { font-style: normal; font-size: 16px; font-weight: 650; color: var(--c); } .rd-st b { font: 400 17px var(--mono); } .rd-st u { text-decoration: none; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; } .rd-st u.hot { flex: none; color: var(--orange); font-weight: 650; } .rd-st .sm-mark { font-size: 11px; white-space: nowrap; }
+.rd-st::after { content: "›"; margin-left: auto; padding-right: 4px; font-size: 18px; line-height: 1; color: var(--muted); } .rd-st[aria-expanded="true"]::after { rotate: 90deg; }
+.rd-stop, .rd-pair { font-size: 13px; line-height: 1.4; color: var(--muted); } .rd-at b { font-family: var(--mono); font-weight: 400; color: var(--fg); } .rd-stop b, .rd-pair b { font-size: 15px; }
+.rd-pair { display: grid; grid-template-columns: minmax(0, 1fr) 74px; align-items: center; width: calc(100% - 60px); height: 74px; } .rd-pair canvas { width: 74px; height: 74px; } .rd-pair em { font-style: normal; color: var(--accent); } .rd-pair .hot { color: var(--orange); } .rd-pair.more { height: 86px; } .rd-pair.lite { height: 28px; grid-template-columns: minmax(0, 1fr); } .rd-pair.lite.more { height: 45px; }
+.rd-h b { margin-left: 8px; } .rd-h i { display: inline-block; width: 11px; height: 11px; margin-right: 3px; border-radius: 2.5px; vertical-align: -1px; box-shadow: 0 0 0 .5px rgb(0 0 0 / .25); }
+.rd-pop { position: absolute; left: 50px; right: -4px; z-index: 3; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: 0 10px 28px rgb(0 0 0 / .32); font-size: 13px; color: var(--muted); } .rd-pop b { color: var(--fg); font-weight: 400; } .rd-tw { display: flex; flex-wrap: wrap; gap: 4px 16px; } .rd-tw b { margin-left: 5px; font: 16px var(--mono); } .rd-pop > .sm-alt { color: var(--fg); }
+.rd-al { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line); } .rd-al span { margin-left: 10px; } .rd-al b { display: block; font: 14.5px/1.6 var(--mono); } .rd-pop .btn { margin-top: 11px; min-height: 42px; color: var(--fg); }
+.sm-res .sm-main { font-size: 21px; line-height: 1.4; } .sm-res .sm-main em { font: 25px var(--mono); word-spacing: -.35em; margin: 0 2px; } .sm-head canvas.sm-race { height: 250px; }
+.sm-rep .cube { height: 210px; }
+.mx { display: grid; grid-template-columns: 46px repeat(3, minmax(0, 1fr)) 46px; gap: 4px; align-items: center; margin-top: 14px; font-size: 13px; } .mx > i { font-style: normal; font-weight: 600; color: var(--c); } .mx b { font-family: var(--mono); font-weight: 400; }
+.mx small { display: block; font-size: 10px; line-height: 1.4; letter-spacing: -.02em; white-space: nowrap; } .mx-h { font-size: 11px; text-align: center; color: var(--muted); } .mx .end, .mx-s { text-align: right; }
+.mx-c { min-height: 46px; border-radius: 9px; text-align: center; line-height: 1.25; background: color-mix(in srgb, var(--t, var(--fg)) var(--a), color-mix(in srgb, var(--fg) 5%, transparent)); } .mx-c b { font-size: 16px; } .mx-c small { color: color-mix(in srgb, var(--fg) 85%, transparent); } .mx .slow { --t: var(--orange); } .mx .fast { --t: var(--green); }
+.mx-s { font-size: 15px; color: var(--t, var(--fg)); } .mx-f { align-self: stretch; padding-top: 7px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); } .mx-f:first-of-type { text-align: left; } .mx-f b { font-size: 14px; color: var(--fg); }
+@media (max-width: 359px) { .rd-pair:not(.lite) { grid-template-columns: minmax(0, 1fr) 62px; } .rd-pair canvas { width: 62px; height: 62px; } .rd-pair b { font-size: 14px; } .sm-head .sm-total { font-size: 42px; } .rd-st { gap: 6px; } .rd-st i { font-size: 14px; } .rd-st b { font-size: 15px; } .rd-st u { font-size: 11.5px; } .sm-res .sm-main { font-size: 18px; } .mx { grid-template-columns: 38px repeat(3, minmax(0, 1fr)) 40px; gap: 3px; font-size: 12px; } .mx small { font-size: 8.5px; letter-spacing: -.04em; } .mx-c b { font-size: 14px; } .mx-s { font-size: 13px; } }
+@media (min-width: 860px) { .sheet:has(.sm-review), .mtop:has(+ .sheet .sm-review) { max-width: 1040px; } }
+@container (min-width: 760px) { .sm-cols { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 14px 20px; align-items: start; } .sm-cols > * { grid-column: 1; } .sm-cols > .sm-road { grid-column: 2; grid-row: 1 / span 3; } .sm-cols > .card { padding: 20px 22px; } }
+@media (hover: hover) { .mx-c:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 30%, transparent); } .rd-st:hover, .rd-pair:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); border-radius: 8px; } }
+.sms-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; font: 12px var(--mono); color: var(--muted); position: sticky; top: -6px; z-index: 2; margin: -6px -8px; padding: 6px 8px; background: var(--bg); } @media (min-width: 860px) { .sms-nav { top: -26px; } }
+.sms-now .sm-fold, .sms-now #rvplay { scroll-margin-top: 60px; } .sm-need { margin-top: -3px; text-align: center; } .sms-now .note small { font-size: 10px; white-space: nowrap; }
+.sms-nav button { font: 12px system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; min-height: 44px; padding: 0 10px; border-radius: 10px; color: var(--accent); background: color-mix(in srgb, var(--muted) 12%, transparent); white-space: nowrap; } .sms-nav button:disabled { opacity: .3; cursor: default; }
 .sms-link { align-self: center; min-height: 40px; padding: 0 12px; font-size: 13px; color: var(--muted); }
 .sms { gap: 9px; } .sms > .card { padding: 9px 12px; } .sms details .card { background: none; padding: 0; }
 .sms-rank { display: grid; grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-top: 3px; font-size: 12px; line-height: 1.35; } .sms-rank b { min-width: 3.6em; font: 600 12px var(--mono); text-align: right; white-space: nowrap; }
@@ -306,10 +347,9 @@ canvas.sm-race, canvas.sms-board { width: 100%; margin-top: 8px; touch-action: p
 .sms-right { display: block; text-align: right; } .sms-right b { display: block; font: 600 13px var(--mono); } .sms-right small { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; }
 .sms-insp { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 3.6em 4em; gap: 8px; align-items: center; margin-top: 4px; font-size: 12px; --c: var(--blue); } .sms-insp b { font: 600 12px var(--mono); text-align: right; } .sms-insp small { text-align: right; color: var(--muted); white-space: nowrap; } .sms-insp.best { --c: var(--green); }
 .sms-done { font-size: 13px; font-weight: 700; line-height: 1.5; margin-top: 7px; color: var(--green); } .sms-short { font-size: 13px; line-height: 1.5; margin: 6px 0; color: var(--orange); } .sms-edit { margin-top: 8px; }
-/* 止まった場面 (smartstops.js)。入り口は分析の画面とグラフの「今回」、一覧と場面は分析のモーダルの中 */
+/* 止まった場面 (smartstops.js)。入り口は分析の画面とグラフの「最新」、一覧と場面は分析のモーダルの中 */
 .stack > .card.stp-entry { display: block; width: 100%; text-align: left; padding: 13px 14px; }
 .stp-t { display: flex; align-items: baseline; gap: 8px; } .stp-t em { font-style: normal; color: var(--accent); } .stp-t i { font-style: normal; color: var(--muted); margin-left: auto; font-size: 18px; }
-.stp-entry svg { display: block; width: 100%; height: 16px; margin-top: 10px; } .stp-entry rect { fill: color-mix(in srgb, var(--fg) 24%, transparent); } .stp-entry rect.f { fill: var(--orange); } .stp-entry rect.b { fill: var(--cyan); }
 .stp-parts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin-top: 8px; font-size: 13px; color: var(--muted); } .stp-parts b { font: 300 16px var(--mono); margin-left: 6px; }
 .stp-f, .stp-parts .stp-f { color: var(--orange); } .stp-b, .stp-parts .stp-b { color: var(--cyan); } .stp-ok { color: var(--green); }
 .mtop.stp-top { gap: 6px; } .stp-top .h { text-align: center; }
@@ -366,7 +406,13 @@ canvas.sm-race, canvas.sms-board { width: 100%; margin-top: 8px; touch-action: p
 .cell span { position: absolute; left: 8px; top: 5px; font-size: 10px; line-height: 1.2; color: var(--muted); }
 .cell.nd { padding: 13px 4px; } .cell.nd span { display: none; }
 /* 分析を開く印: 右の上の角。押せる所は、下のマスの数字にかかりすぎない大きさに */
-.cellw { position: relative; display: grid; } .cellmark { position: absolute; right: -3px; top: -3px; width: 32px; height: 27px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 7px 8px 0 0; color: var(--accent); line-height: 0; }
+.cellw { position: relative; display: grid; } .cellmark { position: absolute; right: -3px; top: -3px; width: 32px; height: 27px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 4px 5px 0 0; line-height: 0; }
+/* 列の幅が決まっている狭い画面では、長いタイムでも印のないマスと同じ幅に (広い画面の列は中身の幅で決まるので、そのまま) */
+@media (max-width: 859px) { .cellw { grid-template-columns: minmax(0, 1fr); } }
+/* 分析の印のきらめき: マスの角と、分析を開くボタンの字の前 */
+.sm-star { fill: var(--accent); } .cellmark .sm-star { width: 13px; height: 13px; }
+.rv .sm-star { display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }
+.btn.main .sm-star { width: 13px; height: 13px; margin-right: 6px; fill: currentColor; }   /* 地が --accent なので、字の色で */
 .sum { display: flex; align-items: flex-end; padding: 2px 2px 14px; border-bottom: 1px solid var(--line); }
 .sum > div { flex: 1 1 0; min-width: 0; padding-left: 10px; border-left: 1px solid var(--line); } .sum > div:first-child { flex: 0 0 auto; padding: 0 16px 0 0; border: 0; }
 .sum b { display: block; font-size: 11px; font-weight: 500; color: var(--muted); } .sum span { font: 17px/1.3 var(--mono); white-space: nowrap; }
@@ -424,8 +470,8 @@ canvas.sm-race, canvas.sms-board { width: 100%; margin-top: 8px; touch-action: p
 body.away #catch { display: block; }
 #cancel { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 30px); z-index: 6; display: none; }
 body.insp #cancel { display: block; }
-.words { display: flex; }
-.words button { flex: 1; padding: 10px 0 12px; font-size: 16px; color: var(--muted); position: relative; }
+.words { display: flex; } @media (max-width: 359px) { .words:has([data-a="theme"]) button { font-size: 12px; } }
+.words button { flex: 1; min-width: 0; padding: 10px 0 12px; font-size: 16px; color: var(--muted); position: relative; }
 .words button.on { color: var(--accent); font-weight: 700; }
 .words button.on::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 16px; height: 2px; margin-left: -8px; border-radius: 1px; background: var(--accent); }
 .side { display: none; }
@@ -554,6 +600,7 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 <script src="smartcoach.js"></script>
 <script src="smartstops.js"></script>
 <script src="smartstats.js"></script>
+<script src="sky.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

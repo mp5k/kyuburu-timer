@@ -1,5 +1,5 @@
 // 止まった場面: F2L で手が止まった所を 1 本から取り出し、その瞬間のキューブで次のペアを探す練習をする。
-// 入り口は分析の画面とグラフの画面の「今回」。一覧と場面は、分析のモーダル (U.modal.stops) の中のページ。
+// 入り口は分析の画面とグラフの画面の「最新」。一覧と場面は、分析のモーダル (U.modal.stops) の中のページ。
 // 短い入れ方さがしは重いので、このファイルは worker としても読む。
 (root => {
   'use strict';
@@ -150,7 +150,7 @@
   // ---- 言葉 ----
   const W = {
     ja: { colors: ['白', '赤', '緑', '黄', '橙', '青'], both: (x, y) => `${x}と${y}`, back: '戻る',
-      entry: (all, s) => `F2L ${all} 秒のうち、<em>${s} 秒</em>止まった`, find: '探していた', build: '組む途中', turning: '回していた',
+      find: '探していた', build: '組む途中', turning: '回していた',
       ring: 'F2L を 1 周で表した輪。色の所が止まった時間', total: 'F2L で止まった秒数', one: s => `輪の 1 周が F2L の ${s} 秒。色の所で止まりました`,
       scene: (k, n, s) => `場面 ${k}、${n} ペア目、${s} 秒`, pair: n => `${n} ペア目`,
       ask: '次に入れるペアは？', cube: '止まった瞬間のキューブ', how: c => `${c}の入った角と、組になる辺を見つけて、両方押す`, start: 'はじめる', swipe: 'なぞると回る', took: s => `輪の 1 周が、本番で止まった ${s} 秒`, give: '答えを見る',
@@ -159,7 +159,7 @@
       less: (name, n) => `${name}なら、<em>${n}</em>手で入った`, lessSub: n => `本番のペアは、短い入れ方でも ${n} 手`, mine: ' ・ 本番', others: n => `ほかの ${n} ペアも見る`, next: '次の場面', toList: '場面の一覧へ', moves: '手',
       stopped: s => `組む途中で <span class="stp-b">${s}</span> 秒`, from: n => `ここから<em>${n}</em>手で入った`, was: n => `本番は ${n} 手`, short: '手順は十分短い', shortSub: '迷わず続けられれば、止まった分が縮みます', own: '自分の続き', best: '短い入れ方', computing: '計算中…' },
     en: { colors: ['white', 'red', 'green', 'yellow', 'orange', 'blue'], both: (x, y) => `${x}–${y}`, back: 'Back',
-      entry: (all, s) => `Stopped <em>${s} s</em> of ${all} s in F2L`, find: 'Searching', build: 'Mid-pair', turning: 'Turning',
+      find: 'Searching', build: 'Mid-pair', turning: 'Turning',
       ring: 'F2L as one turn of the ring. The colored parts are stops', total: 'seconds stopped in F2L', one: s => `One turn of the ring is your ${s} s F2L. Color marks the stops`,
       scene: (k, n, s) => `Stop ${k}, pair ${n}, ${s} s`, pair: n => `Pair ${n}`,
       ask: 'Which pair is next?', cube: 'The cube at the moment you stopped', how: c => `Find the ${c} corner and its edge, tap both`, start: 'Start', swipe: 'Swipe to rotate', took: s => `One turn of the ring is the ${s} s you stopped`, give: 'Show answer',
@@ -175,14 +175,9 @@
 
   // ---- 入り口 ----
   // act は押したときの操作。分析の画面とグラフの画面で違う
-  function entry(rec, a, list, act = 'stOpen') {
-    const v = look(rec, a, list); if (!v) return '';
-    const all = v.t1 - v.t0, turn = all - v.f - v.build;
-    const strip = Array.from({ length: 100 }, (_, i) => { const q = (i + .5) / 100 * all; return `<rect x="${i * 4}" width="1.4" height="16"${q < v.f ? ' class="f"' : q < v.f + v.build ? ' class="b"' : ''}/>`; }).join('');
-    return `<button class="card stp-entry" data-a="${act}"><span class="stp-t"><span>${w('entry')(sec(all, 1), sec(v.f + v.build, 1))}</span><i aria-hidden="true">›</i></span><svg viewBox="0 0 400 16" preserveAspectRatio="none" aria-hidden="true">${strip}</svg><span class="stp-parts"><span class="stp-f">${w('find')}<b>${sec(v.f, 1)}</b></span><span class="stp-b">${w('build')}<b>${sec(v.build, 1)}</b></span><span>${w('turning')}<b>${sec(turn, 1)}</b></span></span></button>`;
-  }
+  // 時間の道に置く、止まった瞬間の小さいキューブ
+  function thumb(cv, rec, a, list, j) { const v = look(rec, a, list), s = v && scenesOf(v)[j]; if (s) paint(cv, held(v, s, s.y0), VIEW, null, null, .98); }
 
-  // ---- キューブを描く・押した駒を当てる ----
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const ZOOM = .73, VIEW = { yaw: -32, pitch: 30 };
   let paper = null, solid = false;
@@ -474,7 +469,12 @@
 
   root.SmartStops = {
     init(a) { A = a; Object.assign(a.ACT, ACT); },
-    entry, page, title, side, back, depth, closed,
+    // 場面 i を開く。here は、分析の画面から (戻ると、元の場所へ)
+    at(x, i, here) {
+      if (!here) return root.Smart.open(x, { i, direct: true });
+      A.pause(); A.U.modal.stops = { i, direct: false, my: document.querySelector('#modal').scrollTop }; redraw();
+    },
+    thumb, page, title, side, back, depth, closed,
     // 試験で使う
     math: { look, scenesOf, held, insert, hit, shape, algOf, view: VIEW, worker: () => ({ alive: !!worker, busy: !!busy, waiting: queue.length }), live: () => !!live }
   };

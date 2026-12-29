@@ -204,13 +204,6 @@
     const v = totals(step).get(i);
     return v ? `<div class="small muted sm-line">${w('line')(v.n, sec(v.think / v.n), sec(v.exec / v.n))}</div>` : '';
   }
-  // ふり返りの「出た形」の折りたたみ (見出しの右に出す言葉と中身)
-  function review(rec, a) {
-    const v = !rec.x && cased(C.make(rec.s), a.toks, rec.t, a.res), steps = v ? [2, 3].filter(k => v[k]) : []; if (!steps.length) return null;
-    const label = k => v[k].c < 0 ? `${A.STEPS()[k]} ${w('skip')}` : nameOf(k, v[k].c);
-    return { head: steps.map(k => A.esc(label(k))).join(' ・ '), body: `<div class="sm-cases">${steps.map(k => v[k].c < 0 ? `<div class="rvstop"><span class="grow">${A.esc(label(k))}</span></div>` : `<button class="rvstop" data-a="smCase" data-i="${k * 100 + v[k].c}"><span class="grow" style="color:${A.COLORS[k]}">${A.esc(label(k))}</span><span class="small muted">${w('times')(sec(v[k].think), sec(v[k].exec))}</span><i aria-hidden="true">›</i></button>`).join('')}<div class="small muted sm-pn">${w('casesNote')}</div></div>` };
-  }
-
   const ACT = {
     smStop() { if (!s) return; s.phase = 'guide'; s.result = null; rebase(); paint(); },
     smCase(v) { A.openCase(Math.floor(v / 100), v % 100); }
@@ -240,7 +233,7 @@
     busy: () => !!(s && s.phase === 'run'),
     close() { s = null; },
     reset() { s = null; },
-    review, weak, line,
+    weak, line,
     // グラフの画面の分析 (smartstats.js) も使う
     totals, nameOf,
     // 試験で使う

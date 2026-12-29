@@ -7,12 +7,24 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2026-12-29b', ja: ['テーマ「星」と、新しい分析の画面', [
+      '夜空のテーマを選べるようになりました（設定 › いろ）。計測中は星がタイマーのまわりをめぐり、自己ベストを出すと星座がつながります',
+      '分析の画面を作り直しました。遅れの原因を「止まった・手数・回す速さ」に分けた表と、始めから終わりまでの時間の道で、なぜ、どこで遅れたかがひと目で分かります',
+      'グラフの「最新」で、直前の 1 本の分析をそのまま見られるようになりました',
+      '記録の画面では、分析が見られるタイムに星が付きます。段階の自己最速が出た回は、星が 2 つです']],
+      en: ['Stars theme and a new Analysis', [
+      'A night-sky theme (Settings › Colours). Stars wheel around the timer while you solve, and constellations light up when you set a new best',
+      'Analysis is rebuilt: a table splits lost time into stopping, extra moves and turn speed, and a timeline of the whole solve shows where it happened',
+      'Graph › Latest now shows the full analysis of your last solve',
+      'Times with an analysis now carry a star; two stars mean you set a best for one of the steps']] },
     { id: '2026-12-29', ja: ['手の記録も控えに', [
       'スマートキューブの 1 手ごとの記録も、控えとファイルに残るようになりました',
-      '分析に「止まった場面」が付きました。F2L で手が止まった瞬間のキューブで、次のペアを探す練習ができます']],
+      '分析に「止まった場面」が付きました。F2L で手が止まった瞬間のキューブで、次のペアを探す練習ができます',
+      'グラフの「最新」で、1 本の分析をそのまま全部見られるようになりました']],
       en: ['Smart cube moves are saved too', [
       'Move-by-move records from your smart cube are now kept in Backup and in exported files',
-      'Analysis now has Stops: practise finding the next pair on your cube exactly as it was when your hands stopped in F2L']] },
+      'Analysis now has Stops: practise finding the next pair on your cube exactly as it was when your hands stopped in F2L',
+      'Stats › Latest now shows the whole analysis of a solve']] },
     { id: '2026-12-28', ja: ['スマートキューブと、自己ベストの演出', [
       'スマートキューブにつなげるようになりました。スクランブルの案内、計測、段階ごとのタイムが自動になります。Bluetooth を使えるブラウザ（Android の Chrome など）で試せます。まだ試しの段階なので、おかしな所があれば教えてください',
       'スマートキューブで解いた 1 本ごとに、いつもの自分との競走や、時間のかかった所を「分析」で見られます',

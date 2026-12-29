@@ -9,7 +9,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   const W = {
-    ja: { tabs: ['推移', '今回', '伸びしろ'], prevSolve: '前の 1 本', nextSolve: '次の 1 本', detail: 'くわしく見る', toBoard: 'いつもの伸びしろを見る', toNow: '最近の 1 本を見る', noSolve: '手の記録がある 1 本は、まだありません。スマートキューブで解くと、ここに出ます。', periods: ['直近 30 本', '100 本', '全部'], sec: v => `${v} 秒`,
+    ja: { tabs: ['推移', '最新', '伸びしろ'], prevSolve: '前の 1 本', nextSolve: '次の 1 本', toBoard: 'いつもの伸びしろを見る', toNow: '最近の 1 本を見る', noSolve: '手の記録がある 1 本は、まだありません。スマートキューブで解くと、ここに出ます。', periods: ['直近 30 本', '100 本', '全部'], sec: v => `${v} 秒`,
       cap: n => `最近の平均（${n} 本）`, month: '1 か月前', prev: n => `その前の ${n} 本`, same: w => `${w}と同じ`, faster: (w, s) => `${w}より ${s} 秒はやい`, slower: (w, s) => `${w}より ${s} 秒おそい`,
       axis: ['クロス', '探す', '回す', '考える', '回す', '考える', '回す'], short: ['クロス', 'F2L 探す', 'F2L 回す', 'OLL 考える', 'OLL 回す', 'PLL 考える', 'PLL 回す'],
       nowDot: 'いまの平均', range: '速いとき〜遅いとき', room: s => `あと ${s} 秒縮めやすい`, roomSub: 'あと縮めやすい時間', unit: '秒',
@@ -23,7 +23,7 @@
       moreShape: n => `同じ形が 3 回出ると並びます（早ければあと ${n} 本）`, all: n => `もっと見る（${n}）`, fold: 'たたむ',
       insp: 'インスペクションとタイム', bins: ['5 秒まで', '5〜8 秒', '8〜12 秒', '12〜15 秒'], solves: n => `${n} 本`, more: n => `あと ${n} 本`,
       moreInsp: n => `インスペクションを使った記録が、早ければあと ${n} 本で出ます（長さの組 2 つに、5 本ずつ必要です）`, best: b => `${b}のときが、いちばん速い傾向です`, bestHead: b => `${b}が速め`, inspNote: '15 秒を超えた記録は入れていません。' },
-    en: { tabs: ['Trend', 'Latest', 'To improve'], prevSolve: 'Older', nextSolve: 'Newer', detail: 'See details', toBoard: 'See where to improve', toNow: 'See your latest solve', noSolve: 'No solve with recorded moves yet. Solve with a smart cube and it will appear here.', periods: ['Last 30', '100', 'All'], sec: v => `${v} s`,
+    en: { tabs: ['Trend', 'Latest', 'To improve'], prevSolve: 'Older', nextSolve: 'Newer', toBoard: 'See where to improve', toNow: 'See your latest solve', noSolve: 'No solve with recorded moves yet. Solve with a smart cube and it will appear here.', periods: ['Last 30', '100', 'All'], sec: v => `${v} s`,
       cap: n => `Recent average (${n} solves)`, month: 'a month ago', prev: n => `the ${n} before`, same: w => `Same as ${w}`, faster: (w, s) => `${s} s faster than ${w}`, slower: (w, s) => `${s} s slower than ${w}`,
       axis: ['Cross', 'find', 'turn', 'think', 'turn', 'think', 'turn'], short: ['Cross', 'F2L find', 'F2L turn', 'OLL think', 'OLL turn', 'PLL think', 'PLL turn'],
       nowDot: 'Average now', range: 'Fast to slow', room: s => `${s} s to gain here`, roomSub: 'you could gain here', unit: 's',
@@ -43,8 +43,9 @@
   const sec = v => (v / 1000).toFixed(2), sec1 = v => (v / 1000).toFixed(1);
   const mean = l => l.reduce((s, x) => s + x, 0) / l.length;
   // 画面の状態。アプリを開いている間だけ覚える
-  // tab: 0 推移、1 今回、2 伸びしろ。sel は「今回」で選んでいる 1 本、seen は見た中でいちばん新しい時刻 (どちらも種目ごと)
-  const ui = { tab: 0, sel: {}, seen: {}, period: 1, step: 0, trend: null, sort: 0, all: false, open: {}, point: null, go: false };
+  // tab: 0 推移、1 最新、2 伸びしろ。sel は「最新」で選んでいる 1 本、seen は見た中でいちばん新しい時刻 (どちらも種目ごと)
+  // now は「最新」の中で開いた所 (smartcoach.js が使う)、pad は 1 本を移っても位置を保つための下の余白
+  const ui = { tab: 0, sel: {}, seen: {}, period: 1, step: 0, trend: null, sort: 0, all: false, open: {}, point: null, go: false, now: { open: {}, smooth: false }, pad: null };
   let shown = [], solo = null, stop = null, board = null, clock = 0, hov = null;   // 図の材料、動きの時刻、なぞっている所
   const K = () => root.SmartCoach.kit;
 
@@ -202,7 +203,7 @@
     return fold('insp', t('insp'), t('bestHead')(t('bins')[best]), `${body}<div class="sms-done">${t('best')(t('bins')[best])}</div>${line(t('inspNote'))}`);
   }
 
-  // ---- 今回: 手の控えがある 1 本を、分析の画面と同じカードで ----
+  // ---- 最新: 手の控えがある 1 本の、分析の画面と同じ中身 ----
   // いまの種目の、手の控えがある記録 (新しい順)
   function solves() {
     const ev = A.S.now.ev, mine = new Map();
@@ -212,15 +213,15 @@
   const link = (tab, text) => `<button class="sms-link" data-a="smsGoto" data-i="${tab}">${text} ›</button>`;
   function nowBody(go) {
     const list = solves(), ev = A.S.now.ev, kit = K(); solo = null;
-    if (!list.length) return `<div class="card small muted">${t('noSolve')}</div>${link(2, t('toBoard'))}`;
+    if (!list.length) { kit.away(); return `<div class="card small muted">${t('noSolve')}</div>${link(2, t('toBoard'))}`; }
     // 新しく解いたら、いちばん新しい 1 本に戻す
     if (list[0].x.at > (ui.seen[ev] || 0)) delete ui.sel[ev];
     ui.seen[ev] = list[0].x.at;
-    const j = Math.max(0, list.findIndex(s => s.rec.k === ui.sel[ev])), { rec, x } = list[j], v = kit.look(rec);
+    const j = Math.max(0, list.findIndex(s => s.rec.k === ui.sel[ev])), { rec, x } = list[j];
     solo = { list, j };
     const when = new Date(x.at * 1000).toLocaleString(A.lang(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     return `<div class="sms-nav"><button data-a="smsSolve" data-i="1"${j < list.length - 1 ? '' : ' disabled'}>‹ ${t('prevSolve')}</button><span>${when}</span><button data-a="smsSolve" data-i="-1"${j ? '' : ' disabled'}>${t('nextSolve')} ›</button></div>
-      ${kit.raceCard('now', v, x, { latest: kit.isLatest(x), moving: go })}${kit.sayCard(v)}${root.SmartStops ? root.SmartStops.entry(rec, v.a, v.m.list, 'smsStops') : ''}<button class="btn" data-a="smsOpen">${t('detail')} ›</button>${link(2, t('toBoard'))}`;
+      ${kit.latest(ui.now, rec, x, go)}${link(2, t('toBoard'))}`;
   }
 
   // タイムを見ている間の手すきに、一度数えて控える (2000 件で、最初に開くのを速くする)
@@ -231,6 +232,8 @@
       if (A.U.view !== 2) { warmed = null; return; }
       const all = collect(), rows = all.slice(0, PERIODS[ui.period]); boardOf(all, rows); means(rows);
       if (rows.length >= LEAST) { goalFold(rows); shapesFold(rows); inspFold(rows); }
+      // 「最新」で使う出た形の表も、手すきに作っておく (初めて開くのを速くする)
+      setTimeout(() => { const s = A.U.view === 2 && solves()[0]; if (s) K().prepare(s.rec); }, 0);
     }, 200);
   }
   // グラフの画面の上の部分。使える記録がなければ null (画面は何も変えない)
@@ -241,7 +244,8 @@
     if (!ui.tab) { warm(); return { tabs, chips: '', body: null }; }
     const go = ui.go && !calm.matches; ui.go = false;
     if (ui.tab === 1) {
-      const body = `<div class="stack sms sms-now${go ? ' sms-go' : ''}">${nowBody(go)}</div>`;
+      const inner = nowBody(go), pad = ui.pad && solo && ui.pad.k === solo.list[solo.j].rec.k ? ` style="padding-bottom:${ui.pad.px}px"` : '';
+      const body = `<div class="stack sms sms-now${go ? ' sms-go' : ''}"${pad}>${inner}</div>`;
       if (go) queueMicrotask(() => { const el = document.querySelector('.sms-now.sms-go'); if (el) stop = K().run(el, 'sms-go'); });
       return { tabs, chips: '', body };
     }
@@ -348,7 +352,29 @@
     const read = cv.parentNode.querySelector('.sms-read'), day = new Date(p[at].at * 1000).toLocaleDateString(A.lang(), { month: 'numeric', day: 'numeric' });
     read.textContent = `${on ? t('until')(day) : t('latest')} ・ ${names[0]} ${t('sec')(p[at].think.toFixed(2))} ・ ${names[1]} ${t('sec')(p[at].exec.toFixed(2))}`;
   }
+  // 前・次の行を上に残す高さ。ページごと送る作り (iPhone のホーム画面) では、固定した見出しの下
+  const scroller = () => { const v = document.querySelector('#view'); return getComputedStyle(v).overflowY === 'visible' ? document.scrollingElement : v; };
+  function place() {
+    const nav = document.querySelector('.sms-nav'); if (nav) nav.style.top = scroller() === document.scrollingElement ? `${document.querySelector('header').offsetHeight}px` : '';
+  }
+  // 前・次: 画面に見えている開いた折りたたみは、同じ位置に残す。なければ、送った量をそのまま。競走の動きは、グラフが見えているときだけ
+  function turn() {
+    const sc = scroller(), nav = document.querySelector('.sms-now .sms-nav'), cv = document.querySelector('.sms-now canvas.sm-race');
+    const top = nav ? nav.getBoundingClientRect().bottom : 0, bottom = sc === document.scrollingElement ? document.querySelector('nav').getBoundingClientRect().top : sc.getBoundingClientRect().bottom;
+    const seen = el => { const r = el.getBoundingClientRect(); return r.bottom > top && r.top < bottom; };
+    // 見出しが見えているものを先に (上に少しだけ残った折りたたみより、読んでいるほうを動かさない)
+    const folds = [...document.querySelectorAll('.sms-now details[open]')].filter(seen).map(d => [d.dataset.k, d.getBoundingClientRect().top]).sort((p, q) => (p[1] < top - 1) - (q[1] < top - 1)), y = sc.scrollTop;
+    ui.go = !!cv && seen(cv); ui.pad = null;
+    redraw();
+    let to = y;
+    for (const [k, was] of folds) { const d = document.querySelector(`.sms-now details[data-k="${k}"]`); if (d) { to = sc.scrollTop + d.getBoundingClientRect().top - was; break; } }
+    // 次の 1 本が短くて下まで送れないときは、余白を足して位置を保つ
+    const short = Math.ceil(to - (sc.scrollHeight - sc.clientHeight)), body = document.querySelector('.sms-now');
+    if (short > 0 && body && solo) { ui.pad = { k: solo.list[solo.j].rec.k, px: short }; body.style.paddingBottom = `${short}px`; }
+    sc.scrollTop = to;
+  }
   function paint() {
+    place();
     document.querySelectorAll('canvas.sms-board').forEach(cv => { root.Draw.scrub(cv, x => { if (x !== null && stop) stop(); hov = x; drawBoard(cv); }); drawBoard(cv); });
     document.querySelectorAll('.sms details[open] canvas.sms-trend').forEach(draw);
   }
@@ -356,15 +382,14 @@
   // ---- 操作 ----
   const redraw = () => A.render();
   const ACT = {
-    smsTab(i) { ui.tab = i; ui.go = !!i; ui.point = null; redraw(); },
+    smsTab(i) { ui.tab = i; ui.go = !!i; ui.point = null; ui.pad = null; redraw(); },
     smsPeriod(i) { ui.period = i; ui.go = true; ui.point = null; redraw(); },
     smsStep(i) { ui.step = i; ui.all = false; redraw(); },
     smsSort(i) { ui.sort = i; redraw(); },
     smsTrend(i) { ui.trend = i; ui.point = null; redraw(); },
-    // 画面の下のひと言の行き先。「今回」へは、いちばん新しい 1 本を出す。上から見せる
+    // 画面の下のひと言の行き先。「最新」へは、いちばん新しい 1 本を出す。上から見せる
     smsGoto(i) { if (i === 1) delete ui.sel[A.S.now.ev]; ACT.smsTab(i); document.querySelector('#view').scrollTop = 0; scrollTo(0, 0); },
-    smsSolve(i) { if (!solo) return; const s = solo.list[solo.j + i]; if (!s) return; ui.sel[A.S.now.ev] = s.rec.k; ui.go = true; redraw(); },
-    smsOpen() { if (solo) root.Smart.open(solo.list[solo.j].x); },
+    smsSolve(i) { if (!solo) return; const s = solo.list[solo.j + i]; if (!s) return; ui.sel[A.S.now.ev] = s.rec.k; turn(); },
     // 分析の画面をはさまずに「止まった場面」の一覧を開く。「戻る」はここへ
     smsStops() { if (solo) root.Smart.open(solo.list[solo.j].x, { i: null, direct: true }); },
     smsMore() { ui.all = !ui.all; redraw(); }
@@ -375,11 +400,11 @@
       A = a; Object.assign(a.ACT, ACT);
       // 開き方を覚える。開いたら、中の絵とグラフを描く (閉じている間は大きさがないので描けない)
       document.addEventListener('toggle', e => {
-        const d = e.target; if (!d.matches('.sms details')) return;
+        const d = e.target; if (!d.matches('.sms details') || d.closest('.sms-now')) return;   // 「最新」の折りたたみは smartcoach.js
         ui.open[d.dataset.k] = d.open; if (d.open) { A.paintIcons(); paint(); }
       }, true);
       document.addEventListener('click', e => {
-        const s = e.target.closest('.sms details > summary'); if (!s || s.parentNode.open || calm.matches) return;
+        const s = e.target.closest('.sms details > summary'); if (!s || s.parentNode.open || calm.matches || s.closest('.sms-now')) return;
         const d = s.parentNode; d.classList.add('sm-anim'); setTimeout(() => d.classList.remove('sm-anim'), 250);
       }, true);
       // 折れ線を押す・なぞると、その所の値を出す。ほかの所を押すと戻る
