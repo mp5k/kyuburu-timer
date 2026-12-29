@@ -220,7 +220,7 @@
     solo = { list, j };
     const when = new Date(x.at * 1000).toLocaleString(A.lang(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     return `<div class="sms-nav"><button data-a="smsSolve" data-i="1"${j < list.length - 1 ? '' : ' disabled'}>‹ ${t('prevSolve')}</button><span>${when}</span><button data-a="smsSolve" data-i="-1"${j ? '' : ' disabled'}>${t('nextSolve')} ›</button></div>
-      ${kit.raceCard('now', v, x, { latest: kit.isLatest(x), moving: go })}${kit.sayCard(v)}<button class="btn" data-a="smsOpen">${t('detail')} ›</button>${link(2, t('toBoard'))}`;
+      ${kit.raceCard('now', v, x, { latest: kit.isLatest(x), moving: go })}${kit.sayCard(v)}${root.SmartStops ? root.SmartStops.entry(rec, v.a, v.m.list, 'smsStops') : ''}<button class="btn" data-a="smsOpen">${t('detail')} ›</button>${link(2, t('toBoard'))}`;
   }
 
   // タイムを見ている間の手すきに、一度数えて控える (2000 件で、最初に開くのを速くする)
@@ -365,6 +365,8 @@
     smsGoto(i) { if (i === 1) delete ui.sel[A.S.now.ev]; ACT.smsTab(i); document.querySelector('#view').scrollTop = 0; scrollTo(0, 0); },
     smsSolve(i) { if (!solo) return; const s = solo.list[solo.j + i]; if (!s) return; ui.sel[A.S.now.ev] = s.rec.k; ui.go = true; redraw(); },
     smsOpen() { if (solo) root.Smart.open(solo.list[solo.j].x); },
+    // 分析の画面をはさまずに「止まった場面」の一覧を開く。「戻る」はここへ
+    smsStops() { if (solo) root.Smart.open(solo.list[solo.j].x, { i: null, direct: true }); },
     smsMore() { ui.all = !ui.all; redraw(); }
   };
 

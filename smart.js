@@ -1,5 +1,5 @@
 // スマートキューブ: Bluetooth のキューブとつないで、スクランブルの案内、自動の計測、段階ごとの時刻、ふり返りを受けもつ。
-// 画面のキューブ (傾き・持ち替え) は smartview.js、形の練習と苦手な形は smartdrill.js、ふり返りは smartcoach.js、グラフの画面の分析は smartstats.js。
+// 画面のキューブ (傾き・持ち替え) は smartview.js、形の練習と苦手な形は smartdrill.js、ふり返りは smartcoach.js、グラフの画面の分析は smartstats.js、F2L で止まった場面は smartstops.js。
 // 通信の部品 (smartcube.js) は重いので、つなぐときに初めて読み込む。
 (root => {
   'use strict';
@@ -28,7 +28,7 @@
   };
   let A = null;
   const w = k => W[A.lang()][k];
-  const View = () => root.SmartView, Drill = () => root.SmartDrill, Coach = () => root.SmartCoach, Stats = () => root.SmartStats;
+  const View = () => root.SmartView, Drill = () => root.SmartDrill, Coach = () => root.SmartCoach, Stats = () => root.SmartStats, Stops = () => root.SmartStops;
 
   // ---- 形 ----
   // 展開図の何番目のマスが、どの駒の上にあるか
@@ -565,8 +565,15 @@
   function openReview(x, at) {
     const rec = recordOf(x); if (!rec) return;
     if (Coach()) Coach().closed();
+    if (Stops()) Stops().closed();
     A.U.modal = { type: 'review', ...at }; A.player(playerOf(rec, analyze(rec)));
     A.renderModal(); A.paint(); document.querySelector('#modal').scrollTop = 0;
+  }
+  // 「止まった場面」を開いているときの、その 1 本
+  const stopped = () => Stops() && A.U.modal && A.U.modal.stops ? recordOf(reviewed()) : null;
+  function reviewTitle() {
+    const rec = stopped(), t = rec && Stops().title(rec, reviewed());
+    return t || (Coach() && reviewed() ? Coach().title(reviewed()) : w('review'));
   }
   // 計測の画面のボタンを、直前の 1 本のひとことにする。解き終わりの表示を遅らせないように、描いたあとで数える
   function oneLine() {
@@ -590,14 +597,14 @@
     review(i) { openReview(A.S.times[i], { i }); }
   };
   // 画面を閉じたとき
-  function closed(k) { if (k === 'cube') { cancel(); ui.just = false; } if (k === 'review') { if (Coach()) Coach().closed(); A.setP(); } if (k === 'case' && Drill()) Drill().close(); }
+  function closed(k) { if (k === 'cube') { cancel(); ui.just = false; } if (k === 'review') { if (Coach()) Coach().closed(); if (Stops()) Stops().closed(); A.setP(); } if (k === 'case' && Drill()) Drill().close(); }
 
   // smartview.js、smartdrill.js、smartcoach.js、smartstats.js が使うもの
   const core = { C, FACES, AXIS, NEED, TILT, NORMALS, POS, PAUSE, htm, span, readMoves, analyze, playerOf, regripStats, SOLVED, keyOf, fits, stages, reduce, invert, tokOf, mapOf, undo, timesOf, fill, recKey: x => recKey(x), lang: () => A.lang(), get app() { return A; }, get cur() { return cur; }, get conn() { return conn; } };
   root.Smart = {
     init(a) {
       A = a; Object.assign(a.ACT, ACT);
-      if (View()) View().init(a); if (Drill()) Drill().init(a); if (Coach()) Coach().init(a); if (Stats()) Stats().init(a);
+      if (View()) View().init(a); if (Drill()) Drill().init(a); if (Coach()) Coach().init(a); if (Stats()) Stats().init(a); if (Stops()) Stops().init(a);
       document.addEventListener('visibilitychange', watch);
       document.addEventListener('submit', e => { if (e.target.id === 'macform') { e.preventDefault(); submitMac(); } });
       document.addEventListener('input', e => { if (e.target.id === 'macin') ui.mac = e.target.value; });
@@ -606,10 +613,13 @@
     usable: () => !!navigator.bluetooth, on: () => !!conn,
     // 自動で止まった直後の「止めるつもりの」ひと押しは受けない
     justStopped: () => now() - autoAt < 1200,
-    modals: { cube: mCube, review: mReview }, titles: { cube: () => w('title'), review: () => Coach() && reviewed() ? Coach().title(reviewed()) : w('review') },
+    modals: { cube: mCube, review: mReview }, titles: { cube: () => w('title'), review: reviewTitle },
+    // 上の帯の左右に足すもの、「戻る」で戻る段の数と、1 段戻る (戻れなければ false)
+    side: k => { const rec = k === 'review' && stopped(); return rec ? Stops().side(rec) : null; },
+    depth: () => Stops() ? Stops().depth() : 0, back: () => !!Stops() && Stops().back(),
     attach, view, press, draw, ended, closed, has, button, oneLine, fromFacelets, handStart, battery, mine, merge,
     // 仕分けを選ばずに、記録の分析を開く
-    open: x => openReview(x, { x }),
+    open: (x, stops) => openReview(x, stops ? { x, stops } : { x }),
     markLabel: time => w('mark')(time),
     // 画面のキューブと形の練習 (つないでいなければ、何も足さない)
     liveOn: () => !!(conn && View() && View().on()),

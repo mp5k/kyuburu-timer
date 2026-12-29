@@ -8,9 +8,11 @@ window.UPDATES = {
   ],
   done: [
     { id: '2026-12-29', ja: ['手の記録も控えに', [
-      'スマートキューブの 1 手ごとの記録も、控えとファイルに残るようになりました']],
+      'スマートキューブの 1 手ごとの記録も、控えとファイルに残るようになりました',
+      '分析に「止まった場面」が付きました。F2L で手が止まった瞬間のキューブで、次のペアを探す練習ができます']],
       en: ['Smart cube moves are saved too', [
-      'Move-by-move records from your smart cube are now kept in Backup and in exported files']] },
+      'Move-by-move records from your smart cube are now kept in Backup and in exported files',
+      'Analysis now has Stops: practise finding the next pair on your cube exactly as it was when your hands stopped in F2L']] },
     { id: '2026-12-28', ja: ['スマートキューブと、自己ベストの演出', [
       'スマートキューブにつなげるようになりました。スクランブルの案内、計測、段階ごとのタイムが自動になります。Bluetooth を使えるブラウザ（Android の Chrome など）で試せます。まだ試しの段階なので、おかしな所があれば教えてください',
       'スマートキューブで解いた 1 本ごとに、いつもの自分との競走や、時間のかかった所を「分析」で見られます',

@@ -306,6 +306,47 @@ canvas.sm-race, canvas.sms-board { width: 100%; margin-top: 8px; touch-action: p
 .sms-right { display: block; text-align: right; } .sms-right b { display: block; font: 600 13px var(--mono); } .sms-right small { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; }
 .sms-insp { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 3.6em 4em; gap: 8px; align-items: center; margin-top: 4px; font-size: 12px; --c: var(--blue); } .sms-insp b { font: 600 12px var(--mono); text-align: right; } .sms-insp small { text-align: right; color: var(--muted); white-space: nowrap; } .sms-insp.best { --c: var(--green); }
 .sms-done { font-size: 13px; font-weight: 700; line-height: 1.5; margin-top: 7px; color: var(--green); } .sms-short { font-size: 13px; line-height: 1.5; margin: 6px 0; color: var(--orange); } .sms-edit { margin-top: 8px; }
+/* 止まった場面 (smartstops.js)。入り口は分析の画面とグラフの「今回」、一覧と場面は分析のモーダルの中 */
+.stack > .card.stp-entry { display: block; width: 100%; text-align: left; padding: 13px 14px; }
+.stp-t { display: flex; align-items: baseline; gap: 8px; } .stp-t em { font-style: normal; color: var(--accent); } .stp-t i { font-style: normal; color: var(--muted); margin-left: auto; font-size: 18px; }
+.stp-entry svg { display: block; width: 100%; height: 16px; margin-top: 10px; } .stp-entry rect { fill: color-mix(in srgb, var(--fg) 24%, transparent); } .stp-entry rect.f { fill: var(--orange); } .stp-entry rect.b { fill: var(--cyan); }
+.stp-parts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin-top: 8px; font-size: 13px; color: var(--muted); } .stp-parts b { font: 300 16px var(--mono); margin-left: 6px; }
+.stp-f, .stp-parts .stp-f { color: var(--orange); } .stp-b, .stp-parts .stp-b { color: var(--cyan); } .stp-ok { color: var(--green); }
+.mtop.stp-top { gap: 6px; } .stp-top .h { text-align: center; }
+.stp-back { flex: none; width: 44px; height: 44px; margin-left: -9px; padding-bottom: 4px; font-size: 28px; line-height: 1; color: var(--muted); }
+.stp-gap, .stp-count { flex: none; width: 42px; } .stp-count { font: 300 13px var(--mono); color: var(--muted); text-align: right; white-space: nowrap; }
+.stp button:focus-visible, .stp summary:focus-visible, .stp-back:focus-visible, .stp-entry:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: 6px; }
+.stp-note { font-size: 13px; line-height: 1.6; color: var(--muted); text-align: center; }
+.stp-ring { position: relative; width: 100%; max-width: 372px; aspect-ratio: 1; margin: 0 auto; flex: none; scroll-margin-top: calc(env(safe-area-inset-top) + 66px); }
+.stp-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.stp-ring line { stroke: color-mix(in srgb, var(--fg) 24%, transparent); stroke-width: 1.4; stroke-linecap: round; transition: stroke .18s; } .stp-ring line.f { stroke: var(--orange); } .stp-ring line.b { stroke: var(--cyan); }
+.stp-ring text { font: 300 13px var(--mono); fill: var(--fg); text-anchor: middle; dominant-baseline: central; }
+.stp-wave { fill: none; stroke-width: 1.2; opacity: 0; transform-origin: center; } .stp-wave.go { animation: stp-wave .9s ease-out; } @keyframes stp-wave { from { opacity: .8; scale: 1; } to { opacity: 0; scale: 1.13; } }
+.stp-ring canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+.stp-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 0 40px; } .stp-mid b { font: 300 58px/1 var(--mono); letter-spacing: -.06em; } .stp-mid span { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.stp-split { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; margin-top: 2px; font-size: 13px; }
+.stp-split span::before { content: ""; display: inline-block; width: 1.5px; height: 12px; margin-right: 11px; vertical-align: -1px; background: currentColor; box-shadow: 3.5px 0 currentColor; } .stp-split b { font: 300 17px var(--mono); margin-left: 7px; }
+.stp-one { margin: 10px 0 20px; }
+.stp-scenes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; width: calc(var(--n) * 100% / 3); margin: 0 auto; border-top: 1px solid var(--line); padding-top: 16px; }
+.stp-scene { position: relative; text-align: center; padding-bottom: 6px; min-width: 0; } .stp-scene i { position: absolute; left: 4px; top: -4px; font: 300 13px var(--mono); } .stp-scene canvas { width: 100%; aspect-ratio: 1; }
+.stp-scene b { display: block; font: 300 23px/1.2 var(--mono); letter-spacing: -.03em; } .stp-scene span { font-size: 13px; color: var(--muted); }
+.stp-ask { font-size: 20px; font-weight: 500; line-height: 1.4; text-align: center; margin: 6px 0 14px; min-height: 28px; }
+.stp-hint { min-height: 21px; margin-top: 6px; }
+.stp-time { text-align: center; margin-top: 8px; } .stp-time b { font: 300 46px/1.1 var(--mono); letter-spacing: -.05em; } .stp-time span { display: block; font-size: 13px; color: var(--muted); }
+.stp-link { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 20px; color: var(--muted); font-size: 14px; }
+.stp-next { display: block; width: 100%; min-height: 48px; margin-top: 26px; border: 1px solid color-mix(in srgb, var(--fg) 24%, transparent); border-radius: 24px; font-size: 15px; }
+.stp-find { text-align: center; margin: 22px 0 20px; font-size: 17px; line-height: 1.55; } .stp-find em { font: 300 30px/1 var(--mono); color: var(--accent); margin: 0 3px; font-style: normal; } .stp-find small { display: block; font-size: 13px; color: var(--muted); }
+.stp-wait { padding: 22px 0 20px; } .stp-space { height: 20px; }
+.stp-ways { border-bottom: 1px solid var(--line); }
+.stp-way { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; width: 100%; text-align: left; border-top: 1px solid var(--line); padding: 11px 0 10px; min-height: 56px; }
+.stp-h { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 2px; } .stp-h span { margin-left: 6px; } .stp-h span:only-child { margin: 0; }
+.stp-n { font: 300 20px var(--mono); grid-column: 2; grid-row: 1 / span 2; align-self: center; } .stp-n small { font: 13px system-ui, sans-serif; color: var(--muted); margin-left: 3px; }
+.stp-alg { display: flex; flex-wrap: wrap; gap: 0 9px; font: 300 17px/1.6 var(--mono); } .stp-alg .on { color: var(--accent); } .stp-alg .past { opacity: .35; }
+.stp-sw { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.stp details summary { list-style: none; cursor: pointer; min-height: 44px; display: grid; place-items: center; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); } .stp summary::-webkit-details-marker { display: none; } .stp details[open] summary { display: none; }
+.stp-in { animation: stp-in .42s var(--ease) both; } @keyframes stp-in { from { opacity: 0; transform: translateY(6px); } }
+.stp-draw line { animation: stp-lit .3s both; animation-delay: calc(var(--i) * 5ms); } @keyframes stp-lit { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stp-in, .stp-draw line, .stp-wave.go { animation: none !important; } .stp-ring line { transition: none; } }
 @media (prefers-reduced-motion: no-preference) { .sms-go .sm-fill { animation: smgrow var(--t3) var(--ease) var(--d) both; } }
 
 /* そろった直後の部分の最速。輪の上の行 (下見の表示と同じ場所) に出すので、行は増えない */
@@ -507,6 +548,7 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 <script src="smartdrill.js"></script>
 <script src="draw.js"></script>
 <script src="smartcoach.js"></script>
+<script src="smartstops.js"></script>
 <script src="smartstats.js"></script>
 <script src="app.js"></script>
 </body>

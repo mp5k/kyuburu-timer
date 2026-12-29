@@ -260,8 +260,8 @@
     }
     gone(); m.classList.add('on');
     // どの画面も、上に題名と ✕ の帯を固定する。長い画面を下まで送らなくても閉じられる
-    const k = U.modal && U.modal.type;
-    m.innerHTML = k ? `<div class="mtop"><div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${k === 'case' ? backBtn() : ''}${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
+    const k = U.modal && U.modal.type, side = k && Smart.side(k);
+    m.innerHTML = k ? `<div class="mtop${side ? ' stp-top' : ''}">${side ? side[0] : ''}<div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${side ? side[1] : ''}${k === 'case' ? backBtn() : ''}${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
     if (U.modal && U.modal.type === 'settings') paint();
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
@@ -1635,7 +1635,7 @@
   // スマホの「戻る」: 開いているものを 1 段ずつ閉じ、計測の画面まで戻ったら、次でアプリを出る。
   // 段の数だけ履歴を積んでおく。触れる前に積んだ履歴は Chrome が「戻る」で飛ばすので、指を離したあとにそろえる
   let step = (history.state && history.state.step) || 0, moving = false;
-  const depth = () => (U.view ? 1 : Daily.on(scr) ? 2 : 0) + (U.modal ? 1 : 0) + (R.insp || R.ph || M.ph === 3 ? 1 : 0) + (from() ? from().d : 0);
+  const depth = () => (U.view ? 1 : Daily.on(scr) ? 2 : 0) + (U.modal ? 1 : 0) + (R.insp || R.ph || M.ph === 3 ? 1 : 0) + (from() ? from().d : 0) + Smart.depth();
   function syncBack() {
     if (moving) return; const d = depth();
     if (d < step) { moving = true; history.go(d - step); return; }
@@ -1643,7 +1643,7 @@
   }
   function stepBack() {
     if (M.ph === 3) mtCancel(); else if (R.ph === 3) { R.sp = null; tap(); } else if (R.ph || R.insp) cancelInsp();
-    else if (U.modal) ACT.close(); else if (from()) goFrom(); else if (U.view) ACT.tab(0); else if (Daily.on(scr)) ACT.dQuit();
+    else if (U.modal) { if (!Smart.back()) ACT.close(); } else if (from()) goFrom(); else if (U.view) ACT.tab(0); else if (Daily.on(scr)) ACT.dQuit();
   }
   window.addEventListener('popstate', e => {
     step = (e.state && e.state.step) || 0;
@@ -1668,6 +1668,7 @@
     openList(step) { leaveFor(false); U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
     // ふり返りの再生は、練習の手順の再生をそのまま使う
     player(p) { P = { ...p, e: THREE, yellowTop: false, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: C.clone(p.base) }; VW.cv = { yaw: -38, pitch: 28 }; },
+    pause() { if (P) { P.playing = false; P.step = 0; P.wait = 0; } },
     jump(i) { if (!P) return; P.playing = false; P.step = 0; P.wait = 0; seek(i); render0(); } });
   Backup.init(app, Daily.acct);
   // 今日の 1 問: その種目の仕分けに切りかえて、もらった問題を出す。解いた 1 本は、ふだんの記録にも残る

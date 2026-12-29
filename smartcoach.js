@@ -723,7 +723,10 @@
   const titles = () => ({ stages: w('numbers'), tips: w('tips'), pairs: w('pairs'), cross: w('cross'), cases: w('cases'), stops: w('stops') });
 
   function page(rec, a, x) {
-    const m = modal(), v = look(rec, a), me = v.m;
+    const m = modal();
+    // 「止まった場面」は、同じモーダルの中の別のページ (smartstops.js)
+    if (m.stops && root.SmartStops) { if (motion) motion(); const h = root.SmartStops.page(rec); if (h) return h; m.stops = null; }
+    const v = look(rec, a), me = v.m;
     // 競走と数え上げの動きは、その 1 本を初めて開いたときだけ (開き直しと、開いたままの描き直しでは動かさない)
     if (motion) motion();
     const first = !seen.has(rec.k) && !calm.matches; seen.add(rec.k);
@@ -738,6 +741,7 @@
     return `<div class="stack sm-review${first ? ' sm-enter' : ''}">
       ${raceCard('modal', v, x, { latest: isLatest(x), moving: first })}
       ${sayCard(v)}
+      ${root.SmartStops ? root.SmartStops.entry(rec, a, me.list) : ''}
       ${boxes(rec, a, x)}
       ${fold('stages', t.stages, stagesFold())}
       ${fold('tips', t.tips, tipsFold(rec, a))}
