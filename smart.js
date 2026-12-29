@@ -8,7 +8,7 @@
   const NORMALS = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
   // 底にする面を下へ持ってくる持ち替え (U R F D L B の順)
   const TILT = ['z2', 'z', "x'", '', "z'", 'x'];
-  const KEY = 'kyuburu-moves', MAX = 300, PAUSE = 600, UNDO_MAX = 8, REGRIP = 300;
+  const KEY = 'kyuburu-moves', MAX = 300, RAW = 20, PAUSE = 600, UNDO_MAX = 8, REGRIP = 300;
   const now = () => performance.now();
   const ms = v => Math.round(v * 1000) / 1000;
 
@@ -92,12 +92,14 @@
   const readMoves = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l.filter(r => r && r.k) : []; } catch (e) { return []; } };
   const recKey = x => `${A.S.now.ev}|${x.at}|${Math.round(x.t * 1000)}`;
   const has = x => !!x && (keys || (keys = new Set(readMoves().map(r => r.k)))).has(recKey(x));
-  function keep(x, scr, toks, rel, regrips, doubt, insp) {
+  // 傾きの生の値 (q) は大きいので、新しい 20 件にだけ残す
+  const lighten = l => l.map((r, i) => { if (i < RAW || !r.q) return r; const { q, ...rest } = r; return rest; });
+  function keep(x, scr, toks, rel, regrips, doubt, insp, raw) {
     const rec = { k: recKey(x), s: scr, m: toks.map(t => t.t).join(' '), t: rel.map(Math.round) };
-    if (regrips) rec.r = regrips; if (doubt) rec.x = 1;
+    if (regrips) rec.r = regrips; if (raw) rec.q = raw; if (doubt) rec.x = 1;
     // 1 本ごとの要約は、結果を出したあとで作る
     if (Coach()) setTimeout(() => { Coach().keep(rec, insp); A.tick(); }, 0);   // 部分の最速が出せるようになるので描き直す
-    let l = [rec, ...readMoves().filter(r => r.k !== rec.k)].slice(0, MAX);
+    let l = lighten([rec, ...readMoves().filter(r => r.k !== rec.k)].slice(0, MAX));
     // 書けなければ、まず要約を減らし、それでもだめなら古い手の記録から減らす
     while (l.length) { try { localStorage.setItem(KEY, JSON.stringify(l)); keys = new Set(l.map(r => r.k)); break; } catch (e) { if (!(Coach() && Coach().shrink())) l = l.slice(0, Math.floor(l.length * 0.8)); } }
     if (root.Backup) root.Backup.moved();   // 控えを使う人には、送り残しがあると覚えてもらう
@@ -125,7 +127,7 @@
     for (let n = add.length; n; n = Math.floor(n / 2)) {
       const fresh = new Set(add.slice(0, n)), l = [...old, ...fresh].sort((x, y) => atOf(y) - atOf(x)).slice(0, MAX), got = l.filter(r => fresh.has(r)).length;
       if (!got) return 0;
-      try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { continue; }
+      try { localStorage.setItem(KEY, JSON.stringify(lighten(l))); } catch (e) { continue; }
       keys = new Set(l.map(r => r.k)); if (Coach()) Coach().catchUp();
       if ((A.U.view === 1 || A.U.view === 2) && A.calm()) A.render();
       return got;
@@ -457,7 +459,8 @@
     return { toks, rel, filled: false };
   }
   // 持ち替えを、手の時刻と同じ数え方にする。傾きのない機種は null
-  const regripsOf = (s, list) => { if (!list) return null; const zero = s.hand || !s.log.length ? A.R.t0 : hostOf(s.log[0]); return list.map(([at, name]) => [Math.max(0, Math.round(at - zero)), name]); };
+  const zeroOf = s => s.hand || !s.log.length ? A.R.t0 : hostOf(s.log[0]);
+  const regripsOf = (s, list) => { if (!list) return null; const zero = zeroOf(s); return list.map(([at, name]) => [Math.max(0, Math.round(at - zero)), name]); };
   const stamp = () => Math.floor(Date.now() / 1000);
   function finish() {
     const s = solve, R = A.R, live = R.sp, turned = View() && View().solveEnd(); solve = null; autoAt = now();
@@ -470,7 +473,7 @@
     else if (live && live.length === 3) x.sp = live.map(v => Math.min(v, t));
     R.sp = null; R.smart = false; guide = null;   // 計測中は案内を追っていないので、作り直す
     const doubt = got.filled || !res.solved;   // 手が抜けていて、段階の区切りが怪しい
-    keep(x, s.scr, toks, rel, regripsOf(s, turned), doubt, s.insp);
+    keep(x, s.scr, toks, rel, regripsOf(s, turned), doubt, s.insp, View() && View().raw(zeroOf(s)));
     A.record(x); if (x.sp) A.sweep(); A.syncBack();   // 輪の目盛りと段階の色は、app.js が一緒に灯す
   }
   // 計測中に画面を押した。手で始めた計測はその場で止める。キューブで始めた計測は、3 手以内なら取り消し、それより多ければ DNF

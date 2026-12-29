@@ -97,7 +97,16 @@
   // ---- 持ち替え ----
   // 面の手の通し番号と向き。2 層回しや中段を回すと傾きの部品 (中心) も回るので、その分は持ち替えに数えない
   const AX = { R: 0, L: 0, U: 1, D: 1, F: 2, B: 2 }, SIGN = { R: 1, L: -1, U: 1, D: -1, F: 1, B: -1 }, OPP = { R: 'L', L: 'R', U: 'D', D: 'U', F: 'B', B: 'F' };
-  let track = null;
+  let track = null, rawLast = [];
+  // 傾きの生の値も残す (数え方を見直したときに、前の回も数え直せるように)。0.15 秒おきに、5 度より動いたときだけ
+  const RAW_GAP = 150, RAW_TURN = 5, RAW_MAX = 1500, B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const two = v => { v = Math.max(0, Math.min(4095, Math.round(v))); return B64[v >> 6] + B64[v & 63]; };
+  function rawAdd(q, at) { const l = track.raw, e = l[l.length - 1]; if (l.length < RAW_MAX && (!e || at - e[0] >= RAW_GAP && angle(q, e[1]) > RAW_TURN)) l.push([at, q]); }
+  // 1 つ 8 文字: 前との間 (10 ミリ秒の単位) と、向きの x・y・z (w が正になる側。-1〜1 を 0〜4094 に)
+  function packRaw(l, zero) {
+    let prev = 0;
+    return l.map(([at, q]) => { const v = Math.max(0, Math.round((at - zero) / 10)), d = Math.min(4095, Math.max(0, v - prev)); prev += d; return two(d) + q.slice(0, 3).map(n => two((n * (q[3] < 0 ? -1 : 1) + 1) * 2047)).join(''); }).join('');
+  }
   function compensate(rel) {
     const net = {}; for (const m of track.moves) net[m.m] = ((net[m.m] || 0) + m.k + 4) % 4;
     const off = c => angle(mul(rel, conj(mul(track.acc, c))), track.O), still = off(IDENT);
@@ -152,7 +161,7 @@
     gyro(e) {
       if (!e.quaternion) return;
       latest = screenQ(e.quaternion); gyroCap = true; if (!front) front = conj(latest);
-      if (track) sample(latest, e.timestamp ?? now());
+      if (track) { const at = e.timestamp ?? now(); sample(latest, at); rawAdd(latest, at); }
       const t = mul(front, latest); if (angle(t, target) < NOISE) return;
       target = t; if (tilting() && on()) kick();
     },
@@ -161,13 +170,15 @@
     draw() { if (!queue.length) flush(); disp = target; draw(); },
     timingCanvas: () => on() && get().timing ? '<canvas id="livet" aria-hidden="true"></canvas>' : '',
     // first: キューブで始めたときの最初の手
-    solveStart(first) { track = { base: latest, O: IDENT, acc: IDENT, pend: null, list: [], got: false, moves: first ? [{ m: first.m, k: first.k, at: now() }] : [] }; },
+    solveStart(first) { track = { base: latest, O: IDENT, acc: IDENT, pend: null, list: [], got: false, raw: latest ? [[now(), latest]] : [], moves: first ? [{ m: first.m, k: first.k, at: now() }] : [] }; },
     // 持ち替えの一覧 [時刻, 名前]。傾きが届かなかったときは null
     solveEnd() {
       const t = track; if (!t) return null;
       if (t.pend && now() - t.pend.at >= DWELL) commit();
-      track = null; return t.got ? t.list : null;
+      track = null; rawLast = t.got ? t.raw : []; return t.got ? t.list : null;
     },
+    // 直前に終わった 1 本の傾きの生の値。zero は始まりの時刻
+    raw(zero) { const s = packRaw(rawLast, zero); rawLast = []; return s; },
     panel() {
       const p = get(), live = p.view === 'live';
       return `<div class="card sm-view" style="margin-top:12px"><div class="label">${w('show')}</div>${seg('smView', live ? 1 : 0, [w('net'), w('live')])}${A.S.netSz === 3 ? `<div class="small muted">${w('off')}</div>` : ''}${!live ? '' : `${gyroCap ? `<div class="label">${w('tilt')}</div>${seg('smTilt', p.tilt ? 1 : 0, [w('no'), w('yes')])}${p.tilt ? `<button class="btn soft" data-a="smFront">${w('front')}</button><div class="small muted">${w('frontNote')}</div>` : ''}` : ''}<div class="label">${w('timing')}</div>${seg('smTiming', p.timing ? 1 : 0, [w('no'), w('yes')])}`}</div>`;
