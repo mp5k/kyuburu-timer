@@ -1,28 +1,28 @@
-// 分析の画面の 4 枚のカード: 段階ごとのタイム、F2L で手が止まった時間、手の速さと持ち替え、手数と縮められる所。
+// 分析の画面の 4 枚のカード: 段階ごとのタイム、F2L で手が止まった所、手の速さと持ち替え、手数と縮められる所。
 // 材料 (look の結果と段階の行) は smartcoach.js が渡す。ここは見た目と、このカードだけで使う数え方を持つ。
-// c は { A, v: いま出している 1 本の材料, rows: 段階の行, open: 開いている行, detail: 行の中身, act: 止まった場面の一覧を開く操作,
+// c は { A, v: いま出している 1 本の材料, rows: 段階の行, open: 開いている行, detail: 行の中身, pair: F2L のカードで選んでいるペア,
 //        withWord: 前と一緒にそろったペアの言葉, few: 「いつも」を出すのに要る本数 }
 (root => {
   'use strict';
   const W = {
     ja: {
-      steps: '段階ごとのタイム', per: v => `1 本 = ${v} 秒`, now: '今回', usual: 'いつも', diff: '差', stop: '止まった', count: '手数', grip: '持ち替え', regrip: '持ち替え', total: '合計', unit: '秒',
+      steps: '段階ごとのタイム', tap: '押すと手順が出ます', usual: 'いつも', think: '考えた', turn: '回した', count: '手数', regrip: '持ち替え', total: '合計', unit: '秒',
       cross: 'クロス', pair: n => `${n} ペア目`, skip: 'スキップ', best: '★最速',
-      f2l: 'F2L で手が止まった時間', of: (t, p) => `${t} 秒のうち ${p}%`, seek: '探した', mid: '組む途中', none: '止まらず', turning: '回していた', length: 'いつもの長さ', retry: '止まった場面を解き直す',
+      f2l: 'F2L で手が止まった所', sum: s => `合計 ${s} 秒`, top: '・いちばん長く止まった', stopped: '秒 停止', done: s => `${s} 秒で完成`, vs: s => `（いつも ${s}）`, again: 'この場面を解き直す', choose: 'ペアを選ぶ', cube: n => `${n} ペア目の、手が止まった瞬間のキューブ`, first: 'ペアを探した',
+      kind: { none: ['止まらず入った', '止まらず'], mid: ['組む途中で迷った', '途中で迷った'], seek: ['次のペアを探した', 'ペアを探した'], quick: ['すぐ見つけた', 'すぐ見つけた'] },
       speed: '手の速さと持ち替え', speedOnly: '手の速さ', tps: '手/秒', longest: at => `秒 いちばん長い停止${at ? `（${at}）` : ''}`, times: '回', paused: '持ち替えの前後で止まった',
       moves: '手数', hand: '手', each: '1 本 = 1 手', save: s => `約 ${s} 秒縮められる`, over: '標準の手順より多い分', guess: '秒は手数の差からの見積もりです', practice: n => `${n} を練習する`
     },
     en: {
-      steps: 'Time by step', per: v => `1 tick = ${v} s`, now: 'Now', usual: 'Usual', diff: 'Diff', stop: 'Stops', count: 'Moves', grip: 'Rot.', regrip: 'Rotations', total: 'Total', unit: 's',
+      steps: 'Time by step', tap: 'Tap for moves', usual: 'Usual', think: 'Think', turn: 'Turn', count: 'Moves', regrip: 'Rotations', total: 'Total', unit: 's',
       cross: 'Cross', pair: n => `Pair ${n}`, skip: 'skipped', best: '★best',
-      f2l: 'Time stopped in F2L', of: (t, p) => `${p}% of ${t} s`, seek: 'Searching', mid: 'Mid-pair', none: 'no stops', turning: 'Turning', length: 'Usual length', retry: 'Retry the moments you stopped',
+      f2l: 'Where you stopped in F2L', sum: s => `${s} s in all`, top: ' · longest stop', stopped: 's stopped', done: s => `Done in ${s} s`, vs: s => ` (usual ${s})`, again: 'Retry this moment', choose: 'Pick a pair', cube: n => `The cube when you stopped on pair ${n}`, first: 'Searched for a pair',
+      kind: { none: ['Went in without stopping', 'No stops'], mid: ['Got stuck mid-pair', 'Mid-pair'], seek: ['Searched for the next pair', 'Searched'], quick: ['Found it quickly', 'Quick find'] },
       speed: 'Turn speed and rotations', speedOnly: 'Turn speed', tps: 'moves/s', longest: at => `s longest stop${at ? ` (${at})` : ''}`, times: '', paused: 'Stopped around rotations',
       moves: 'Moves', hand: 'moves', each: '1 tick = 1 move', save: s => `about ${s} s to gain`, over: 'Beyond the standard algorithm', guess: 'Seconds are estimated from the extra moves', practice: n => `Practice ${n}`
     }
   };
-  const sec1 = v => (v / 1000).toFixed(1), per = v => (v / 1000).toFixed(v < 1000 ? 2 : 1);
-  // 100 秒以上の差は、列に収まるように小数を省く
-  const signed = x => (Math.abs(x) < 50 ? '±' : x > 0 ? '+' : '−') + (Math.abs(x) >= 99950 ? Math.round(Math.abs(x) / 1000) : sec1(Math.abs(x)));
+  const sec1 = v => (v / 1000).toFixed(1);
   const sum = l => l.reduce((s, x) => s + x, 0);
   const STEPOF = [0, 1, 1, 1, 1, 2, 3];
   const pct = v => Math.max(0, Math.min(100, 100 * v)).toFixed(2);
@@ -30,8 +30,6 @@
   const bounds = parts => { let a = 0; return parts.map(p => [a, a += p[0] + p[1]]); };
   // 0.6 秒を超えた手と手の間 (最初の手の前を含む)。i は、間の次の手の番号
   const stopsOf = rec => rec.t.map((t, i) => ({ i, a: i ? rec.t[i - 1] : 0, b: t })).filter(s => s.b - s.a > root.Smart.core.PAUSE);
-  // 持ち替えの次の手の番号。傾きのない記録は null
-  const gripsOf = rec => Array.isArray(rec.r) ? rec.r.map(([at]) => { const i = rec.t.findIndex(v => v > at); return i < 0 ? rec.t.length : i; }) : null;
 
   // ---- 目盛り ----
   // 1 本ずつの要素にせず、色と濃さと太さごとに 1 つの path にまとめる
@@ -51,84 +49,71 @@
   const card = (cls, label, body, more = '') => `<div class="card cd ${cls}" role="group" aria-label="${label}"${more}>${body}</div>`;
 
   // ---- 段階ごとのタイム ----
-  // 今回といつもを同じ物差しの目盛りで 2 段にする。止まっていた所は薄い
-  function stepsChart(c, w) {
-    const { rec, parts, base } = c.v, tot = rec.t[rec.t.length - 1], B = bounds(parts), U = base && bounds(base), utot = U ? U[6][1] : 0, step = Math.max(tot, utot) / TICKS, stops = stopsOf(rec);
-    if (!step) return { html: '', step };
-    const row = (l, end, h, o, faded, name) => {
-      const p = pen(); let n = 0;
-      for (let t = step / 2; t < end; t += step, n++) {
-        const i = l.findIndex(q => t < q[1]);
-        p.add(i < 0 ? 'var(--muted)' : c.A.COLORS[STEPOF[i]], faded && stops.some(s => t > s.a && t < s.b) ? +(o * .35).toFixed(2) : o, n * 4 + 1, 0, h);
-      }
-      return `<div class="cd-lb"><span>${name}</span><b style="left:clamp(3.5em, calc(${pct(n / TICKS)}% - 4em), calc(100% - 4em))">${sec1(end)}</b></div>${svg(WIDE, h, p.out())}`;
-    };
-    return { html: `${row(B, tot, 16, 1, true, w.now)}${U ? row(U, utot, 8, .5, false, w.usual) : ''}`, step };
-  }
+  // 考えた = 手が 0.6 秒より長く止まっていた時間、回した = 残り。2 つを足すと合計になる
   function stepsTable(c) {
-    const { A, v, rows } = c, w = W[A.lang()], { rec, a, base } = v, tot = rec.t[rec.t.length - 1], stops = stopsOf(rec), grips = gripsOf(rec);
-    const utot = base ? sum(base.map(p => p[0] + p[1])) : 0, time = t => A.fmtT(t / 1000);
-    // cells: [今回, いつも, 差, 止まった, 手数, 持ち替え]
-    const cells = ({ now, us, d, stop, count, grip }) => [`<span class="now">${now}</span>`, ...(base ? [`<span>${us === null ? '–' : sec1(us)}</span>`, `<span class="${d === null || d.plain || Math.abs(d.x) < 300 ? '' : d.x > 0 ? 'slow' : 'fast'}">${d === null ? '–' : signed(d.x)}</span>`] : []), `<span>${stop ? sec1(stop) : '–'}</span>`, `<span>${count}</span>`, ...(grips ? [`<span>${grip || '–'}</span>`] : [])].join('');
-    const said = (name, { now, us, d, stop, count, grip }) => [name, `${w.now} ${now.replace(/<[^>]*>/g, '')}`, us === null ? '' : `${w.usual} ${sec1(us)}`, d === null ? '' : `${w.diff} ${signed(d.x)}`, `${w.stop} ${sec1(stop)}`, `${w.count} ${count}`, grips ? `${w.grip} ${grip}` : ''].filter(Boolean).join(', ');
+    const { A, v, rows } = c, w = W[A.lang()], { rec, a } = v, tot = rec.t[rec.t.length - 1], stops = stopsOf(rec), cs = t => Math.floor(t / 10) / 100;
+    const got = (total, stop, count) => ({ total: A.fmtT(total / 1000), think: A.fmtT(cs(stop)), turn: A.fmtT(Math.max(0, Math.round((cs(total) - cs(stop)) * 100) / 100)), count });
+    const cells = g => `<span>${g.think}</span><span>${g.turn}</span><span class="now">${g.total}</span><span>${g.count}</span>`;
+    const said = (name, g) => `${name}, ${w.think} ${g.think}, ${w.turn} ${g.turn}, ${w.total} ${g.total}, ${w.count} ${g.count}`;
     const html = rows.map(r => {
       const { s } = r, sub = r.pair !== undefined, name = sub ? w.pair(r.pair + 1) : r.name, cls = `cd-tr${sub ? ' p' : ''}`, style = `--c:${A.COLORS[r.k]}`;
-      // そろった扱いで時間のない所は、0 秒でなく言葉で出す
-      const word = r.word || (r.skip && r.k === 1 ? c.withWord('withCross') : ''), skipped = r.skip && !word;
+      // そろった扱いの所と飛ばした段階は、0 秒でなく言葉で出す
+      const word = r.word || (r.skip && r.k === 1 ? c.withWord('withCross') : ''), skipped = r.skip && !word, none = word || (skipped && !s.total ? w.skip : '');
       const nm = `<span class="cd-nm">${name}${r.star ? `<small class="sm-mark">${w.best}</small>` : ''}${skipped && s.total ? `<small>${w.skip}</small>` : ''}</span>`;
-      if (word) {
-        const line = `${nm}<span class="cd-word">${word}</span>`;
-        return r.word ? `<div class="${cls}" style="${style}">${line}</div>` : `<button class="${cls}" data-a="smRoad" data-i="${r.key}" aria-expanded="${c.open === r.key}" style="${style}">${line}</button>${c.open === r.key ? c.detail(r) : ''}`;
-      }
-      const us = r.us && !(r.skip && !r.us.think && !r.us.exec) ? r.us.think + r.us.exec : null;
-      const got = {
-        now: skipped && !s.total ? `<i>${w.skip}</i>` : r.done ? time(s.total) : '—', us,
-        // 飛ばした段階の差には色を付けない (速かった所にも遅かった所にも数えない)
-        d: us === null || !r.done ? null : { x: s.total - us, plain: skipped },
-        stop: sum(stops.filter(x => x.i >= r.from && x.i < r.to).map(x => x.b - x.a)), count: s.count,
-        grip: grips ? grips.filter(i => i >= r.from && (i < r.to || r.k === 3)).length : 0
-      };
-      const label = said(skipped ? `${name} ${w.skip}` : name, got);
-      return `<button class="${cls}" data-a="smRoad" data-i="${r.key}" aria-expanded="${c.open === r.key}" aria-label="${label}" style="${style}">${nm}${cells(got)}</button>${c.open === r.key ? c.detail(r) : ''}`;
+      const g = got(s.total, sum(stops.filter(x => x.i >= r.from && x.i < r.to).map(x => x.b - x.a)), s.count); if (!r.done) g.total = '—';
+      const line = `${nm}${none ? `<span class="cd-word">${none}</span>` : cells(g)}`;
+      if (r.word) return `<div class="${cls}" style="${style}">${line}</div>`;
+      return `<button class="${cls}" data-a="smRoad" data-i="${r.key}" aria-expanded="${c.open === r.key}" aria-label="${none ? `${name} ${none}` : said(skipped ? `${name} ${w.skip}` : name, g)}" style="${style}">${line}</button>${c.open === r.key ? c.detail(r) : ''}`;
     }).join('');
-    // 合計の手数・止まった・持ち替えは、段階に入らない手も含めた全体の数
-    const all = { now: time(tot), us: base ? utot : null, d: base ? { x: tot - utot } : null, stop: sum(stops.map(x => x.b - x.a)), count: a.moves.length, grip: grips ? grips.length : 0 };
-    const head = ['', w.now, ...(base ? [w.usual, w.diff] : []), w.stop, w.count, ...(grips ? [w.grip] : [])];
-    return `<div class="cd-tbl${base ? '' : ' nb'}${grips ? '' : ' ng'}${Math.max(tot, utot) >= 60000 ? ' long' : ''}"><div class="cd-tr cd-th" aria-hidden="true">${head.map(t => `<span${t === w.grip ? ' class="g"' : ''}>${t}</span>`).join('')}</div>${html}<div class="cd-tr ttl" role="group" aria-label="${said(w.total, all)}"><span class="cd-nm">${w.total}</span>${cells(all)}</div></div>`;
+    // 合計は、段階に入らない手も含めた全体の数
+    const all = got(tot, sum(stops.map(x => x.b - x.a)), a.moves.length);
+    return `<div class="cd-tbl${tot >= 60000 ? ' long' : ''}"><div class="cd-tr cd-th" aria-hidden="true">${['', w.think, w.turn, w.total, w.count].map(t => `<span>${t}</span>`).join('')}</div>${html}<div class="cd-tr ttl" role="group" aria-label="${said(w.total, all)}"><span class="cd-nm">${w.total}</span>${cells(all)}</div></div>`;
   }
   function steps(c) {
-    const w = W[c.A.lang()], chart = stepsChart(c, w), tot = c.v.rec.t[c.v.rec.t.length - 1];
-    return card('cd-steps', `${w.steps}, ${w.total} ${c.A.fmtT(tot / 1000)} ${w.unit}`, `${cap(w.steps, chart.step ? w.per(per(chart.step)) : '')}${chart.html}<div data-slot="steps">${stepsTable(c)}</div>`);
+    const w = W[c.A.lang()], tot = c.v.rec.t[c.v.rec.t.length - 1];
+    return card('cd-steps', `${w.steps}, ${w.total} ${c.A.fmtT(tot / 1000)} ${w.unit}`, `${cap(w.steps, w.tap)}<div data-slot="steps">${stepsTable(c)}</div>`);
   }
 
-  // ---- F2L で手が止まった時間 ----
-  // ペアごとに 1 本の時間の流れ。止まった所が 1 つもない、F2L が読めない記録では、何も出さない
+  // ---- F2L で手が止まった所 ----
+  // ペアごとの、止まった時間と言葉と、絵にする停止。止まった所が 1 つもない、F2L が読めない記録は null
+  // QUICK: 探した時間がいつもの (ペアごとの考えた時間の平均の) この割合までなら「すぐ見つけた」。いつもがなければ LIMIT ミリ秒未満
+  const QUICK = .6, LIMIT = 1000, TONE = { none: 'var(--green)', mid: 'var(--cyan)', seek: 'var(--orange)', quick: 'var(--green)' };
+  function pairsOf(v) {
+    const { rec, a, m, base } = v, S = root.SmartStops, look = !rec.x && S && S.math.look(rec, a, m.list); if (!look) return null;
+    const usual = base && sum([1, 2, 3, 4].map(k => base[k][0])) / 4;
+    const list = m.list.map((p, n) => {
+      const mine = look.stops.filter(s => s.n === n), of = find => sum(mine.filter(s => s.find === find).map(s => s.gap)), seek = of(true), mid = of(false);
+      const kind = !mine.length ? 'none' : mid > seek ? 'mid' : (base ? seek <= usual * QUICK : seek < LIMIT) ? 'quick' : 'seek';
+      // 絵は、言葉どおりの場面のいちばん長い停止。止まらなかったペアは、そのペアを始めた瞬間
+      const stop = mine.filter(s => s.find === (kind !== 'mid')).sort((x, y) => y.gap - x.gap)[0] || null;
+      const pic = stop || { i: p.from, n, at: p.from ? rec.t[p.from - 1] : 0, gap: 0, find: true };
+      return { n, kind, stop, pic, with: p.with, stopped: seek + mid, total: p.total, usual: base ? base[n + 1][0] + base[n + 1][1] : null };
+    });
+    return { list, look, all: sum(look.stops.map(s => s.gap)), top: list.reduce((b, p) => p.stopped > list[b].stopped ? p.n : b, 0) };
+  }
+  // 上は選んだペア (c.pair。選んでいなければ、いちばん長く止まったペア)、下は 1〜4 ペア目。
+  // 上の字はどのペアの分も重ねて置いて見えなくしておく: 押して替えても高さが変わらず、下のボタンが動かない
+  function f2lBody(c) {
+    const { A, v } = c, w = W[A.lang()], d = pairsOf(v); if (!d) return '';
+    const on = d.list[c.pair] && !d.list[c.pair].with ? c.pair : d.top, p = d.list[on], scenes = root.SmartStops.math.scenesOf(d.look);
+    const word = q => q.n === 0 && q.kind === 'seek' ? w.first : w.kind[q.kind][0];
+    const text = q => q.with ? '' : `<div${q.n === on ? '' : ' aria-hidden="true"'}><small><span>${w.pair(q.n + 1)}</span>${q.n === d.top ? `<span>${w.top}</span>` : ''}</small><p style="color:${TONE[q.kind]}">${word(q)}</p><b>${sec1(q.stopped)}<em>${w.stopped}</em></b><small class="f-t">${w.done(sec1(q.total))}${q.usual === null ? '' : `<span>${w.vs(sec1(q.usual))}</span>`}</small></div>`;
+    const j = p.stop ? scenes.findIndex(s => s.i === p.stop.i) : -1;
+    // 開ける場面がないペアでは行を出さない (場所だけ残して、下を動かさない)
+    const go = p.stop ? `<button class="sy-go" data-a="smScene" data-i="${j}" data-s="${p.stop.i}"><span>${w.again}</span><u aria-hidden="true">›</u></button>` : '<div class="sy-go sy-none" aria-hidden="true"><span>&nbsp;</span></div>';
+    const tabs = d.list.map(q => q.with ? `<div class="f-w"><small>${w.pair(q.n + 1)}</small><span>${c.withWord(q.with)}</span></div>`
+      : `<button data-a="smPick" data-i="${q.n}" aria-pressed="${q.n === on}"><small>${w.pair(q.n + 1)}</small><canvas class="sy-cube" data-p="${q.n}" aria-hidden="true"></canvas><span style="color:${TONE[q.kind]}">${q.n === 0 && q.kind === 'seek' ? w.kind.seek[1] : w.kind[q.kind][1]}</span><b>${sec1(q.stopped)}<em>${w.unit}</em></b></button>`).join('');
+    return `<div class="f-top"><canvas class="sy-cube" data-p="${on}" role="img" aria-label="${w.cube(on + 1)}"></canvas><div class="f-say">${d.list.map(text).join('')}</div></div>${go}<div class="f-pairs" role="group" aria-label="${w.choose}">${tabs}</div>`;
+  }
   function f2l(c) {
-    const { A, v } = c, { rec, a, m, base, found } = v, S = root.SmartStops, look = !rec.x && S && S.math.look(rec, a, m.list); if (!look) return '';
-    const w = W[A.lang()], scenes = S.math.scenesOf(look), usual = n => base ? base[n + 1][0] + base[n + 1][1] : 0;
-    const max = Math.max(...m.list.map((p, n) => Math.max(p.total, usual(n)))), step = max / TICKS, all = sum(look.stops.map(s => s.gap)), whole = m.st[1].total;
-    const grips = Array.isArray(rec.r) ? rec.r : null;
-    const rows = m.list.map((p, n) => {
-      const form = found[n] >= 0 && found[n] !== null ? `<small>${A.esc(A.gname(root.DATA.cases[0][found[n]].n))}</small>` : '', head = q => `<div class="cd-ph"><span>${w.pair(n + 1)}${form}</span><span class="cd-q">${q}</span></div>`;
-      if (p.with) return `<div class="cd-p">${head(`<span>${c.withWord(p.with)}</span>`)}</div>`;
-      const from = p.from ? rec.t[p.from - 1] : 0, end = rec.t[p.to - 1], mine = look.stops.filter(s => s.n === n), ink = pen();
-      for (let k = 0; k < TICKS; k++) {
-        const t = from + (k + .5) * step, x = k * 4 + 1;
-        if (t >= end) { ink.add('var(--muted)', .3, x, 14, 2); continue; }
-        const z = mine.find(s => t >= s.at && t < s.at + s.gap);
-        ink.add(z ? z.find ? 'var(--orange)' : 'var(--cyan)' : 'var(--green)', z ? 1 : .55, x, 0, 16);
-      }
-      const mark = base ? `<path d="M${+Math.min(WIDE - 1, usual(n) / max * WIDE).toFixed(1)} -3v22" stroke="var(--fg)" stroke-width="1.5"/>` : '';
-      const of = find => sum(mine.filter(s => s.find === find).map(s => s.gap)), seek = of(true), mid = of(false);
-      const note = [seek && `<span class="f">${w.seek} <b>${sec1(seek)}</b></span>`, mid && `<span class="b">${w.mid} <b>${sec1(mid)}</b></span>`].filter(Boolean).join('') || `<span>${w.none}</span>`;
-      const body = `${head(note)}${svg(WIDE, 22, ink.out() + mark, -3)}${grips ? tris(grips.filter(r => r[0] >= from && r[0] < end).map(r => (r[0] - from) / max)) : ''}`;
-      // このペアに場面があれば、押すとその場面へ (いちばん長いもの)
-      const j = scenes.reduce((best, s, i) => s.n === n + 1 && (best < 0 || s.gap > scenes[best].gap) ? i : best, -1);
-      return j < 0 ? `<div class="cd-p">${body}</div>` : `<button class="cd-p" data-a="smScene" data-i="${j}">${body}</button>`;
-    }).join('');
-    const share = w.of(sec1(whole), Math.round(all / whole * 100));
-    const legend = `<div class="cd-lg"><span><i class="turn"></i>${w.turning}</span>${base ? `<span><i class="len"></i>${w.length}</span>` : ''}${grips ? `<span><i class="tri"></i>${w.regrip}</span>` : ''}</div>`;
-    return card('cd-f2l', `${w.f2l} ${sec1(all)} ${w.unit}, ${share}`, `${cap(w.f2l, w.per(per(step)))}${big(sec1(all), w.unit, `<em>${share}</em>`)}${rows}${legend}<button class="cd-row cd-retry" data-a="${c.act}"><span>${w.retry}</span><u aria-hidden="true">›</u></button>`);
+    const w = W[c.A.lang()], d = pairsOf(c.v); if (!d) return '';
+    return card('cd-f2l', `${w.f2l}, ${w.sum(sec1(d.all))}`, `${cap(w.f2l, w.sum(sec1(d.all)))}<div data-slot="f2l">${f2lBody(c)}</div>`);
+  }
+  // カードのキューブを描く。同じ見た目なら描き直さない (再生のたびに呼ばれる)
+  function paintCube(cv, v, A) {
+    const sig = `${v.key}|${cv.dataset.p}|${A.stickers()}|${cv.clientWidth}|${devicePixelRatio}`; if (!cv.clientWidth || cv.sig === sig) return;
+    const d = pairsOf(v); if (!d) return; cv.sig = sig;
+    root.SmartStops.thumb(cv, v.rec, v.a, v.m.list, d.list[+cv.dataset.p].pic);
   }
 
   // ---- 手の速さと持ち替え ----
@@ -192,5 +177,5 @@
   }
   const moves = c => card('cd-moves', `${W[c.A.lang()].moves} ${c.v.a.moves.length}`, movesBody(c), ' data-slot="moves"');
 
-  root.SmartCards = { steps, stepsTable, f2l, speed, moves, movesBody };
+  root.SmartCards = { steps, stepsTable, f2l, f2lBody, paintCube, speed, moves, movesBody };
 })(window);

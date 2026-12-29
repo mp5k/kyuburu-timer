@@ -802,7 +802,7 @@
   }
   function seek(i) {
     if (!P) return;
-    P.i = Math.max(0, Math.min(P.toks.length, i)); P.t = 0;
+    P.i = Math.max(0, Math.min(P.toks.length, i)); P.t = 0; if (P.run) { P.i = P.snap(P.i); P.tau = null; }
     P.cur = P.e.apply(P.e.clone(P.base), P.toks.slice(0, P.i));
   }
 
@@ -827,6 +827,17 @@
       el.style.setProperty('--n', Math.ceil(n / Math.ceil(n / max)));
     }
   }
+  // 再生のキューブだけを描く。再生の間は毎コマ呼ぶので、画面のほかの所には触らない
+  function paintPlay() {
+    const cv = $('#cv');
+    if (cv && P) {
+      const [ctx, w, h] = fit(cv), v = P.fixed || VW.cv;
+      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], yellowTop: P.yellowTop, anim: P.t > 0 && P.i < P.toks.length && !(P.dur && calm.matches) ? { ...P.toks[P.i], t: ease(P.t) } : null, ...(P.view && P.view(v, ease(P.t))) };
+      if (P.e.id) Z.draw3d(ctx, P.ev, P.cur, w, h, o); else C.draw(ctx, P.cur, w, h, o);
+      const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
+      document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && (P.playing || P.step) ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
+    }
+  }
   function paint() {
     alignScr(); const net = S.netSz === 3 ? $('#live') : $('#net:not([hidden]), #live');   // #live は手もとのキューブ (同じ場所・同じ大きさ。展開図が「なし」でも出す)
     if (net) {
@@ -836,14 +847,7 @@
       net.style.width = w + 'px'; net.style.height = h + 'px';
       if (net.id === 'live') Smart.liveDraw(); else { const [ctx] = fit(net); Z.drawNet(ctx, S.now.ev, scr, w, h, stickers(), netStyle()); if (Math.abs(q - 4 / 3) < 0.01) H.capNet(ctx, ...(Z.square(S.now.ev) ? C.netTop(w) : [w / 4, w / 4])); }
     }
-    const cv = $('#cv');
-    if (cv && P) {
-      const [ctx, w, h] = fit(cv), v = P.fixed || VW.cv;
-      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], yellowTop: P.yellowTop, ...(P.view && P.view(v)), anim: P.t > 0 && P.i < P.toks.length && !(P.dur && calm.matches) ? { ...P.toks[P.i], t: ease(P.t) } : null };
-      if (P.e.id) Z.draw3d(ctx, P.ev, P.cur, w, h, o); else C.draw(ctx, P.cur, w, h, o);
-      const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
-      document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && (P.playing || P.step) ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
-    }
+    paintPlay();
     const pv = $('#pvnet');
     if (pv) { const q = Z.ratio(S.now.ev), h = Math.min((scrSize(scr) ? 104 : 135) * netK(), (pv.parentElement.clientWidth - 20) / q); pv.style.width = h * q + 'px'; pv.style.height = h + 'px'; const [ctx] = fit(pv); Z.drawNet(ctx, S.now.ev, scr, h * q, h, stickers(), netStyle()); }
     // 展開図の形の見本。四角いキューブでない種目のときは、3×3 の決まった並びで形を見せる
@@ -1283,12 +1287,14 @@
     if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3 || race || R.tail || R.sweep || swept || R.lap || lapped) tick();
     R.tail = race;
     // 手順の再生。step は 1 手だけの送り (1) と戻し (-1)、wait は動き出す前に最初の形を見せておく秒数
-    if (P && P.playing && P.wait > 0) { P.wait -= dt; if (P.view) paint(); }
-    else if (P && P.step < 0) { P.t = Math.max(0, P.t - dt / 0.38); if (!P.t) P.step = 0; paint(); }
+    if (P && P.playing && P.wait > 0) { P.wait -= dt; if (P.view) paintPlay(); }
+    else if (P && P.step < 0) { P.t = Math.max(0, P.t - dt / 0.38); if (!P.t) P.step = 0; paintPlay(); }
+    // 記録の時計どおりに進む再生 (smartcoach.js)。1 本の時計で動かすので、時刻も傾きも後戻りしない
+    else if (P && P.playing && P.run) { if (P.run(dt * 1000)) paintPlay(); else { P.playing = false; render0(); } }
     else if (P && (P.playing || P.step)) {
       P.t += dt / (P.step ? 0.38 : P.dur ? P.dur[P.i] : 0.3);
-      if (P.t >= 1) { P.e.turn(P.cur, P.toks[P.i]); P.i++; P.t = 0; P.step = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } else if (P.playing && P.rest) P.wait = P.rest[P.i]; }
-      paint();
+      if (P.t >= 1) { for (let n = P.size ? P.size(P.i) : 1; n; n--) P.e.turn(P.cur, P.toks[P.i++]); P.t = 0; P.step = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } else if (P.playing && P.rest) P.wait = P.rest[P.i]; }
+      paintPlay();
     }
     if (U.modal && U.modal.type === 'fm') fmTick();
     requestAnimationFrame(frame);
@@ -1489,8 +1495,8 @@
     // 最初から見るときは、始まりの形をひと呼吸見せてから動かす。「もう一度」は形が一気に戻るので長めに
     play() { if (!P || !P.toks.length) return; const again = P.i >= P.toks.length; if (again) seek(0); P.step = 0; P.playing = !P.playing; P.wait = !P.playing || P.i || P.t ? 0 : again ? 1.1 : 0.4; render0(); },
     // 1 手ずつ。動いている途中で押したら、同じ向きなら次の手へ、逆向きならその場から引き返す
-    stepF() { if (!P) return; if (P.step > 0) seek(P.i + 1); P.playing = false; P.wait = 0; P.step = P.i < P.toks.length ? 1 : 0; if (P.step && calm.matches) { seek(P.i + 1); P.step = 0; } render0(); },
-    stepB() { if (!P) return; const on = P.step > 0 || (P.t > 0 && !P.step); P.playing = false; P.wait = 0; if (!on && P.i) { seek(P.i - 1); P.t = 1; } else if (!on) P.t = 0; P.step = P.t ? -1 : 0; if (calm.matches) P.t = P.step = 0; render0(); },
+    stepF() { if (!P) return; const next = () => P.i + (P.size ? P.size(P.i) : 1); if (P.step > 0) seek(next()); P.playing = false; P.wait = 0; P.tau = null; P.step = P.i < P.toks.length ? 1 : 0; if (P.step && calm.matches) { seek(next()); P.step = 0; } render0(); },
+    stepB() { if (!P) return; const on = P.step > 0 || (P.t > 0 && !P.step); P.playing = false; P.wait = 0; P.tau = null; if (!on && P.i) { seek(P.i - 1); P.t = 1; } else if (!on) P.t = 0; P.step = P.t ? -1 : 0; if (calm.matches) P.t = P.step = 0; render0(); },
     algAll() { U.algAll = !U.algAll; render0(); if (U.algAll) Draw.enter($('#modal .algs'), 0, -8); },
     algPick(_, el) { U.algAll = false; S.algSel = { ...S.algSel, [cid(U.pcase[U.pstep])]: el.dataset.v }; save(); if (el.dataset.v === algOf(U.pcase[U.pstep]).id && P && algKey(P.toks) === algKey(algOf(U.pcase[U.pstep]).toks)) return render0(); M.val = null; setP(); render0(); },
     // U.edit は 'new' (足す) か、直す手順の id
@@ -1680,7 +1686,6 @@
     openList(step) { leaveFor(false); U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
     // ふり返りの再生は、練習の手順の再生をそのまま使う。作ったものは、getP で見分けて resume で戻せる (分析を重ねて閉じても続きから)
     player(p) { P = { ...p, e: THREE, yellowTop: false, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: C.clone(p.base) }; VW.cv = { yaw: -38, pitch: 28 }; return P; },
-    lookFrom(v) { VW.cv = v ? { yaw: v.yaw, pitch: v.pitch } : { yaw: -38, pitch: 28 }; },   // 再生のキューブを見る向き
     getP: () => P, resume(p) { P = p; },
     pause() { if (P) { P.playing = false; P.step = 0; P.wait = 0; } },
     jump(i) { if (!P) return; P.playing = false; P.step = 0; P.wait = 0; seek(i); render0(); } });

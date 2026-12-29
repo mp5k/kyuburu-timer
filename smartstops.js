@@ -112,9 +112,8 @@
     const sum = find => stops.filter(s => s.find === find).reduce((v, s) => v + s.gap, 0);
     return memo.info = { key, rec, b, list, toks: a.toks, start, S, stops, f: sum(true), build: sum(false), t0: cross ? t[cross - 1] : 0, t1: t[f2l - 1], scenes: null };
   }
-  // 長い順に最大 3 つの場面を、時間の順に並べる。手順の持ち方と、自分の続きの手もここで作る
-  function scenesOf(v) {
-    if (v.scenes) return v.scenes;
+  // 停止を場面にする道具。手順の持ち方と、自分の続きの手もここで作る
+  function maker(v) {
     const tilt = root.Smart.core.TILT[v.b], tilted = y => C.apply(C.apply(C.clone(v.start), tilt), ROT[y]), centers = y => tilted(y).filter(q => q.st.length === 1);
     // 横の 2 色の口が右手前に来る持ち方
     const frame = c => [0, 1, 2, 3].find(y => { const l = centers(y); return c.every(k => { const n = l.find(q => q.st[0].c === k).st[0].n; return n[0] === 1 || n[2] === 1; }); });
@@ -122,14 +121,18 @@
     const hold = root.SmartHold ? root.SmartHold.read(v.rec) : null, t = v.rec.t;
     const named = [0, 1, 2, 3].map(y => { const name = {}; centers(y).forEach(q => { const n = q.st[0].n; name[F6[q.st[0].c]] = F6[root.Smart.core.NORMALS.findIndex(m => m.join() === n.join())]; }); return name; });
     const say = (k, y) => named[y][k.m] + (k.k === 2 ? '2' : k.k === -1 ? "'" : '');
-    return v.scenes = v.stops.slice().sort((x, y) => y.gap - x.gap).slice(0, 3).sort((x, y) => x.at - y.at).map(s => {
+    return s => {
       const target = v.list[s.n], y = frame(sides(target)), y0 = hold ? hold.y(s.at) : s.find ? (s.n ? frame(sides(v.list[s.n - 1])) : 0) : y;
       // 自分の続き。持ち替えたら、そこに y を書く
       let now = y0; const own = [];
       v.toks.slice(s.i, target.to).forEach((k, i) => { if (hold) { const to = hold.y(t[s.i + i] - 100); if (to !== now) own.push(ROT[(to - now + 4) % 4]); now = to; } else now = y; own.push(say(k, now)); });
       return { ...s, n: s.n + 1, y0, hold: !!hold, keep: v.list.slice(0, s.n).map(sides), own: join(own),
         pairs: v.list.slice(s.n).map(p => ({ c: sides(p), y: p === target ? y : frame(sides(p)), mine: p === target })) };
-    });
+    };
+  }
+  // 長い順に最大 3 つの場面を、時間の順に並べる
+  function scenesOf(v) {
+    return v.scenes || (v.scenes = v.stops.slice().sort((x, y) => y.gap - x.gap).slice(0, 3).sort((x, y) => x.at - y.at).map(maker(v)));
   }
   // 止まった瞬間のキューブ。y は持ち方 (底の面を下にして、横にどれだけ回したか)
   const held = (v, s, y) => C.apply(C.apply(C.clone(v.S[s.i]), root.Smart.core.TILT[v.b]), ROT[y]);
@@ -192,8 +195,8 @@
 
   // ---- 入り口 ----
   // act は押したときの操作。分析の画面とグラフの画面で違う
-  // 時間の道に置く、止まった瞬間の小さいキューブ
-  function thumb(cv, rec, a, list, j) { const v = look(rec, a, list), s = v && scenesOf(v)[j]; if (s) paint(cv, held(v, s, s.y0), VIEW, null, null, .98); }
+  // 分析のカードに置く、止まった瞬間のキューブ。s は停止 ({ i: 次の手の番号, n: 何ペア目, at, gap, find })
+  function thumb(cv, rec, a, list, s) { const v = look(rec, a, list); if (v) paint(cv, held(v, s, maker(v)(s).y0), VIEW, null, null, .98); }
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const ZOOM = .73, VIEW = { yaw: -32, pitch: 30 };
@@ -309,7 +312,9 @@
   const modal = () => A.U.modal && A.U.modal.type === 'review' && A.U.modal.stops ? A.U.modal : null;
   const $ = s => document.querySelector('#modal ' + s);
   function leave() { if (live) live.end(); live = null; }
-  const sceneAt = () => { const i = modal().stops.i; return i === null ? null : scenesOf(cur)[i]; };
+  // いま送れる場面の並び。分析の画面から 3 つに入らない停止を開いたときは (one は、次の手の番号)、その 1 つだけ
+  const listOf = v => { const one = modal().stops.one; return one == null ? scenesOf(v) : [maker(v)(v.stops.find(s => s.i === one))]; };
+  const sceneAt = () => { const i = modal().stops.i; return i === null ? null : listOf(cur)[i]; };
 
   // 分析のモーダルの中身。出せなければ空 (分析の画面に戻る)
   function page(rec) {
@@ -317,12 +322,12 @@
     const s = sceneAt(); queueMicrotask(mount);
     return `<div class="stp">${!s ? listHtml() : s.find ? quizHtml(s) : compareHtml()}</div>`;
   }
-  const title = (rec, x) => { const v = modal() && rec && look(rec), i = v && modal().stops.i; return !v ? '' : i === null ? A.show(x) : w('pair')(scenesOf(v)[i].n); };
+  const title = (rec, x) => { const v = modal() && rec && look(rec), i = v && modal().stops.i; return !v ? '' : i === null ? A.show(x) : w('pair')(listOf(v)[i].n); };
   // 上の帯の左右: ‹ と、何番目の場面か
   function side(rec) {
     const v = modal() && rec && look(rec); if (!v) return null;
     const i = modal().stops.i;
-    return [`<button class="stp-back" data-a="stBack" aria-label="${w('back')}">‹</button>${i === null ? '' : '<i class="stp-gap"></i>'}`, i === null ? '' : `<span class="stp-count">${i + 1} / ${scenesOf(v).length}</span>`];
+    return [`<button class="stp-back" data-a="stBack" aria-label="${w('back')}">‹</button>${i === null ? '' : '<i class="stp-gap"></i>'}`, i === null ? '' : `<span class="stp-count">${modal().stops.one == null ? `${i + 1} / ${scenesOf(v).length}` : ''}</span>`];
   }
 
   function listHtml() {
@@ -337,7 +342,7 @@
       <div class="stp-scenes" style="--n:${scenes.length}">${scenes.map((s, i) => `<button class="stp-scene stp-in" style="animation-delay:${250 + i * 70}ms" data-a="stScene" data-i="${i}" aria-label="${w('scene')(i + 1, s.n, sec(s.gap))}"><i>${i + 1}</i><canvas aria-hidden="true"></canvas><b class="${s.find ? 'stp-f' : 'stp-b'}">${sec(s.gap)}</b><span>${w('pair')(s.n)}</span></button>`).join('')}</div>`;
   }
   const board = () => `<div class="stp-ring stp-board">${ringSvg()}<canvas role="img" aria-label="${w('cube')}"></canvas></div>`;
-  const nextBtn = () => `<button class="stp-next" data-a="stNext">${modal().stops.i >= scenesOf(cur).length - 1 ? w('toList') : w('next')}</button>`;
+  const nextBtn = () => `<button class="stp-next" data-a="stNext">${modal().stops.i >= listOf(cur).length - 1 ? w('toList') : w('next')}</button>`;
   const way = (i, head, alg) => `<button class="stp-way" data-a="stWay" data-i="${i}" aria-pressed="false"><span class="stp-h">${head}</span><span class="stp-n">${count(alg)}<small>${w('moves')}</small></span><span class="stp-alg">${alg.map(m => `<span>${m}</span>`).join('')}</span></button>`;
   const big = (main, sub) => `<div class="stp-find">${main}<small>${sub}</small></div>`;
   const computing = () => `<div class="stp-note stp-wait" role="status">${w('computing')}</div>`;
@@ -469,7 +474,7 @@
 
   // ---- 操作 ----
   function redraw(top = 0) { A.renderModal(); A.paint(); document.querySelector('#modal').scrollTop = top; }
-  function go(i) { const st = modal().stops; if (i === null || st.i === null) st.jump = false; st.i = i; redraw(); }
+  function go(i) { const st = modal().stops; if (i === null || st.i === null) st.jump = false; if (i === null) delete st.one; st.i = i; redraw(); }
   // jump: 時間の道から場面へじかに来た印。「戻る」は、一覧をはさまずに元の場所へ
   // 画面の「‹」でもスマホの「戻る」でも、場面 → 一覧 → 分析の画面と 1 段ずつ。グラフから来た一覧は、false を返して閉じてもらう
   function back() {
@@ -486,7 +491,7 @@
     stOpen() { A.pause(); A.U.modal.stops = { i: null, direct: false, my: document.querySelector('#modal').scrollTop }; redraw(); },
     stScene(i) { if (modal()) go(i); },
     stBack() { if (!back()) A.ACT.close(); },
-    stNext() { if (modal()) { const i = modal().stops.i; go(i >= scenesOf(cur).length - 1 ? null : i + 1); } },
+    stNext() { if (modal()) { const i = modal().stops.i; go(i >= listOf(cur).length - 1 ? null : i + 1); } },
     stStart() { if (live && live.start) live.start(); },
     stGive() { if (live && live.give) live.give(); },
     stWay(i, el) { if (live && live.way) live.way(i, el); }
@@ -494,10 +499,10 @@
 
   root.SmartStops = {
     init(a) { A = a; Object.assign(a.ACT, ACT); },
-    // 場面 i を開く。here は、分析の画面から (戻ると、元の場所へ)
-    at(x, i, here) {
-      if (!here) return root.Smart.open(x, { i, direct: true, jump: true });
-      A.pause(); A.U.modal.stops = { i, direct: false, jump: true, my: document.querySelector('#modal').scrollTop }; redraw();
+    // 場面 i を開く。here は、分析の画面から (戻ると、元の場所へ)。one は、3 つに入らない停止を開くとき (i は 0)
+    at(x, i, here, one = null) {
+      if (!here) return root.Smart.open(x, { i, one, direct: true, jump: true });
+      A.pause(); A.U.modal.stops = { i, one, direct: false, jump: true, my: document.querySelector('#modal').scrollTop }; redraw();
     },
     thumb, page, title, side, back, depth, closed,
     // 試験で使う

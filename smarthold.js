@@ -126,8 +126,50 @@
     const lean = t => { const p = Math.max(0, Math.min(g.length - 1, t / STEP)), i = Math.floor(p), q = g[i], n = g[Math.min(i + 1, g.length - 1)], s = dot(q, n) < 0 ? -1 : 1; return mul(mul(hand, unit(q.map((v, j) => v + (n[j] * s - v) * (p - i)))), rest); };
     // 時刻 s から t までの持ち替えの名前 (なければ '')
     const at = t => path[slot(t - 100)], regrip = (s, t) => { const d = mul(ALL[at(t)], conj(ALL[at(s)])), one = NAMED.find(([, q]) => deg(dot(q, d)) < 1); if (one) return one[0]; if (deg(dot(d, [0, 0, 0, 1])) < 1) return ''; for (const [x, p] of NAMED) for (const [y, q] of NAMED) if (deg(dot(mul(q, p), d)) < 1) return `${x} ${y}`; return ''; };
-    return { path, tilt: lean, regrip, turns, f2l: turns.filter(v => v[0] > from && v[0] <= till).length, y: t => ys[slot(t)], face: (t, f) => K.FACES[HAND[path[slot(t - 100)]][K.FACES.indexOf(f)]] };
+    // 芯の回転を分けた傾き。toks は再生の手順。使うときに 1 回だけ求める
+    let parts = null; const split = toks => parts || (parts = slices(rec, a, toks, q => mul(mul(hand, q), rest)));
+    return { path, tilt: lean, split, regrip, turns, f2l: turns.filter(v => v[0] > from && v[0] <= till).length, y: t => ys[slot(t)], face: (t, f) => K.FACES[HAND[path[slot(t - 100)]][K.FACES.indexOf(f)]] };
   }
 
-  root.SmartHold = { read, math: { raw, HAND, ROT, clear() { memo.clear(); done.clear(); } } };
+  // ---- 中段の回し ----
+  // M などを回すと、傾きの部品のある芯も一緒に回る。手の動きと芯の回転を分けて、再生で手の側を揺らさないようにする。
+  // 反対の面がほぼ同時に同じ向きへ回った 2 手 (M・E・S) と、1 手と芯の回転 (r などの 2 層回し) を候補にし、
+  // 芯の回転とみなすと手の動きがいちばん小さくなる組を、1 本全体から選ぶ
+  const PAIR = 120, LEAD = 120, LAG = 260, WIDE = 30, KEEP = 40, FINE = 25, BLUR = 80;
+  const far = (a, b) => deg(dot(a, b));
+  // { list: [{ i, n, axis, layers, a(度), late }] 芯が回った手, still(時刻): 芯の回転を除いた手の傾き, core(i): i 手目の前までの芯の回転 }
+  function slices(rec, a, toks, lean) {
+    const cand = [], at = i => rec.t[a.moves[i].to], M = i => C.MOVES[toks[i].m];
+    for (let i = 0; i < toks.length; i++) {
+      const [ax, lay, dir] = M(i), y = toks[i + 1] && M(i + 1), q = v => (v % 4 + 4) % 4;
+      const pair = y && y[0] === ax && y[1][0] === -lay[0] && at(i + 1) - at(i) <= PAIR && q(dir * toks[i].k) === q(y[2] * toks[i + 1].k), n = pair ? 2 : 1;
+      cand.push({ i, n, axis: ax, layers: pair ? [0] : [0, -lay[0]], a: -90 * dir * toks[i].k, from: rec.t[a.moves[i].from] - LEAD, to: at(i + n - 1) + LAG }); i += n - 1;
+    }
+    const pts = unpack(rec.q).map(([t, q]) => [t, lean(q)]);
+    let beam = [{ on: [], cost: 0, last: null, h: [] }], c = 0;
+    // その組での、時刻 t の芯の回転。途中の手は進み具合が分からないので、手の動きがいちばん小さくなる所とみなす
+    const near = (s, t, q) => {
+      const live = []; let A = [0, 0, 0, 1]; for (const e of s.on) if (e.to <= t) A = mul(A, axis(e.axis, e.a)); else live.push(e);
+      let best = null; for (let p = 0; p <= live.length * 4; p++) { let B = A; live.forEach((e, j) => { B = mul(B, axis(e.axis, e.a * Math.max(0, Math.min(1, p / 4 - j)))); }); const h = mul(q, conj(B)), d = s.last ? far(h, s.last) : 0; if (!best || d < best.d) best = { h, d }; }
+      return best;
+    };
+    for (const [t, q] of pts) {
+      while (c < cand.length && cand[c].from <= t) { const e = cand[c++]; beam = beam.flatMap(s => [s, { ...s, on: [...s.on, e], cost: s.cost + (e.n === 2 ? 0 : WIDE) }]); }
+      beam = beam.map(s => { const b = near(s, t, q); return { on: s.on, cost: s.cost + b.d, last: b.h, h: [...s.h, [t, b.h]] }; }).sort((x, y) => x.cost - y.cost).slice(0, KEEP);
+    }
+    const { on, h } = beam[0], end = rec.t[rec.t.length - 1], raw = [], wide = Math.ceil(3 * BLUR / FINE); let k = 0, was = h[0][1];
+    const ks = Array.from({ length: 2 * wide + 1 }, (_, i) => Math.exp(-(((i - wide) * FINE / BLUR) ** 2) / 2));
+    // 記録は 5 度より動いたときだけ。間があいたら最後の EASE で移り、前後をならして急な動き出しをなくす
+    for (let t = 0; t <= end + FINE; t += FINE) {
+      while (k + 1 < h.length && h[k + 1][0] <= t) k++;
+      const [ta, p] = h[k], next = h[k + 1]; let q = p;
+      if (next) { const from = Math.max(ta, next[0] - EASE); if (t > from) { const u = (t - from) / (next[0] - from), s = dot(p, next[1]) < 0 ? -1 : 1; q = unit(p.map((v, i) => v + (next[1][i] * s - v) * u)); } }
+      if (dot(was, q) < 0) q = q.map(v => -v); raw.push(was = q);
+    }
+    const soft = raw.map((_, i) => unit(ks.reduce((s, w, j) => { const q = raw[Math.max(0, Math.min(raw.length - 1, i + j - wide))]; return s.map((v, m) => v + q[m] * w); }, [0, 0, 0, 0])));
+    const still = t => { const p = Math.max(0, Math.min(soft.length - 1, t / FINE)), i = Math.floor(p), n = soft[Math.min(i + 1, soft.length - 1)]; return unit(soft[i].map((v, j) => v + (n[j] - v) * (p - i))); };
+    return { list: on, still, core: i => on.reduce((A, e) => e.i + e.n <= i ? mul(A, axis(e.axis, e.a)) : A, [0, 0, 0, 1]) };
+  }
+
+  root.SmartHold = { read, axis, mul, conj, math: { raw, HAND, ROT, clear() { memo.clear(); done.clear(); } } };
 })(window);
