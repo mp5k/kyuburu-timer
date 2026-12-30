@@ -125,10 +125,11 @@
     const hand = mul(axis(1, -90 * k), conj(h)), rest = conj(ALL[flat[0]]);
     const lean = t => { const p = Math.max(0, Math.min(g.length - 1, t / STEP)), i = Math.floor(p), q = g[i], n = g[Math.min(i + 1, g.length - 1)], s = dot(q, n) < 0 ? -1 : 1; return mul(mul(hand, unit(q.map((v, j) => v + (n[j] * s - v) * (p - i)))), rest); };
     // 時刻 s から t までの持ち替えの名前 (なければ '')
-    const at = t => path[slot(t - 100)], regrip = (s, t) => { const d = mul(ALL[at(t)], conj(ALL[at(s)])), one = NAMED.find(([, q]) => deg(dot(q, d)) < 1); if (one) return one[0]; if (deg(dot(d, [0, 0, 0, 1])) < 1) return ''; for (const [x, p] of NAMED) for (const [y, q] of NAMED) if (deg(dot(mul(q, p), d)) < 1) return `${x} ${y}`; return ''; };
+    const at = t => path[slot(t - 100)], change = (s, t) => { const d = mul(ALL[t], conj(ALL[s])), one = NAMED.find(([, q]) => deg(dot(q, d)) < 1); if (one) return one[0]; if (deg(dot(d, [0, 0, 0, 1])) < 1) return ''; for (const [x, p] of NAMED) for (const [y, q] of NAMED) if (deg(dot(mul(q, p), d)) < 1) return `${x} ${y}`; return ''; }, regrip = (s, t) => change(at(s), at(t));
     // 芯の回転を分けた傾き。toks は再生の手順。使うときに 1 回だけ求める
     let parts = null; const split = toks => parts || (parts = slices(rec, a, toks, q => mul(mul(hand, q), rest)));
-    return { path, tilt: lean, split, regrip, turns, f2l: turns.filter(v => v[0] > from && v[0] <= till).length, y: t => ys[slot(t)], face: (t, f) => K.FACES[HAND[path[slot(t - 100)]][K.FACES.indexOf(f)]] };
+    let text = null; const names = toks => text || (text = naming(rec, a, toks, split(toks), change));
+    return { path, tilt: lean, split, names, regrip, turns, f2l: turns.filter(v => v[0] > from && v[0] <= till).length, y: t => ys[slot(t)], face: (t, f) => K.FACES[HAND[path[slot(t - 100)]][K.FACES.indexOf(f)]] };
   }
 
   // ---- 中段の回し ----
@@ -168,7 +169,21 @@
     }
     const soft = raw.map((_, i) => unit(ks.reduce((s, w, j) => { const q = raw[Math.max(0, Math.min(raw.length - 1, i + j - wide))]; return s.map((v, m) => v + q[m] * w); }, [0, 0, 0, 0])));
     const still = t => { const p = Math.max(0, Math.min(soft.length - 1, t / FINE)), i = Math.floor(p), n = soft[Math.min(i + 1, soft.length - 1)]; return unit(soft[i].map((v, j) => v + (n[j] - v) * (p - i))); };
-    return { list: on, still, core: i => on.reduce((A, e) => e.i + e.n <= i ? mul(A, axis(e.axis, e.a)) : A, [0, 0, 0, 1]) };
+    return { list: on, still, end, core: i => on.reduce((A, e) => e.i + e.n <= i ? mul(A, axis(e.axis, e.a)) : A, [0, 0, 0, 1]) };
+  }
+
+  // 手順の文字。芯の回転を除いた手の向きで名前を付けるので、M などは 1 つの文字になり、そのあとの手の名前もずれない。
+  // [{ i, n, turn: 前の持ち替え, t }] 。n は、まとめた手の数
+  const SLICE = { L: ['M', -1], R: ['M', 1], D: ['E', -1], U: ['E', 1], F: ['S', -1], B: ['S', 1] }, FAT = { L: 'r', R: 'l', D: 'u', U: 'd', F: 'b', B: 'f' };
+  function naming(rec, a, toks, S, regrip) {
+    const g = []; for (let t = 0; t <= S.end; t += STEP) g.push(S.still(t));
+    const way = walk(g, [0, 0, 0, 1], 0, isFinite(a.res.at[0]) && a.res.at[0] ? rec.t[a.res.at[0] - 1] : Infinity), at = t => way[Math.max(0, Math.min(way.length - 1, Math.round((t - 100) / STEP)))], out = []; let last = null;
+    for (let i = 0; i < toks.length;) {
+      const e = S.list.find(v => v.i === i), n = e ? e.n : 1, o = at(rec.t[a.moves[i].to]), k = toks[i].k, v = spin(S.core(i), K.NORMALS[K.FACES.indexOf(toks[i].m)]), f = K.NORMALS.findIndex(m => m[0] * v[0] + m[1] * v[1] + m[2] * v[2] > .9), face = K.FACES[HAND[o][f]];
+      const [m, s] = !e ? [face, 1] : n === 2 ? SLICE[face] : [FAT[face], 1], q = ((k * s) % 4 + 4) % 4;
+      out.push({ i, n, turn: last === null ? '' : regrip(last, o), t: m + (q === 2 ? '2' : q === 3 ? "'" : ''), o }); last = o; i += n;
+    }
+    return out;
   }
 
   root.SmartHold = { read, axis, mul, conj, math: { raw, HAND, ROT, clear() { memo.clear(); done.clear(); } } };

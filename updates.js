@@ -7,6 +7,16 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2026-12-30b', pic: { ja: 'news-themes-ja.webp', en: 'news-themes-en.webp', w: 1080, h: 690, go: 'toTheme', to: { ja: 'テーマを選ぶ', en: 'Choose a theme' } }, ja: ['テーマに、それぞれの景色と演出がつきました', [
+      '桜は富士と桜の枝、海は近づいてくるシロナガスクジラ、森は霧の木立と蛍、紙はちぎった和紙と折り鶴。設定の「テーマ」で選べます',
+      '自己ベストの演出が、7 つのテーマでそれぞれ変わります。花吹雪、金の魚の群れ、蛍、折り鶴、流れ星、金の筆、火の粉です',
+      '計測中は背景が止まるので、気が散りません。スマホの「視差効果を減らす」「アニメーションを減らす」をオンにしていると、背景も演出も動きません',
+      '分析の手順の再生で、M や r などを 1 つの文字で書くようになりました。文字のとおりに回せば、その回と同じ手順になります']],
+      en: ['Every theme gets its own scenery', [
+      'Sakura has Mt. Fuji and cherry branches, Sea a blue whale drifting closer, Forest misty trees and fireflies, Paper torn washi and origami cranes. Pick one under Theme in Settings',
+      'Personal bests now celebrate differently in all seven themes: falling petals, golden fish, fireflies, paper cranes, shooting stars, a golden brush and embers',
+      'The background holds still while you solve. With "Reduce motion" on, neither the scenery nor the effects move',
+      'The replay now writes M, r and similar turns as a single move, so you can follow the letters and get the same solve']] },
     { id: '2026-12-30', ja: ['分析の画面を作り直しました', [
       '段階の表に、F2L の 1〜4 ペア目と合計が入りました。考えた時間・回した時間・手数が並び、行を押すと、自分の手順と標準の手順が見られます',
       '「分析結果」が輪になりました。外が今回、内がいつもで、どの段階で何秒ちがったかがひと目で分かります',

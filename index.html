@@ -55,6 +55,32 @@
 @media (prefers-reduced-motion: no-preference) { #sky.run .sky-t { animation: sky 240s linear infinite; } #sky .tw { animation: tw 5s ease-in-out infinite alternate; } }
 @keyframes sky { to { transform: rotate(360deg); } } @keyframes tw { from { opacity: .1; } to { opacity: 1; } }
 [data-theme="hoshi"] body { background: none; } [data-theme="hoshi"] .sms-nav { background: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-radius: 12px; } [data-theme="hoshi"] nav { background: color-mix(in srgb, var(--bg) 72%, transparent); }
+/* 紙・海・森・桜: 絵は後ろに 1 枚 (海の鯨だけ別)。漂うものは数個だけ */
+#scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #scene > canvas { transition: opacity .6s; }
+#scene.run .sc-m { opacity: .7; } #scene.run .sc-d { opacity: .5; } #scene .sc-d { transition: opacity .6s; }
+/* 分析や設定を重ねている間は、後ろで見えない背景を描かない。記録・グラフ・練習では、薄くしたまま止める */
+body:has(#modal.on) #scene { visibility: hidden; transition: visibility 0s .45s; } body:not(:has(.ring)) #scene .sc-m { animation-play-state: paused; }
+/* 計測中は背景を止める (気が散らないように、軽さのためにも) */
+#scene.run :is(.sc-m, i) { animation-play-state: paused !important; }
+/* 記録・グラフ・練習では、文字の邪魔をしないよう絵を遠くへ */
+body:not(:has(.ring)) #scene .sc-b { opacity: .3; } body:not(:has(.ring)) #scene .sc-m { opacity: .16; } body:not(:has(.ring)) #scene .sc-d { display: none; }
+#scene i { position: absolute; width: var(--z); height: var(--z); left: calc(var(--x) * 1%); opacity: 0; } #scene i canvas { position: static; display: block; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-of="sakura"] i { top: -20px; animation: fall var(--t) linear var(--d) infinite; } [data-of="umi"] i { bottom: -20px; animation: rise var(--t) linear var(--d) infinite; }
+  [data-of="mori"] i { top: calc(52% + var(--y) * .4%); animation: firefly calc(var(--t) * .6) ease-in-out var(--d) infinite; } [data-of="kami"] i { left: -50px; top: calc(12% + var(--y) * .5%); animation: fly calc(var(--t) * 2.6) linear calc(var(--d) * 2.6) infinite; }
+}
+@media (prefers-reduced-motion: no-preference) { #scene .sc-m { transform-origin: 12% 30%; animation: swim 24s ease-in-out infinite alternate; } }
+@keyframes swim { from { transform: translate(-16px, -9px) scale(.9); opacity: .8; } to { transform: translate(7px, 5px) scale(1.05); opacity: 1; } }
+@keyframes fall { 0% { transform: translate(0, 0) rotate(0) rotateX(0); opacity: 0; } 8% { opacity: .9; } 50% { transform: translate(calc(-50px + var(--s) * 60px), 50vh) rotate(200deg) rotateX(260deg); } 92% { opacity: .9; } 100% { transform: translate(-110px, 104vh) rotate(400deg) rotateX(560deg); opacity: 0; } }
+@keyframes rise { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: .5; } 35% { transform: translate(calc(var(--s) * 34px), -34vh); } 65% { transform: translate(calc(var(--s) * -26px), -62vh); opacity: .4; } 100% { transform: translate(calc(var(--s) * 20px), -96vh); opacity: 0; } }
+@keyframes firefly { 0%, 100% { transform: translate(0, 0); opacity: 0; } 25% { opacity: .95; } 45% { opacity: .15; } 60% { transform: translate(calc(var(--s) * 70px), -34px); opacity: .9; } 85% { opacity: 0; } }
+@keyframes fly { 0% { transform: translate(0, 40px); opacity: 0; } 6% { opacity: .85; } 50% { transform: translate(52vw, -14px); } 94% { opacity: .85; } 100% { transform: translate(calc(100vw + 60px), -70px); opacity: 0; } }
+:is([data-theme="kami"], [data-theme="umi"], [data-theme="mori"], [data-theme="sakura"]) body { background: none; } :is([data-theme="kami"], [data-theme="umi"], [data-theme="mori"], [data-theme="sakura"]) nav { background: color-mix(in srgb, var(--bg) 78%, transparent); } :is([data-theme="kami"], [data-theme="umi"], [data-theme="mori"], [data-theme="sakura"]) .sms-nav { background: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-radius: 12px; }
+/* 絵の上に来る札とボタンは、下地を敷いて読みやすくする */
+:is([data-theme="kami"], [data-theme="umi"], [data-theme="mori"], [data-theme="sakura"]) .timer .note { background: linear-gradient(color-mix(in srgb, var(--c, var(--muted)) 12%, transparent) 0 0), color-mix(in srgb, var(--bg) 74%, transparent); }
+:is([data-theme="kami"], [data-theme="umi"], [data-theme="mori"], [data-theme="sakura"]) .timer .side { background: color-mix(in srgb, var(--bg) 78%, transparent); border-radius: 14px; }
+:is([data-theme="kami"], [data-theme="umi"], [data-theme="mori"], [data-theme="sakura"]) .timer :is(.sw, .pen .pill) { box-shadow: inset 0 0 0 60px color-mix(in srgb, var(--bg) 50%, transparent); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overscroll-behavior: none; }
 html.tall, html.tall body { height: 100vh; }
@@ -135,6 +161,8 @@ body.away nav { transform: translateY(120%); opacity: 0; }
 .gear { position: relative; } .gear.new::after { content: ""; position: absolute; right: 3px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 .tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
 .newsbtn { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-left: 14px; padding-right: 14px; text-align: left; }
+/* お知らせの絵。押すと、その設定へ */
+.newspic { display: block; width: 100%; margin: 10px 0 2px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; } .newspic img { display: block; width: 100%; height: auto; border-radius: 10px; } .newspic span { display: block; padding: 12px 0 10px; }
 #modal .news p { margin: 6px 0 0; font-size: 13.5px; } .news ul { margin: 6px 0 0; padding-left: 1.2em; font-size: 13.5px; line-height: 1.65; } .news li { margin-top: 4px; }
 
 /* 計測 */
@@ -650,6 +678,7 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 <script src="smartstops.js"></script>
 <script src="smartstats.js"></script>
 <script src="sky.js"></script>
+<script src="scenes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

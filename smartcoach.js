@@ -865,28 +865,11 @@
   }
 
   // ---- 段階の表 ----
-  // 2 層回し: 反対側の面を回しながらの持ち替え (L と x なら r)。持ち替えの読みが 1 手おくれたときは、間の手の名前も直す
-  const WIDE = { L: ['x', 1, 'r'], R: ['x', -1, 'l'], B: ['z', 1, 'f'], F: ['z', -1, 'b'] }, CYCLE = { x: 'FUBD', z: 'URDL' };
-  function wide(l) {
-    const amount = t => t.endsWith('2') ? 2 : t.endsWith("'") ? 3 : 1, fits = (v, turn) => { const d = WIDE[v.t[0]]; return !!d && !v.w && turn[0] === d[0] && !turn.includes(' ') && (amount(v.t) * d[1] + 4) % 4 === amount(turn); };
-    const make = v => { v.w = true; v.t = WIDE[v.t[0]][2] + v.t.slice(1); };
-    l.forEach((v, i) => {
-      if (!v.turn) return; const a = l[i - 1], b = l[i - 2];
-      if (a && fits(a, v.turn)) { make(a); v.turn = ''; }
-      else if (b && !a.turn && !a.w && fits(b, v.turn)) { const c = CYCLE[v.turn[0]], k = c.indexOf(a.t[0]); make(b); if (k >= 0) a.t = c[(k + amount(v.turn)) % 4] + a.t.slice(1); v.turn = ''; }
-      else if (fits(v, v.turn)) { make(v); v.turn = ''; }
-    });
-    return l;
-  }
-  // 実際の持ち方での手順。持ち替えも書く。読めなければ、底を下にした持ち方のまま
+  // 実際の持ち方での手順。持ち替えも書く (M や r は 1 つの文字)。読めなければ、底を下にした持ち方のまま
   function movesOf(pl) {
     if (pl.view.moves) return pl.view.moves;
-    const { rec, a } = pl.view, hold = root.SmartHold && root.SmartHold.read(rec), toks = K.playerOf(rec, a).toks; let last = null;
-    const list = a.moves.map((mv, i) => {
-      const t = rec.t[mv.to], turn = hold && last !== null ? hold.regrip(last, t) : ''; last = t;
-      return { i, from: mv.from, turn, t: hold ? K.tokOf(hold.face(t, mv.m), mv.k === -1 ? 3 : mv.k).t : toks[i].t };
-    });
-    return pl.view.moves = wide(list);
+    const { rec, a } = pl.view, hold = root.SmartHold && root.SmartHold.read(rec), toks = K.playerOf(rec, a).toks;
+    return pl.view.moves = (hold ? hold.names(toks) : toks.map((v, i) => ({ i, n: 1, turn: '', t: v.t }))).map(v => ({ ...v, from: a.moves[v.i].from }));
   }
   const algOfSpan = (pl, from, to) => movesOf(pl).filter(v => v.from >= from && v.from < to);
   const algText = l => l.map((v, i) => `${v.turn && i ? `<i>${esc(v.turn)}</i> ` : ''}<span data-m="${v.i}">${esc(v.t)}</span>`).join(' ');
@@ -909,7 +892,7 @@
     const us = r.us ? `<div class="ss-u">${w('usual')}　${w('total')} <b>${sec1(r.us.think + r.us.exec)}</b>　<b>${w('moves')(Math.round(r.us.count))}</b></div>` : '';
     const grip = r.turns && !Array.isArray(pl.view.rec.r) ? `<div class="ss-u">${w('regrip')} <b>${r.turns.n}</b>${r.turns.usual === null ? '' : `　${w('usual')} <b>${r.turns.usual.toFixed(1)}</b>`}</div>` : '';
     const see = first ? `<button class="pill" data-a="smSeek" data-i="${first.i}">▶ ${w('see')}</button>` : '';
-    const body = r.key === 0 && pl.view.cross ? crossBody(pl) : own.length ? line(w('own'), algText(own), own.length) : '';
+    const body = r.key === 0 && pl.view.cross ? crossBody(pl) : own.length ? line(w('own'), algText(own), own.reduce((s, v) => s + v.n, 0)) : '';
     const std = r.shape ? line(w('std'), r.shape.alg.map(v => esc(v.t)).join(' '), r.shape.alg.length) : '';
     const go = r.shape ? `<button class="pill" data-a="smAlg" data-i="${r.k * 100 + r.shape.i}">${esc(w('practiceT')((r.k === 3 ? 'PLL ' : 'OLL ') + r.shape.name.replace(/^(OLL|PLL) /, '')))}</button>` : '';
     return `<div class="ss-d">${us}${grip}${body}${std}${see || go ? `<div class="ss-g">${see}${go}</div>` : ''}</div>`;

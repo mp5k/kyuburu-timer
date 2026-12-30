@@ -60,7 +60,7 @@
   function applyTheme() {
     const theme = THEMES.some(t => t[0] === S.theme) ? S.theme : 'sumi';
     if (document.documentElement.dataset.theme !== theme) { document.documentElement.dataset.theme = theme; colors.clear(); }
-    if (window.Sky) Sky.set(theme === 'hoshi');
+    if (window.Sky) Sky.set(theme === 'hoshi'); if (window.Scene) Scene.set(theme);
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   }
   const lang = () => S.lang || ((navigator.language || 'en').toLowerCase().startsWith('ja') ? 'ja' : 'en');
@@ -734,7 +734,7 @@
 
   // ---- アップデートの一覧 ----
   const NEWS = window.UPDATES, tx = x => x[lang()] || x.en, newsNew = () => S.news !== NEWS.done[0].id;
-  const dayId = id => new Date(id + 'T12:00:00').toLocaleDateString(lang(), { year: 'numeric', month: 'long', day: 'numeric' });
+  const dayId = id => new Date(id.slice(0, 10) + 'T12:00:00').toLocaleDateString(lang(), { year: 'numeric', month: 'long', day: 'numeric' });
   const NT = { ja: { t: 'アップデート', done: 'これまで', next: 'これから', new: '新着', on: '準備中', idea: '考え中', note: '順番や中身は変わることがあります。' }, en: { t: 'Updates', done: 'So far', next: 'Coming up', new: 'New', on: 'In progress', idea: 'Idea', note: 'Order and details may change.' } };
   const nt = k => (NT[lang()] || NT.en)[k];
   // まだ見ていない更新があれば、設定の歯車に点を付ける。はじめて使う人には付けない
@@ -743,7 +743,7 @@
     const nx = U.newsTab === 1;
     return `<div class="seg" style="margin:2px 0 12px">${[nt('done'), nt('next')].map((t, i) => `<button class="${(nx ? 1 : 0) === i ? 'on' : ''}" data-a="newsTab" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="stack news">${nx ? NEWS.next.map(x => `<div class="card" style="--c:var(${x.on ? '--accent' : '--muted'})"><div class="row"><b class="grow">${esc(tx(x)[0])}</b><span class="tag">${nt(x.on ? 'on' : 'idea')}</span></div><p>${esc(tx(x)[1])}</p></div>`).join('') + `<div class="small muted">${nt('note')}</div>`
-        : NEWS.done.map((x, i) => `<div class="card"><div class="row small muted"><span class="grow">${dayId(x.id)}</span>${i === 0 && U.newsNew ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}</div><b>${esc(tx(x)[0])}</b><ul>${tx(x)[1].map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+        : NEWS.done.map((x, i) => `<div class="card"><div class="row small muted"><span class="grow">${dayId(x.id)}</span>${i === 0 && U.newsNew ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}</div><b>${esc(tx(x)[0])}</b>${x.pic ? `<button class="newspic" data-a="${x.pic.go}"><img src="${tx(x.pic)}" width="${x.pic.w}" height="${x.pic.h}" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span>${esc(tx(x.pic.to))} ›</span></button>` : ''}<ul>${tx(x)[1].map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>`;
   }
 
   // iPhone アプリの中か。Safari とホーム画面版では Bluetooth が使えないので、接続確認の入口はアプリだけに出す
@@ -847,6 +847,7 @@
       net.style.width = w + 'px'; net.style.height = h + 'px';
       if (net.id === 'live') Smart.liveDraw(); else { const [ctx] = fit(net); Z.drawNet(ctx, S.now.ev, scr, w, h, stickers(), netStyle()); if (Math.abs(q - 4 / 3) < 0.01) H.capNet(ctx, ...(Z.square(S.now.ev) ? C.netTop(w) : [w / 4, w / 4])); }
     }
+    if (window.Scene) Scene.fit();
     paintPlay();
     const pv = $('#pvnet');
     if (pv) { const q = Z.ratio(S.now.ev), h = Math.min((scrSize(scr) ? 104 : 135) * netK(), (pv.parentElement.clientWidth - 20) / q); pv.style.width = h * q + 'px'; pv.style.height = h + 'px'; const [ctx] = fit(pv); Z.drawNet(ctx, S.now.ev, scr, h * q, h, stickers(), netStyle()); }
@@ -1017,6 +1018,7 @@
     const away = R.insp || R.ph > 0;
     if (away) { R.lap = null; Draw.hush(); }   // 下見と計測の間は、動きを持ちこまない
     document.body.classList.toggle('away', away);
+    if (window.Scene) { Scene.state(away); if (away || U.view !== 0 || !R.pb) Scene.end(); }
     if (window.Sky) Sky.state(R.ph === 3, R.ph === 0 && R.fresh && R.pb);
     document.body.classList.toggle('insp', R.insp && R.ph === 0);
     const ring = $('.ring'), clock = $('#clock'), hint = $('#hint');
@@ -1212,6 +1214,7 @@
       ctx.save(); ctx.translate(c, c); ctx.rotate(i * TAU / 60); ctx.globalAlpha = lit;
       if (xmas) [ctx.fillStyle, ctx.globalAlpha] = H.bulb(i);
       if (!xmas && S.theme === 'hoshi') { ctx.globalAlpha = Math.min(1, lit * 1.5 + .06); starTick(ctx, r, i % 5 === 0); ctx.restore(); continue; }
+      if (!xmas && i % 5 === 0 && window.Scene && Scene.mark(ctx, r)) { ctx.restore(); continue; }
       ctx.beginPath(); if (xmas) ctx.roundRect(-1.5, -r, 3, i % 5 === 0 ? 12 : 8, 1.5); else ctx.roundRect(-1, -r, 2, i % 5 === 0 ? 12 : 7, 1); ctx.fill(); ctx.restore();
     }
     // 1 周の明るさ: 通った直後がいちばん明るく、TAIL かけて落ち着く
@@ -1269,7 +1272,8 @@
     ctx.globalAlpha = 1;
     if (pb) pbFit(cv, ri - 4 * s - 1);
     if (pb && R.lap && R.lap.pb) {
-      pbSpread(cv, r, b);
+      // 広がりは、テーマごとの演出に任せる (動きを減らす設定や、演出のないテーマでは輪と光の線)
+      const own = b > 380 && window.Scene && Scene.burst(S.theme, cv, r, b - 380); if (b > 380 && (!own || S.theme === 'hoshi')) pbSpread(cv, r, b);
       // 縮めた秒数を数え上げる
       const d = $('#pbdiff'), v = R.top.prev == null ? '' : '−' + pbDiff(io((b - 120) / 520));
       if (d && !race && d.textContent !== v) d.textContent = v;
@@ -1363,7 +1367,7 @@
     if (R.pb && R.fresh) $('#say').textContent = F('pbSay', fmt(eff(x)), pbDiff());
   }
   // 止めた直後の動きの途中でほかの操作をしたら、すぐ最後の姿に (両手で止めたときの 2 本めの指は数えない)
-  for (const k of ['pointerdown', 'keydown']) document.addEventListener(k, () => { if (R.lap && now() - R.stopT >= 400) { R.lap = null; tick(); } }, true);
+  for (const k of ['pointerdown', 'keydown']) document.addEventListener(k, () => { if (now() - R.stopT < 400) return; if (window.Scene) Scene.end(); if (R.lap) { R.lap = null; tick(); } }, true);
   // 直前の記録を OK / +2 / DNF に直す。自己ベストかどうかも数え直す
   function setPen(i) {
     if (S.times[0].pen !== i) R.goal = ''; S.times[0].pen = i; save(); R.fresh = true; R.pb = isPb(0);
@@ -1431,6 +1435,7 @@
     netStyle(i) { S.netStyle = i; save(); render0(); },
     inspSet(i) { S.insp = !!i; save(); render0(); },
     news() { U.newsNew = newsNew(); U.newsTab = 0; S.news = NEWS.done[0].id; save(); U.modal = { type: 'news' }; render0(); gearDot(); $('#modal').scrollTop = 0; },
+    toTheme() { ACT.settings(); const e = $('#modal [data-a="theme"]'); if (e) e.parentElement.scrollIntoView({ block: 'center' }); },
     newsTab(i) { const d = i > U.newsTab ? 8 : -8; U.newsTab = i; renderModal(); $('#modal').scrollTop = 0; Draw.enter($('#modal .news'), d); },
     splitSet(i) { S.split = i; save(); render0(); },
     spGo(i) { leaveFor(false); U.kitEv = S.now.ev; U.pstep = i; U.view = 3; U.edit = false; setP(); swap(1); },
