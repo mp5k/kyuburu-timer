@@ -16,7 +16,7 @@
 
   // 25 日までの日数 (この端末の日付で)。12/1 は 24、12/25 は 0
   function toXmas() { const d = new Date(), y = d.getFullYear(); return Math.round((Date.UTC(y, 11, 25) - Date.UTC(y, d.getMonth(), d.getDate())) / 86400000); }
-  const active = () => { const k = toXmas(); return app.S.deco === 1 || app.S.deco !== 2 && k >= -6 && k <= 24; };
+  const active = () => { const k = toXmas(); return app.S.deco === 1 || app.S.deco !== 2 && k >= 0 && k <= 24; };
   const idle = () => app.view() === 0 && !app.modal() && !app.busy();
 
   function load() {
