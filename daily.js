@@ -122,7 +122,7 @@
       <div class="label" style="margin:22px 0 6px">${t('mvIn')}</div><input id="dcodein" maxlength="60" placeholder="${t('mvPh')}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${t('mvIn')}" value="${esc(typed)}"><div class="small" id="dmsg" role="status" style="min-height:20px;margin-top:6px;color:var(--orange)">${esc(msg)}</div>
       <button class="btn ${pk ? 'soft' : 'main'}" data-a="dMove" ${busy ? 'disabled' : ''}>${busy ? t('wait') : t('mvGo')}</button><p class="small muted">${t('mvOnly')}</p>`}`; },
     dcal: calView,
-    dstart: () => `<p>${t('rule1')}</p><p>${t('rule2', ev === '333fm' ? 70 : 30)}</p>${me.name ? '' : `<div class="card small muted">${t('send')}</div>`}
+    dstart: () => `<p>${t('rule1')}</p><p>${t('rule2', ev === '333fm' ? 70 : 30)}</p>${Smart.dailyNote(ev)}${me.name ? '' : `<div class="card small muted">${t('send')}</div>`}
       <div class="small" style="min-height:18px;margin-top:10px;color:var(--orange)">${esc(msg)}</div><div class="row"><button class="btn main grow" data-a="dGo" ${busy ? 'disabled' : ''}>${busy ? t('wait') : t('see')}</button></div>`,
     dsend: () => { const p = me.pend; if (!p) return ''; return `<div class="mono" style="font-size:52px;text-align:center">${time(p.ev, p)}</div>
       <div class="seg" style="margin:14px 0">${['OK', '+2', 'DNF'].map((x, i) => p.ev === '333fm' && (i === 1 || !p.t) ? '' : `<button class="${p.pen === i ? 'on' : ''}" style="--c:${['var(--accent)', 'var(--orange)', 'var(--red)'][i]}" data-a="dPen" data-i="${i}">${x}</button>`).join('')}</div>

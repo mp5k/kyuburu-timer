@@ -7,6 +7,16 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2026-12-30f', ja: ['ao50・ao100 と、分析の画面の手直し', [
+      'グラフの「推移」に、ao5・ao12・ao50・ao100 の今と最高を出すようにしました。ao50 は 3 回、ao100 は 5 回ずつ、速いほうと遅いほうを除いて平均します',
+      'iPhone で、分析の画面の再生やクロスの手順を押すと、画面が上に戻ってしまうのを直しました',
+      'クロスの最短の手順などは、押した行のすぐ下でキューブが動くようになりました。最短の手数は、段階の表にも出ます',
+      '今日の 1 問では、スマートキューブの自動スタートとストップが使えないことを、画面に出すようにしました']],
+      en: ['ao50, ao100 and a clearer analysis screen', [
+      'The trend screen now shows your current and best ao5, ao12, ao50 and ao100. ao50 drops the 3 fastest and 3 slowest, ao100 drops 5 of each',
+      'Fixed the page jumping to the top on iPhone when you played a solve or pressed a cross',
+      'The shortest cross and the others now play right under the row you press, and the step table shows the shortest move count',
+      'The Daily now tells you that a smart cube does not start or stop the timer there']] },
     { id: '2026-12-30e', ja: ['11 種目の練習ができるようになりました', [
       '練習の画面に、スクエア1・4×4・5×5・メガミンクス・スキューブ・目隠し・クロック・FTO を足しました。手順は 3D の動きで見られます',
       '6×6 と 7×7 を選ぶと、同じ手順が使える 4×4 と 5×5 の練習が開きます',

@@ -78,17 +78,25 @@
     return m ? `${m}:${s.padStart(5, '0')}` : s;
   }
   const show = x => x.pen === 2 ? 'DNF' : fmt(eff(x)) + (x.pen === 1 ? '+' : '');
-  // 直近 n 回の平均: いちばん速いのと遅いのを除く。DNF が 2 回あれば DNF。3 回のときは除かずに平均する (mo3)
-  const n1 = () => ev().mean ? 3 : 5, aoName = n => n === 3 ? 'mo3' : 'ao' + n;
+  // 直近 n 回の平均: 速いほうと遅いほうを 5% ずつ (切り上げ。ao5・ao12 は 1 回、ao50 は 3 回、ao100 は 5 回) 除く。DNF がそれより多ければ DNF。3 回のときは除かずに平均する (mo3)
+  const n1 = () => ev().mean ? 3 : 5, aoName = n => n === 3 ? 'mo3' : 'ao' + n, trim = n => Math.ceil(n / 20);
+  // 小さい順に並んだ n 回から
+  const aoOf = v => { const k = trim(v.length), m = v.length - k; if (!isFinite(v[m - 1])) return Infinity; let s = 0; for (let i = k; i < m; i++) s += v[i]; return s / (m - k); };
   function ao(n, list = S.times) {
     if (list.length < n) return null;
     if (n === 3) return mean(list.slice(0, 3).map(eff));
-    const v = list.slice(0, n).map(eff).sort((a, b) => a - b).slice(1, -1);
-    return v.some(x => !isFinite(x)) ? Infinity : v.reduce((a, b) => a + b, 0) / v.length;
+    return aoOf(list.slice(0, n).map(eff).sort((a, b) => a - b));
   }
   // i 番目 (0 がいちばん新しい) の時点での、直近 n 回の平均
   const aoAt = (n, i) => i + n > S.times.length ? null : ao(n, S.times.slice(i, i + n));
-  function bestAo(n) { let b = null; for (let i = 0; i + n <= S.times.length; i++) { const v = aoAt(n, i); if (isFinite(v) && (b == null || v < b)) b = v; } return b; }
+  function bestAo(n) {
+    let b = null; if (n > 3) {
+      // 並べた窓を 1 回ずつずらす (毎回並べ直すと、記録が多いとき ao100 で遅い)
+      const v = S.times.map(eff), w = v.slice(0, n).sort((p, q) => p - q), at = x => { let l = 0, r = w.length; while (l < r) { const m = (l + r) >> 1; if (w[m] < x) l = m + 1; else r = m; } return l; };
+      for (let i = n; i <= v.length; i++) { const a = aoOf(w); if (isFinite(a) && (b == null || a < b)) b = a; if (i < v.length) { w.splice(at(v[i - n]), 1); w.splice(at(v[i]), 0, v[i]); } }
+      return b;
+    }
+    for (let i = 0; i + n <= S.times.length; i++) { const v = aoAt(n, i); if (isFinite(v) && (b == null || v < b)) b = v; } return b; }
   const bestOf = () => { const v = S.times.map(eff).filter(isFinite); return v.length ? Math.min(...v) : null; };
   const mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   const dayOf = at => { const d = new Date(at * 1000); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000 + 0.5); };
@@ -244,7 +252,12 @@
 
   // ---- 描く ----
   const TABS = [0, 1, 2, 3], ORDER = [0, 1, 2, 3, 4];   // 下に並べる画面。4 (今日の 1 問) は右上のボタンから開く
+  // 中身を入れ替えると、iPhone ではスクロールが上に戻る。同じ画面の描き直しなら、入れ替える前の位置に戻す
+  let lastView = -1;
+  const stay = (el, y) => { if (Math.abs(el.scrollTop - y) > 1) el.scrollTop = y; };
+  const mKey = () => U.modal ? [U.modal.type, U.modal.type === 'settings' ? U.set : '', U.modal.stops ? 's' + U.modal.stops.i : ''].join('|') : '';
   function render() {
+    const same = lastView === U.view && !U.swapping, page = document.scrollingElement, y = [$('#view').scrollTop, page.scrollTop, $('#modal').scrollTop], mk = $('#modal').dataset.key; lastView = U.view;
     const before = [marks($('#tabs'), true), marks($('#view'), true)];
     document.documentElement.lang = lang(); applyTheme(); H.sync();
     const play = U.view === 0 && Daily.on(scr), day = $('#daybtn');
@@ -261,13 +274,15 @@
     renderModal();
     paintIcons();
     paint();
+    if (same) { stay($('#view'), y[0]); stay(page, y[1]); if (mk && mk === mKey()) stay($('#modal'), y[2]); }
     tick();
     // 動きは、描き終わってから始める (途中で場所を測ると、並べ直しが 2 回になる)
     switched($('#tabs'), before[0]); switched($('#view'), before[1], !U.swapping);
     rolls($('#view')); arrive(); lightKnown();
   }
   function renderModal() {
-    const m = $('#modal'), open = m.classList.contains('on'), before = marks(m, true);
+    const m = $('#modal'), open = m.classList.contains('on'), before = marks(m, true), y = m.scrollTop, key = mKey(), same = open && key && m.dataset.key === key;
+    m.dataset.key = key;
     if (!U.modal) {
       // 閉じる: 中身を残したまま 0.12 秒で消える。その間も、下の画面の操作は受ける
       if (open && !calm.matches) { m.classList.replace('on', 'bye'); m.inert = true; setTimeout(gone, Draw.time('--t1')); }
@@ -284,6 +299,7 @@
     if (U.modal && U.modal.type === 'dresult') Daily.draw();
     if (U.modal && U.modal.type === 'cube') Smart.draw();
     if (!open) Draw.enter(m, 0, 8);
+    if (same) stay(m, y);
     switched(m, before); rolls(m); lightKnown();
   }
   // 閉じている途中の画面を片づける。何か操作されたら、すぐここへ
@@ -384,7 +400,7 @@
   function sidePanel(b) {
     const n = S.times.length, good = S.times.map(eff).filter(isFinite), hi = (v, best) => `<i class="${v != null && best != null && v === best ? 'hi' : ''}">${fmt(v)}</i>`;
     const rows = [[T('single'), n ? eff(S.times[0]) : null, b], [aoName(n1()), ao(n1()), bestAo(n1())], ['ao12', ao(12), bestAo(12)]];
-    if (n >= 100) rows.push(['ao100', ao(100), bestAo(100)]);
+    for (const k of [50, 100]) if (n >= k) rows.push(['ao' + k, ao(k), bestAo(k)]);
     return `<div class="sgrid"><span></span><b>${T('cur')}</b><b>${T('best')}</b>${rows.map(([l, c, bb]) => `<span>${l}</span>${hi(c, bb)}<i>${fmt(bb)}</i>`).join('')}
         <span>${T('mean')}</span><i>${fmt(mean(good))}</i><i style="color:var(--muted)">${F('solves', n)}</i></div>
       <div class="trow thead"><span>#</span><b>${T('timeL')}</b><i>${aoName(n1())}</i><i>ao12</i></div>
@@ -434,6 +450,7 @@
     return `<div class="stack trend">
       <div class="row"><div class="h">${T('stats')}</div><div class="grow"></div><div class="chips">${[T('all'), T('last100'), T('today')].map((x, i) => `<button class="chip ${U.range === i ? 'on' : ''}" data-a="range" data-i="${i}">${x}</button>`).join('')}</div></div>${an ? an.tabs : ''}
       ${growCard()}
+      ${aoCard()}
       <div class="notes">
         <div class="note" style="--c:var(--green)"><b>${T('today')}</b><span>${F('solves', S.times.filter(x => dayOf(x.at) === t).length)}</span></div>
         <div class="note" style="--c:var(--orange)"><b>${T('streak')}</b><span>${F('days', streak)}</span></div>
@@ -449,9 +466,9 @@
   // ---- 伸びのグラフ ----
   // 上: ふだんの実力 (太い線)、タイムの幅 (縦の線)、自己ベスト (金の点と階段)。下: 決めた秒数を切れた割合
   const GX = {
-    ja: { grow: k => `最近の平均（${k} 回）`, avg: '平均', up: d => `1 か月前より ${d} ${unitJ()}${ev().moves ? ' 少ない' : ' 速い'}`, lgAvg: k => `${k} 回の平均`, lgBar: 'タイムの幅', pb: '自己ベスト', nth: k => `${k} 回目`,
+    ja: { grow: k => `最近の平均（${k} 回）`, avg: '平均', aos: '速い・遅い記録を除いた平均', up: d => `1 か月前より ${d} ${unitJ()}${ev().moves ? ' 少ない' : ' 速い'}`, lgAvg: k => `${k} 回の平均`, lgBar: 'タイムの幅', pb: '自己ベスト', nth: k => `${k} 回目`,
       rate: (g, k) => `${lim(g)}を切れた割合（最近の ${k} 回）`, next: (g, p) => `次の ${lim(g)}切りは、いま ${p}%`, per: k => `1 本 = ${k} 回` },
-    en: { grow: k => `Recent average (${k})`, avg: 'Average', up: d => `${d} ${ev().moves ? 'fewer' : 's faster'} than a month ago`, lgAvg: k => `mean of ${k}`, lgBar: 'range', pb: 'Best', nth: k => `#${k}`,
+    en: { grow: k => `Recent average (${k})`, avg: 'Average', aos: 'Averages without the fastest and slowest', up: d => `${d} ${ev().moves ? 'fewer' : 's faster'} than a month ago`, lgAvg: k => `mean of ${k}`, lgBar: 'range', pb: 'Best', nth: k => `#${k}`,
       rate: (g, k) => `Solves under ${lim(g)} (last ${k})`, next: (g, p) => `Next, sub-${lim(g)}: ${p}% now`, per: k => `1 tick = ${k} solves` }
   };
   const lim = g => !ev().moves && g >= 60 ? fmt(g).replace(/\.\d+$/, '') + (lang() === 'ja' ? ' ' : '') : lang() === 'ja' ? `${g} ${unitJ()}` : g;
@@ -470,6 +487,12 @@
     return `<div class="card grow1"><div class="small muted">${L.grow(k)}</div><div class="big"><span>${r1(b)}</span>${d > 0 ? `<em>${L.up(d.toFixed(1))}</em>` : ''}</div>
         <canvas id="chart" role="img" aria-label="${L.grow(k)} ${r1(b)}"></canvas>
         <div class="lg small muted"><span><b style="background:var(--blue)"></b>${L.lgAvg(span(n))}</span><span><b class="v"></b>${L.lgBar}</span><span><b class="d"></b>${L.pb}</span></div></div>`;
+  }
+  // 直近の平均と、その最高。回数が足りない行は出さない
+  function aoCard() {
+    const l = [n1(), 12, 50, 100].filter(k => S.times.length >= k); if (!l.length) return '';
+    const row = k => { const c = ao(k), b = bestAo(k); return `<span>${aoName(k)}</span><i${b != null && c === b ? ' class="hi"' : ''}>${fmt(c)}</i><i>${fmt(b)}</i>`; };
+    return `<div class="card aocard"><div class="label">${gx().aos}</div><div class="aotable"><span></span><b>${T('cur')}</b><b>${T('best')}</b>${l.map(row).join('')}</div></div>`;
   }
   // 区切り: 目標があればその秒数。なければ、最近の半分以上で切れている、きりのいい秒数
   function cut(v) {
@@ -503,9 +526,15 @@
     return `<div class="mt" data-id="${id}" style="--c:${color}"><div class="mt-time">${M.id === id && M.val != null ? fmt(M.val) : '0.00'}</div><div class="small muted mt-hint">${T('holdStart')}</div></div>
       <div class="row small muted"><span class="grow">${list.length ? F('timed', list.length, fmt(last5(id)), Math.min(5, list.length)) : T('notTimed')}</span><span style="color:var(--accent)">${b == null ? T('noBest') : '★ ' + fmt(b)}</span>${M.id === id && M.val != null ? `<button class="pill" data-a="mtDel">${T('delLast')}</button>` : ''}</div>`;
   }
+  const playText = () => P && P.playing ? '❚❚' : P && P.toks.length && P.i >= P.toks.length ? '↺ ' + T('again') : T('playIt');
+  // 再生・停止・1 手送りでは、ボタンの字とキューブだけを書き直す。画面を作り直すと、iPhone でスクロールが動く
+  function replayed() {
+    const l = document.querySelectorAll('[data-a="play"]'); if (!l.length) return render0();
+    l.forEach(b => { b.textContent = playText(); }); paintPlay();
+  }
   function playRow() {
     const n = P ? P.toks.length : 0, i = P ? P.i : 0;
-    return `<div class="row"><button class="btn soft grow" data-a="play">${P && P.playing ? '❚❚' : i >= n && n ? '↺ ' + T('again') : T('playIt')}</button>
+    return `<div class="row"><button class="btn soft grow" data-a="play">${playText()}</button>
       <button class="pill" data-a="stepB">◀</button><span class="mono small" id="pstat" style="min-width:52px;text-align:center">${i} / ${n}</span><button class="pill" data-a="stepF">▶</button></div>`;
   }
   // 長い手順は / のあとで折り返す
@@ -1402,10 +1431,10 @@
     if (P && P.playing && P.wait > 0) { P.wait -= dt; if (P.view) paintPlay(); }
     else if (P && P.step < 0) { P.t = Math.max(0, P.t - dt / 0.38); if (!P.t) P.step = 0; paintPlay(); }
     // 記録の時計どおりに進む再生 (smartcoach.js)。1 本の時計で動かすので、時刻も傾きも後戻りしない
-    else if (P && P.playing && P.run) { if (P.run(dt * 1000)) paintPlay(); else { P.playing = false; render0(); } }
+    else if (P && P.playing && P.run) { if (P.run(dt * 1000)) paintPlay(); else { P.playing = false; replayed(); } }
     else if (P && (P.playing || P.step)) {
       P.t += dt / (P.step ? 0.38 : P.dur ? P.dur[P.i] : 0.3);
-      if (P.t >= 1) { for (let n = P.size ? P.size(P.i) : 1; n; n--) P.e.turn(P.cur, P.toks[P.i++]); P.t = 0; P.step = 0; if (P.i >= P.toks.length) { P.playing = false; render0(); } else if (P.playing && P.rest) P.wait = P.rest[P.i]; }
+      if (P.t >= 1) { for (let n = P.size ? P.size(P.i) : 1; n; n--) P.e.turn(P.cur, P.toks[P.i++]); P.t = 0; P.step = 0; if (P.i >= P.toks.length) { P.playing = false; replayed(); } else if (P.playing && P.rest) P.wait = P.rest[P.i]; }
       paintPlay();
     }
     if (U.modal && U.modal.type === 'fm') fmTick();
@@ -1612,10 +1641,10 @@
       const mark = document.createRange(); mark.setStart(el.firstChild, 0); mark.setEnd(el.firstChild, 1); cheer(el, COLORS[U.pstep].slice(4, -1), mark.getBoundingClientRect());
     },
     // 最初から見るときは、始まりの形をひと呼吸見せてから動かす。「もう一度」は形が一気に戻るので長めに
-    play() { if (!P || !P.toks.length) return; const again = P.i >= P.toks.length; if (again) seek(0); P.step = 0; P.playing = !P.playing; P.wait = !P.playing || P.i || P.t ? 0 : again ? 1.1 : 0.4; render0(); },
+    play() { if (!P || !P.toks.length) return; const again = P.i >= P.toks.length; if (again) seek(0); P.step = 0; P.playing = !P.playing; P.wait = !P.playing || P.i || P.t ? 0 : again ? 1.1 : 0.4; replayed(); },
     // 1 手ずつ。動いている途中で押したら、同じ向きなら次の手へ、逆向きならその場から引き返す
-    stepF() { if (!P) return; const next = () => P.i + (P.size ? P.size(P.i) : 1); if (P.step > 0) seek(next()); P.playing = false; P.wait = 0; P.tau = null; P.step = P.i < P.toks.length ? 1 : 0; if (P.step && calm.matches) { seek(next()); P.step = 0; } render0(); },
-    stepB() { if (!P) return; const on = P.step > 0 || (P.t > 0 && !P.step); P.playing = false; P.wait = 0; P.tau = null; if (!on && P.i) { seek(P.i - 1); P.t = 1; } else if (!on) P.t = 0; P.step = P.t ? -1 : 0; if (calm.matches) P.t = P.step = 0; render0(); },
+    stepF() { if (!P) return; const next = () => P.i + (P.size ? P.size(P.i) : 1); if (P.step > 0) seek(next()); P.playing = false; P.wait = 0; P.tau = null; P.step = P.i < P.toks.length ? 1 : 0; if (P.step && calm.matches) { seek(next()); P.step = 0; } replayed(); },
+    stepB() { if (!P) return; const on = P.step > 0 || (P.t > 0 && !P.step); P.playing = false; P.wait = 0; P.tau = null; if (!on && P.i) { seek(P.i - 1); P.t = 1; } else if (!on) P.t = 0; P.step = P.t ? -1 : 0; if (calm.matches) P.t = P.step = 0; replayed(); },
     algAll() { U.algAll = !U.algAll; render0(); if (U.algAll) Draw.enter($('#modal .algs'), 0, -8); },
     algPick(_, el) { U.algAll = false; S.algSel = { ...S.algSel, [cid(U.pcase[U.pstep])]: el.dataset.v }; save(); if (el.dataset.v === algOf(U.pcase[U.pstep]).id && P && algKey(P.toks) === algKey(algOf(U.pcase[U.pstep]).toks)) return render0(); M.val = null; setP(); render0(); },
     // U.edit は 'new' (足す) か、直す手順の id
@@ -1812,7 +1841,7 @@
     player(p) { P = { ...p, e: THREE, yellowTop: false, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: C.clone(p.base) }; VW.cv = { yaw: -38, pitch: 28 }; return P; },
     getP: () => P, resume(p) { P = p; },
     pause() { if (P) { P.playing = false; P.step = 0; P.wait = 0; } },
-    jump(i) { if (!P) return; P.playing = false; P.step = 0; P.wait = 0; seek(i); render0(); } });
+    jump(i) { if (!P) return; P.playing = false; P.step = 0; P.wait = 0; seek(i); replayed(); } });
   Backup.init(app, Daily.acct);
   // 今日の 1 問: その種目の仕分けに切りかえて、もらった問題を出す。解いた 1 本は、ふだんの記録にも残る
   if (Daily.init({ ...app,

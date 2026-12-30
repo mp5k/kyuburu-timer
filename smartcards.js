@@ -6,7 +6,7 @@
   'use strict';
   const W = {
     ja: {
-      steps: '段階ごとのタイム', tap: '押すと手順が出ます', usual: 'いつも', think: '考えた', turn: '回した', count: '手数', regrip: '持ち替え', total: '合計', unit: '秒',
+      steps: '段階ごとのタイム', tap: '行を押すと手順が出ます', least: n => n ? `最短 ${n} 手` : '最短と比べる', usual: 'いつも', think: '考えた', turn: '回した', count: '手数', regrip: '持ち替え', total: '合計', unit: '秒',
       cross: 'クロス', pair: n => `${n} ペア目`, skip: 'スキップ', best: '★最速',
       f2l: 'F2L で手が止まった所', sum: s => `合計 ${s} 秒`, top: '・いちばん長く止まった', stopped: '秒 停止', done: s => `${s} 秒で完成`, vs: s => `（いつも ${s}）`, again: 'この場面を解き直す', choose: 'ペアを選ぶ', cube: n => `${n} ペア目の、手が止まった瞬間のキューブ`, first: 'ペアを探した',
       kind: { none: ['止まらず入った', '止まらず'], mid: ['組む途中で迷った', '途中で迷った'], seek: ['次のペアを探した', 'ペアを探した'], quick: ['すぐ見つけた', 'すぐ見つけた'] },
@@ -14,7 +14,7 @@
       moves: '手数', hand: '手', each: '1 本 = 1 手', save: s => `約 ${s} 秒縮められる`, over: '標準の手順より多い分', guess: '秒は手数の差からの見積もりです', practice: n => `${n} を練習する`
     },
     en: {
-      steps: 'Time by step', tap: 'Tap for moves', usual: 'Usual', think: 'Think', turn: 'Turn', count: 'Moves', regrip: 'Rotations', total: 'Total', unit: 's',
+      steps: 'Time by step', tap: 'Tap a row for moves', least: n => n ? `Best: ${n}` : 'vs shortest', usual: 'Usual', think: 'Think', turn: 'Turn', count: 'Moves', regrip: 'Rotations', total: 'Total', unit: 's',
       cross: 'Cross', pair: n => `Pair ${n}`, skip: 'skipped', best: '★best',
       f2l: 'Where you stopped in F2L', sum: s => `${s} s in all`, top: ' · longest stop', stopped: 's stopped', done: s => `Done in ${s} s`, vs: s => ` (usual ${s})`, again: 'Retry this moment', choose: 'Pick a pair', cube: n => `The cube when you stopped on pair ${n}`, first: 'Searched for a pair',
       kind: { none: ['Went in without stopping', 'No stops'], mid: ['Got stuck mid-pair', 'Mid-pair'], seek: ['Searched for the next pair', 'Searched'], quick: ['Found it quickly', 'Quick find'] },
@@ -59,11 +59,12 @@
       const { s } = r, sub = r.pair !== undefined, name = sub ? w.pair(r.pair + 1) : r.name, cls = `cd-tr${sub ? ' p' : ''}`, style = `--c:${A.COLORS[r.k]}`;
       // そろった扱いの所と飛ばした段階は、0 秒でなく言葉で出す
       const word = r.word || (r.skip && r.k === 1 ? c.withWord('withCross') : ''), skipped = r.skip && !word, none = word || (skipped && !s.total ? w.skip : '');
-      const nm = `<span class="cd-nm">${name}${r.star ? `<small class="sm-mark">${w.best}</small>` : ''}${skipped && s.total ? `<small>${w.skip}</small>` : ''}</span>`;
+      const least = r.key === 0 && !none && v.cross ? w.least(v.cross.r && v.cross.r.cross ? v.cross.r.cross.length : 0) : '';
+      const nm = `<span class="cd-nm"><span>${name}${r.word ? '' : '<i class="cd-v"></i>'}</span>${least ? `<small>${least}</small>` : ''}${r.star ? `<small class="sm-mark">${w.best}</small>` : ''}${skipped && s.total ? `<small>${w.skip}</small>` : ''}</span>`;
       const g = got(s.total, sum(stops.filter(x => x.i >= r.from && x.i < r.to).map(x => x.b - x.a)), s.count); if (!r.done) g.total = '—';
       const line = `${nm}${none ? `<span class="cd-word">${none}</span>` : cells(g)}`;
       if (r.word) return `<div class="${cls}" style="${style}">${line}</div>`;
-      return `<button class="${cls}" data-a="smRoad" data-i="${r.key}" aria-expanded="${c.open === r.key}" aria-label="${none ? `${name} ${none}` : said(skipped ? `${name} ${w.skip}` : name, g)}" style="${style}">${line}</button>${c.open === r.key ? c.detail(r) : ''}`;
+      return `<button class="${cls}" data-a="smRoad" data-i="${r.key}" aria-expanded="${c.open === r.key}" aria-label="${none ? `${name} ${none}` : said(skipped ? `${name} ${w.skip}` : name, g) + (least ? `, ${least}` : '')}" style="${style}">${line}</button>${c.open === r.key ? c.detail(r) : ''}`;
     }).join('');
     // 合計は、段階に入らない手も含めた全体の数
     const all = got(tot, sum(stops.map(x => x.b - x.a)), a.moves.length);

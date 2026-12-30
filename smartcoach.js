@@ -44,7 +44,7 @@
       tipAlg: (at, own, best, name) => `${at}の手順: ${own} 手 → ${best} 手（${name}）`, tipCross: (own, best) => `クロス: ${own} 手 → ${best} 手`, tipThink: at => `${at}を短くする`,
       at: (step, n) => step === 0 ? 'クロス' : step === 1 ? `F2L ${n} ペア目` : step === 2 ? 'OLL' : 'PLL', stop: (step, n) => step === 0 ? 'クロスの途中の停止' : step === 1 ? `F2L ${n} ペア目を探す間` : `${step === 2 ? 'OLL' : 'PLL'} を考える間`,
       withCross: 'クロスと一緒に', withPrev: '前のペアと一緒に', 
-      cross: 'クロス', searching: 'ほかの手順を探しています…', rows: ['自分', '最短', '1 ペア目も一緒に', '2 ペア目まで一緒に'], replays: ['自分のクロス', '最短のクロス', '1 ペア目も一緒に', '2 ペア目まで一緒に'], hold: (d, f) => `持ち方: ${d}を下、${f}を手前。行を押すと、下の再生で動きを見られます。`, back: '自分の手順に戻す',
+      cross: 'クロス', searching: 'ほかの手順を探しています…', rows: ['自分', '最短', '1 ペア目も一緒に', '2 ペア目まで一緒に'], see1: '▶ 動きを見る', shut: '閉じる', hold: (d, f) => `持ち方: ${d}を下、${f}を手前`,
       },
     en: { colors: ['white', 'red', 'green', 'yellow', 'orange', 'blue'],
       result: 'Result', laps: 'Outer: now · inner: usual', vsUsual: 'vs usual', skipW: 'skipped', redo: n => `Review ${n}`, mvs: (a, b) => `${a} → ${b} moves`, gain: s => `−${s} s`, said: (n, s) => `${n} ${s} s`,
@@ -75,7 +75,7 @@
       tipAlg: (at, own, best, name) => `${at} algorithm: ${own} → ${best} moves (${name})`, tipCross: (own, best) => `Cross: ${own} → ${best} moves`, tipThink: at => `Shorten ${at}`,
       at: (step, n) => step === 0 ? 'Cross' : step === 1 ? `F2L pair ${n}` : step === 2 ? 'OLL' : 'PLL', stop: (step, n) => step === 0 ? 'the stops in the cross' : step === 1 ? `the search for F2L pair ${n}` : `the wait before ${step === 2 ? 'OLL' : 'PLL'}`,
       withCross: 'With the cross', withPrev: 'With the pair before', 
-      cross: 'Cross', searching: 'Looking for more…', rows: ['Yours', 'Shortest', 'With pair 1', 'With pairs 1 and 2'], replays: ['Your cross', 'Shortest cross', 'With pair 1', 'With pairs 1 and 2'], hold: (d, f) => `Hold ${d} down, ${f} in front. Tap a line to watch it below.`, back: 'Back to yours',
+      cross: 'Cross', searching: 'Looking for more…', rows: ['Yours', 'Shortest', 'With pair 1', 'With pairs 1 and 2'], see1: '▶ Watch', shut: 'Close', hold: (d, f) => `Hold: ${d} down, ${f} in front`,
       }
   };
   let A = null;
@@ -806,7 +806,7 @@
   const inTab = () => document.querySelector('#view .sms-now');
   let nowState = null;   // 「最新」で開いた所。アプリを開いている間、smartstats.js が持つ
   const places = {
-    modal: { st: modal, root: () => modal() && document.querySelector('#modal .sm-review'), redraw() { A.renderModal(); A.paint(); } },
+    modal: { st: modal, root: () => modal() && document.querySelector('#modal .sm-review'), redraw() { const m = document.querySelector('#modal'), y = m.scrollTop; A.renderModal(); A.paint(); if (Math.abs(m.scrollTop - y) > 1) m.scrollTop = y; } },
     now: { st: () => nowState, root: inTab, redraw() { A.render(); } }
   };
   const placeOf = el => el.closest('#modal') ? (modal() ? places.modal : null) : el.closest('.sms-now') ? places.now : null;
@@ -841,10 +841,10 @@
     const c = pl.view.cross, r = c.r || {}, parse = l => l && C.parse(l.join(' '));
     return [c.own, parse(r.cross), parse(r.x), parse(r.xx)];
   }
-  // クロスの行を押したときの中身
+  // クロスの行を押したときの中身。行を押すと、そのすぐ下で動きを見せる
   function crossBody(pl) {
     const c = pl.view.cross, r = c.r || {}, n = c.own.length, f = C.facelets(c.base), alt = pl.st().alt;
-    const rows = crossLists(pl).map((l, k) => l ? `<button class="sm-alt${k === 1 && r.cross && n > r.cross.length ? ' long' : ''}" data-a="smAlt" data-i="${k}" aria-pressed="${alt === k}"><span>${w('rows')[k]}</span><b>${w('moves')(l.length)}</b><span class="alg">${l.map(t => esc(t.t)).join(' ')}</span></button>` : '').join('');
+    const rows = crossLists(pl).map((l, k) => l ? `<button class="sm-alt${k === 1 && r.cross && n > r.cross.length ? ' long' : ''}" data-a="smAlt" data-i="${k}" aria-expanded="${alt === k}"><span>${w('rows')[k]}</span><b>${w('moves')(l.length)}</b><em>${w(alt === k ? 'shut' : 'see1')}</em>${alt === k ? '' : `<span class="alg">${l.map(t => esc(t.t)).join(' ')}</span>`}</button>${alt === k && !hidden(pl) ? `<div class="sm-rep in">${replayBody(pl)}</div>` : ''}` : '').join('');
     return `${rows}${r.done ? '' : note(w('searching'))}${note(w('hold')(w('colors')[f[3][4]], w('colors')[f[2][4]]))}`;
   }
 
@@ -891,7 +891,7 @@
     const line = (t, l, n) => `<div class="ss-a"><span>${t}</span><small>${w('moves')(n)}</small><b>${l}</b></div>`, span = algOfSpan(pl, r.from, r.to), own = r.key === 1 ? [] : span, first = span[0];
     const us = r.us ? `<div class="ss-u">${w('usual')}　${w('total')} <b>${sec1(r.us.think + r.us.exec)}</b>　<b>${w('moves')(Math.round(r.us.count))}</b></div>` : '';
     const grip = r.turns && !Array.isArray(pl.view.rec.r) ? `<div class="ss-u">${w('regrip')} <b>${r.turns.n}</b>${r.turns.usual === null ? '' : `　${w('usual')} <b>${r.turns.usual.toFixed(1)}</b>`}</div>` : '';
-    const see = first ? `<button class="pill" data-a="smSeek" data-i="${first.i}">▶ ${w('see')}</button>` : '';
+    const see = first && !(r.key === 0 && pl.view.cross) ? `<button class="pill" data-a="smSeek" data-i="${first.i}">▶ ${w('see')}</button>` : '';
     const body = r.key === 0 && pl.view.cross ? crossBody(pl) : own.length ? line(w('own'), algText(own), own.reduce((s, v) => s + v.n, 0)) : '';
     const std = r.shape ? line(w('std'), r.shape.alg.map(v => esc(v.t)).join(' '), r.shape.alg.length) : '';
     const go = r.shape ? `<button class="pill" data-a="smAlg" data-i="${r.k * 100 + r.shape.i}">${esc(w('practiceT')((r.k === 3 ? 'PLL ' : 'OLL ') + r.shape.name.replace(/^(OLL|PLL) /, '')))}</button>` : '';
@@ -908,7 +908,9 @@
   // 段階の表だけを書き直す (再生と、ほかのカードはそのまま)
   const redoSteps = pl => redo(pl, 'steps', c => root.SmartCards.stepsTable(c));
   // 下の再生。分析のモーダルが同じ中身を出している間、「最新」には作らない (id と再生は 1 つ)
-  const replayCard = pl => pl === places.now && modal() && !modal().stops ? '' : `<div class="card sm-rep" data-k="replay">${replayBody(pl)}</div>`;
+  const hidden = pl => pl === places.now && modal() && !modal().stops;
+  // クロスの手順を行の下で見せている間、このカードは空にして隠す
+  const replayCard = pl => hidden(pl) ? '' : pl.st().alt != null ? '<div class="card sm-rep" data-k="replay" hidden></div>' : `<div class="card sm-rep" data-k="replay">${replayBody(pl)}</div>`;
   function replayBody(pl) {
     const v = pl.view, alt = pl.st().alt ?? null, key = `${v.key}|${alt}`, mine = K.playerOf(v.rec, v.a);
     const toks = alt === null ? mine.toks : crossLists(pl)[alt];
@@ -919,7 +921,7 @@
       pl.player = { key, p }; if (real) alive(pl, p);
     }
     const tilt = alt === null && !!pl.player.p.tilt, on = tilt && root.SmartView.replayTilt();
-    return `<div id="rvplay">${alt === null ? '' : `<div class="row"><span class="label grow">${w('replays')[alt]}</span><button class="pill" data-a="smBack">${w('back')}</button></div>`}${alt === null ? `<div class="rp-h"><span class="rp-s"></span><b class="rp-c"></b>${tilt ? `<button class="pill${on ? ' on' : ''}" data-a="smTiltPlay" aria-pressed="${on}">${w('gyro')}</button>` : '<span></span>'}</div>` : ''}<canvas id="cv" class="cube${on ? '' : ' drag'}" data-v="cv"></canvas>${alt === null ? '<div class="rp-m"></div>' : `<div class="alg" id="algline" style="font-size:13px;margin-bottom:10px">${A.algHtml(toks)}</div>`}${A.playRow()}</div>`;
+    return `<div id="rvplay">${alt === null ? `<div class="rp-h"><span class="rp-s"></span><b class="rp-c"></b>${tilt ? `<button class="pill${on ? ' on' : ''}" data-a="smTiltPlay" aria-pressed="${on}">${w('gyro')}</button>` : '<span></span>'}</div>` : ''}<canvas id="cv" class="cube${on ? '' : ' drag'}" data-v="cv"></canvas>${alt === null ? '<div class="rp-m"></div>' : `<div class="alg" id="algline" style="font-size:13px;margin-bottom:10px">${A.algHtml(toks)}</div>`}${A.playRow()}</div>`;
   }
   // 自分の手順の再生に、実際の時計・段階の名前・手順の流れと、手の傾きを付ける
   function alive(pl, p) {
@@ -973,7 +975,7 @@
     for (const pl of Object.values(places)) {
       const c = pl.view && pl.view.cross; if (!c || c.key !== key || !pl.root()) continue;
       c.r = results.get(key) || (job && job.key === key ? job.r : c.r);
-      redoSteps(pl); redo(pl, 'moves', d => root.SmartCards.movesBody(d));   // 手数のカードは、クロスの標準が最短の手数
+      redoSteps(pl); if (pl.st().alt != null) A.paint(); redo(pl, 'moves', d => root.SmartCards.movesBody(d));   // 手数のカードは、クロスの標準が最短の手数
     }
   }
 
@@ -990,7 +992,7 @@
       view.cross = { key, base: p.base, own: p.toks.slice(0, a.steps[0].count), r: results.get(key) || (job && job.key === key ? job.r : null) };
     }
     // 下の再生に並べた手順は、同じ 1 本の間だけ
-    const st = pl.st(); if (st.altKey !== rec.k) st.pair = null; if (st.altKey !== rec.k || st.alt != null && !(view.cross && crossLists(pl)[st.alt])) st.alt = null; st.altKey = rec.k;
+    const st = pl.st(); if (st.altKey !== rec.k) st.pair = null; if (st.altKey !== rec.k || st.alt != null && !(st.road === 0 && view.cross && crossLists(pl)[st.alt])) st.alt = null; st.altKey = rec.k;
     view.saving = savings(rec, a, m, v.h, null); view.head = v.base ? null : headline(view, view.saving);
     // 出た形と、その形で選んでいる手順の手数。いつもの手数
     view.found = casesOf(rec, a, m.list); view.lens = chosen(view.found); Object.assign(view, usualMoves(v.h, v.base));
@@ -1009,7 +1011,7 @@
     if (motion) motion();
     const first = !seen.has(rec.k) && !calm.matches; seen.add(rec.k);
     // 下の画面に「最新」の再生が残っていたら、先に外す (同じ id を 2 つにしない)
-    inTab()?.querySelector('[data-k="replay"]')?.remove();
+    inTab()?.querySelectorAll('.sm-rep').forEach(e => e.remove());
     if (first) queueMicrotask(enter);
     return `<div class="stack sm-review${first ? ' sm-enter' : ''}">${content(pl, 'modal', look(rec, a), x, first)}</div>`;
   }
@@ -1024,25 +1026,29 @@
   // ---- 操作 ----
   const show = el => el && el.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
   const toReplay = pl => show(pl.root()?.querySelector('#rvplay'));
-  // 下の再生を開いて、並べた手順の k 番目にする (null は自分の手順の全部)。again なら始めから
-  function load(pl, k, again = true) {
-    const st = pl.st(); st.alt = k; if (k !== null) st.road = null; if (again) pl.player = null;
-    pl.redraw();
+  // 上の中身が開いたり閉じたりしても、押した行を画面の同じ高さに残す
+  function hold(pl, sel, f) {
+    const top = () => pl.root()?.querySelector(sel)?.getBoundingClientRect().top, a = top(); f(); const b = top(); if (a === undefined || b === undefined || Math.abs(b - a) < 1) return;
+    const v = document.querySelector('#view'); (pl === places.modal ? document.querySelector('#modal') : getComputedStyle(v).overflowY === 'visible' ? document.scrollingElement : v).scrollTop += b - a;
+  }
+  // 再生する手順を、並べた手順の k 番目にする (null は自分の手順の全部)。再生と段階の表だけを書き直す
+  function load(pl, k) {
+    const st = pl.st(), el = pl.root()?.querySelector('[data-k="replay"]'); st.alt = k; if (!el) return pl.redraw();
+    el.hidden = k !== null; el.innerHTML = k === null ? replayBody(pl) : ''; redoSteps(pl); A.paint();
   }
   function seek(i, el) {
     const pl = placeOf(el); if (!pl || !pl.view) return;
-    if (!pl.root()?.querySelector('#rvplay') || pl.st().alt != null) load(pl, null, false);
+    if (!pl.root()?.querySelector('#rvplay') || pl.st().alt != null) load(pl, null);
     A.jump(i); toReplay(pl);
   }
   const leave = () => { closed(); A.setP(); };
   const ACT = {
     smPair: seek, smSeek: seek,
-    smAlt(k, el) { const pl = placeOf(el); if (!pl || !pl.view) return; load(pl, k); A.ACT.play(); toReplay(pl); },
-    smBack(_, el) { const pl = placeOf(el); if (!pl || !pl.view) return; load(pl, null); toReplay(pl); },
+    smAlt(k, el) { const pl = placeOf(el); if (!pl || !pl.view) return; const on = pl.st().alt !== k; pl.player = null; hold(pl, `.sm-alt[data-i="${k}"]`, () => load(pl, on ? k : null)); if (on) { A.ACT.play(); toReplay(pl); } },
     smSmooth(_, el) { const pl = placeOf(el); if (!pl) return; const st = pl.st(); st.smooth = !st.smooth; pl.redraw(); },
     smGo(step) { leave(); A.openList(step); },
     smAlg(v) { leave(); A.openCase(Math.floor(v / 100), v % 100); },
-    smRoad(k, el) { const pl = placeOf(el); if (!pl || !pl.view) return; const st = pl.st(); st.road = st.road === k ? null : k; if (st.road === 0) start(pl); redoSteps(pl); },
+    smRoad(k, el) { const pl = placeOf(el); if (!pl || !pl.view) return; const st = pl.st(); st.road = st.road === k ? null : k; if (st.road === 0) start(pl); hold(pl, `[data-a="smRoad"][data-i="${k}"]`, () => { if (st.alt != null) { pl.player = null; load(pl, null); } else redoSteps(pl); }); },
     // 再生の傾きを、出す・出さない
     smTiltPlay(_, el) { const V = root.SmartView, on = !V.replayTilt(); V.replayTilt(on); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); el.closest('#rvplay').querySelector('#cv').classList.toggle('drag', !on); A.paint(); },
     // F2L のカードのペアを選ぶ (上だけを替える)

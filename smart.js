@@ -17,13 +17,13 @@
       stop: 'やめる', failed: 'つなげませんでした', retry: 'もう一度つなぐ', noLib: '部品を読み込めませんでした。通信できる所で、もう一度試してください', press: 'もう一度押してください', not3: '3×3 のキューブでつないでください',
       macT: 'MAC アドレスを入力してください', macNote: '自動で取れませんでした。Android の Chrome では、chrome://flags の「Experimental Web Platform features」を Enabled にすると自動で取れることがあります。手で調べるときは chrome://bluetooth-internals の Devices に出ます。', macBad: '2 桁ずつ 6 組 (例 AA:BB:CC:DD:EE:FF) で入力してください。', ok: '決定',
       name: '機器名', batt: '電池', state: 'いまの状態', wrong: '展開図が手もとのキューブと違うときは、キューブをそろえてから、下のボタンを押してください。', reset: 'そろった状態として覚え直す', left: 'しばらく離れていたので、\n接続を切りました', other: 'ほかのスマホにつながっていませんか？', resetAsk: 'キューブは本当にそろっていますか？ いまの状態を「そろった状態」としてキューブに覚えさせます。', resetFail: '覚え直せませんでした', cut: '接続を切る',
-      reading: 'キューブを読んでいます', lost: 'キューブの接続が切れました', lostRun: '接続が切れました\n画面を押してストップ', ready: '回すとスタート', readyDaily: '画面を押してスタート', next: m => `次の手 ${m}`, undo: m => `戻す: ${m}`, solveFirst: '一度そろえてから\n回し直してください',
+      reading: 'キューブを読んでいます', lost: 'キューブの接続が切れました', lostRun: '接続が切れました\n画面を押してストップ', ready: '回すとスタート', readyDaily: '自動では始まりません\n画面を押してスタート', noAuto: '自動では始まりません', stopDaily: '画面を押してストップ', dailyT: 'スマートキューブの自動スタートは使えません', daily: '今日の 1 問は、全員が同じ計り方です。画面を押してスタートし、そろったら画面を押して止めてください。スクランブルの案内は使えます。', next: m => `次の手 ${m}`, undo: m => `戻す: ${m}`, solveFirst: '一度そろえてから\n回し直してください',
             just: 'つながりました', mark: t => `${t} の分析を開く`, markBest: '（段階の最速が出ました）', low: n => `キューブの電池が\n残り ${n}% です`, cubeB: n => `キューブ（電池 ${n}%）` },
     en: { title: 'Smart cube', review: 'Analysis', loading: 'Getting ready…', busy: 'Connecting…', pick: 'Select your cube', adv: 'Reading advertisements…', verify: 'Verifying connection…', testing: a => `Testing address (${a})…`,
       stop: 'Cancel', failed: 'Could not connect', retry: 'Try again', noLib: 'Could not load the Bluetooth parts. Try again while online', press: 'Please press again', not3: 'Please connect a 3×3 cube',
       macT: 'Enter the MAC address', macNote: 'It could not be read automatically. In Chrome on Android, enabling "Experimental Web Platform features" in chrome://flags may help. You can look it up under Devices in chrome://bluetooth-internals.', macBad: 'Six pairs of characters, like AA:BB:CC:DD:EE:FF.', ok: 'OK',
       name: 'Device', batt: 'Battery', state: 'Current state', wrong: 'If this picture does not match your cube, solve the cube and press the button below.', reset: 'Remember this as solved', left: 'Disconnected while\nyou were away', other: 'Is it connected to another phone?', resetAsk: 'Is your cube really solved? It will remember the current state as solved.', resetFail: 'Could not reset', cut: 'Disconnect',
-      reading: 'Reading the cube', lost: 'Cube disconnected', lostRun: 'Disconnected\nTap to stop', ready: 'Turn to start', readyDaily: 'Tap to start', next: m => `Next ${m}`, undo: m => `Undo: ${m}`, solveFirst: 'Solve the cube,\nthen scramble again',
+      reading: 'Reading the cube', lost: 'Cube disconnected', lostRun: 'Disconnected\nTap to stop', ready: 'Turn to start', readyDaily: 'No auto start here\nPress the screen', noAuto: 'No auto start here', stopDaily: 'Tap to stop', dailyT: 'Smart cube auto start is off here', daily: 'Everyone is timed the same way in the Daily: press the screen to start, and tap it when you are done. Scramble guidance still works.', next: m => `Next ${m}`, undo: m => `Undo: ${m}`, solveFirst: 'Solve the cube,\nthen scramble again',
             just: 'Connected', mark: t => `Analysis of ${t}`, markBest: ' (best step time yet)', low: n => `Cube battery is\ndown to ${n}%`, cubeB: n => `Cube (battery ${n}%)` }
   };
   let A = null;
@@ -382,13 +382,16 @@
     const R = A.R;
     if (R.ph === 1 || R.ph === 2 || R.insp) lost = false;   // 切れた知らせは、次の 1 本を始めるまで
     if (!conn) return lost && (R.ph === 3 || !R.ph) ? { hint: w(R.ph === 3 ? 'lostRun' : 'lost'), warn: true } : null;
-    if (R.ph) return R.ph === 3 && R.smart ? { hint: '\u00a0' } : null;
+    if (R.ph) return R.ph === 3 && R.smart ? { hint: '\u00a0' } : R.ph === 3 && !R.sp && A.daily() ? { hint: w('stopDaily') } : null;
     if (!cur) return { hint: w('reading') };
     const g = ensure(); if (!g.map) return null;
     const back = g.info ? null : undo(g);
     mark(g.info || (back ? g.last : null));
+    // 今日の 1 問で、始まると思って回してしまったとき。戻す手と一緒に、自動では始まらないことを出す
+    if (isReady(g)) g.was = true;
+    const no = A.daily() && g.was ? w('noAuto') + '\n' : '';
     if (isReady(g)) return { ready: true, hint: w(A.daily() ? 'readyDaily' : 'ready') };
-    if (!g.info) return { hint: back ? w('undo')(back.map(t => t.t).join(' ')) : w('solveFirst'), warn: true };
+    if (!g.info) return { hint: no + (back ? w('undo')(back.map(t => t.t).join(' ')) : w('solveFirst')), warn: true };
     // 解いた直後で、まだ混ぜ始めていない間は、自己ベストなどの知らせを残す
     if (R.fresh && !g.info.done.size && g.info.half < 0) return null;
     const toks = C.parse(g.scr); let i = g.info.half; if (i < 0) { i = 0; while (g.info.done.has(i)) i++; }
@@ -604,6 +607,8 @@
   // smartview.js、smartdrill.js、smartcoach.js、smartstats.js が使うもの
   const core = { C, FACES, AXIS, NEED, TILT, NORMALS, POS, PAUSE, htm, span, readMoves, analyze, playerOf, regripStats, SOLVED, keyOf, fits, stages, reduce, invert, tokOf, mapOf, undo, timesOf, fill, recKey: x => recKey(x), lang: () => A.lang(), get app() { return A; }, get cur() { return cur; }, get conn() { return conn; } };
   root.Smart = {
+    // 今日の 1 問に挑戦する前の説明。キューブをつないでいるときだけ、自動では始まらないことを出す
+    dailyNote: ev => conn && (ev === '333' || ev === '333oh') ? `<div class="card small sm-daily" style="--c:var(--orange);margin:10px 0"><b>${w('dailyT')}</b><br>${w('daily')}</div>` : '',
     skipped: (x, k) => !!Coach() && Coach().skipped(x, k),   // 飛ばした OLL・PLL か
     init(a) {
       A = a; Object.assign(a.ACT, ACT);
