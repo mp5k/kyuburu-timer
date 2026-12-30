@@ -159,11 +159,17 @@
     DRAW[name]({ b: bx, m: mx, f: bx, wy, deep, ws, hx, hy, w, h, cx, cy, r, x0, x1, nb, k });
     if (name === 'kami') { rough(bx, w, h, .52); }
   }
+  // 漂うものを box に入れる (設定の小窓でも使う)
+  function drift(box) {
+    const [n, f, z = 18] = DRIFT[name], rnd = RND(41), d = el('div', 'sc-d', box); for (let i = 0; i < n; i++) { const c = document.createElement('canvas'), q = Math.min(3, devicePixelRatio || 1), e = el('i', '', d); c.width = c.height = z * q; const x = c.getContext('2d'); x.scale(q * z / 18, q * z / 18); f(x, i); e.append(c); e.style.cssText = `--z:${z}px;--x:${(rnd() * 100).toFixed(1)};--y:${(rnd() * 100).toFixed(1)};--t:${(11 + rnd() * 9).toFixed(1)}s;--d:${(-rnd() * 20).toFixed(1)}s;--s:${(rnd() - .5).toFixed(2)}`; }
+  }
+  // 墨の筆あとは作るのに少しかかるので、手が空いたときに先に作る
+  const warm = () => (window.requestIdleCallback || (f => setTimeout(f, 400)))(() => { if (name !== 'sumi' || calm.matches) return; if (document.body.classList.contains('away')) return void setTimeout(warm, 3000); const c = document.querySelector('.ring'), w = c && c.getBoundingClientRect().width; brush(w ? (w / 2 - 6) / 142 : 1); });
   function set(theme) {
     if (theme === name) return fit();
-    name = theme; key = was = ''; if (box) box.remove(); box = null; if (!DRAW[name]) return;
+    name = theme; if (name === 'sumi') warm(); key = was = ''; if (box) box.remove(); box = null; if (!DRAW[name]) return;
     box = document.createElement('div'); box.id = 'scene'; box.dataset.of = name; box.setAttribute('aria-hidden', 'true'); el('canvas', 'sc-b', box); if (name === 'umi') el('canvas', 'sc-m', box);
-    const [n, f, z = 18] = DRIFT[name], rnd = RND(41), d = el('div', 'sc-d', box); for (let i = 0; i < n; i++) { const c = document.createElement('canvas'), q = Math.min(3, devicePixelRatio || 1), e = el('i', '', d); c.width = c.height = z * q; const x = c.getContext('2d'); x.scale(q * z / 18, q * z / 18); f(x, i); e.append(c); e.style.cssText = `--z:${z}px;--x:${(rnd() * 100).toFixed(1)};--y:${(rnd() * 100).toFixed(1)};--t:${(11 + rnd() * 9).toFixed(1)}s;--d:${(-rnd() * 20).toFixed(1)}s;--s:${(rnd() - .5).toFixed(2)}`; }
+    drift(box);
     document.body.prepend(box); paint();
   }
   let idle = 0;
@@ -177,21 +183,58 @@
   function mark(ctx, r) { if (!MARK[name]) return false; MARK[name](ctx, r); return true; }
   function state(run) { if (!box) return; const v = run ? 'run' : ''; if (v !== was) box.className = was = v; }
 
+  // 魚の道: 曲がり方 (曲率) が 0 → 輪 → 0 と滑らかに変わる 1 本の線。左の下から来て、上から右へ抜ける
+  let road = null;
+  function way(r, k, W) {
+    const id = [r, k, W].join(); if (road && road.id === id) return road; const R = r + 37 * k, ds = 3, ease = 170 * k, side = Math.min(W / 2 + 90 * k, 520 * k), hold = R * TAU * 1.2, bend = d => { const u = cl(1 - d / ease); return u * u * (3 - 2 * u) / R; };
+    const run = (a, sg) => { let X = Math.cos(a) * R, Y = Math.sin(a) * R, h = a + Math.PI / 2; const l = []; for (let d = 0; d < side + ease; d += ds) { const c = bend(d) - (d > ease ? .12 / R : .12 / R * d / ease); h += sg * c * ds; X += sg * Math.cos(h) * ds; Y += sg * Math.sin(h) * ds; l.push([X, Y, h]); } return l; };
+    const a0 = Math.PI * 1.02, a1 = a0 + hold / R, P = run(a0, -1).reverse(); for (let d = 0; d <= hold; d += ds) { const a = a0 + d / R; P.push([Math.cos(a) * R, Math.sin(a) * R, a + Math.PI / 2]); } P.push(...run(a1, 1));
+    return road = { id, len: (P.length - 1) * ds, at(d) { const u = Math.max(0, Math.min(P.length - 1.001, d / ds)), i = Math.floor(u), f = u - i, a = P[i], b = P[i + 1]; return [mix(a[0], b[0], f), mix(a[1], b[1], f), mix(a[2], b[2], f)]; } };
+  }
+  // 筆あと: 置いた所の墨だまり → 毛の筋 → かすれ → はらい。円に沿って 1 点ずつ濃さを決める
+  const FROM = -2.05, ALL = TAU * .985; let ink = null;
+  // 形は輪の大きさに比例するので、1 枚を伸び縮みさせて使う。大きさが大きく変わったときだけ作り直す
+  function brush(k) {
+    if (ink && k / ink.k < 1.3 && k / ink.k > .6) return ink; const r = 142 * k, q = Math.min(devicePixelRatio || 1, 1.5), h = Math.ceil(r + 58 * k), n = Math.round(h * 2 * q), c = document.createElement('canvas'), x = c.getContext('2d'), I = x.createImageData(n, n), D = I.data, rnd = RND(77), G = Float32Array.from({ length: 256 * 64 }, rnd);
+    const nz = (a, b) => { const i = Math.floor(a), j = Math.floor(b), s = v => v * v * (3 - 2 * v), u = s(a - i), v = s(b - j), g = (m, o) => G[((o & 63) << 8) + (m & 255)]; return mix(mix(g(i, j), g(i + 1, j), u), mix(g(i, j + 1), g(i + 1, j + 1), u), v); }, st = (a, b, v) => { const u = cl((v - a) / (b - a)); return u * u * (3 - 2 * u); };
+    const lo = (r + 6 * k) ** 2, hi = (r + 57 * k) ** 2;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = (i + .5) / q - h, Y = (j + .5) / q - h, d2 = X * X + Y * Y; if (d2 < lo || d2 > hi) continue; let p = Math.atan2(Y, X) - FROM; p = ((p + .12) % TAU + TAU) % TAU - .12; p /= ALL; if (p > 1.012) continue;
+      // 太さ: 置いて太く、少し細って、下で押さえ直し、はらいで細る。中心も手なりに揺れる
+      const hu = cl((p + .013 + (nz(3, Math.sqrt(d2) / k / 2.2) - .5) * .008) / .026), head = Math.sqrt(1 - (1 - hu) ** 2.4), wide = (13 - 3.2 * st(.03, .2, p) + 4.2 * Math.exp(-(((p - .5) / .17) ** 2)) - 8 * st(.72, 1.01, p)) * k * head, mid = r + (30 + Math.sin(p * 6.6 + .8) * 2.6 - 3.5 * st(.75, 1, p)) * k, v = (Math.sqrt(d2) - mid) / wide, av = Math.abs(v + (nz(p * 90, 7) - .5) * .13); if (av > 1.12) continue;
+      // 毛の筋は、回る向きに長く伸びたむら。筆が進むほど墨が切れる
+      const fib = nz(v * 13 + 60, p * 9) * .5 + nz(v * 31 + 90, p * 17 + 5) * .32 + nz(v * 64 + 20, p * 40) * .18, dry = .14 + .3 * st(.16, .58, p) + .27 * st(.6, 1, p) - .1 * Math.exp(-(((p - .5) / .09) ** 2)), edge = 1 - st(.8 - dry * .35, 1.02, av), grain = nz(p * 700, v * 22) * .1;
+      const A = edge * st(dry - .09, dry + .1, fib + grain + (1 - av) * .07 * (1 - p)); if (A < .02) continue;
+      // 色: 墨だまりと毛の芯は濃く明るい金、薄い所は沈んだ金
+      const lit = cl(.25 + (fib - dry) * 1.5 + .25 * (1 - st(0, .12, p))), o = (j * n + i) * 4; D[o] = mix(176, 255, lit); D[o + 1] = mix(126, 222, lit); D[o + 2] = mix(52, 142, lit); D[o + 3] = 255 * A * (.72 + .28 * lit); }
+    c.width = c.height = n; x.putImageData(I, 0, 0); return ink = { k, c, h };
+  }
+
   // ---- 自己ベストの演出。t はミリ秒、輪の中心が原点 ----
   const FX = {
     sakura: [4600, (x, t, r, k, S, W, H) => { for (let i = 0; i < 150; i++) { const [a, b, c, d, e] = S[i], own = i < 56, u = (t - (own ? b * 350 : 250 + b * 2000)) / (own ? 2300 + c * 1200 : 1500 + c * 1100); if (u <= 0 || u >= 1) continue; let X, Y;
       if (own) { const th = a * TAU + out(u) * 1.3, R = r + (4 + out(u) * (14 + d * 62)) * k; X = Math.cos(th) * R - u * u * 60 * k; Y = Math.sin(th) * R + u * u * 210 * k; } else { X = W / 2 + 60 - u * (W + 150) + (a - .25) * W * .9; Y = -H * .62 + (d * 1.05) * H * .75 + u * H * (.42 + e * .3) + Math.sin(u * 7 + e * 9) * 24 * k; }
       x.save(); x.translate(X, Y); x.rotate(e * 9 + u * (4 + c * 6)); x.scale(1, Math.cos(u * (9 + b * 12) + d * 6) * .7 + .3); x.globalAlpha = Math.min(1, u * 9) * (1 - cl((u - .75) / .25)); x.fillStyle = i % 13 === 0 ? '#c99a2e' : ['#ee86a8', '#f5a9c0', '#fbcbd8', '#e06f95'][i % 4]; petal(x, (own ? 7 + c * 6 : 6 + d * 10) * k); x.restore(); } }],
-    umi: [4000, (x, t, r, k, S) => { for (let i = 0; i < 84; i++) { const [a, b, c, d] = S[i], u = (t - a * 850) / 2700; if (u <= 0 || u >= 1) continue; const e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2, th = 2.5 + e * TAU * 1.12, far = Math.max(0, .16 - u) * 6 + Math.max(0, u - .82) * 7, wob = Math.sin(t / 170 + d * 9) * 2.4, R = r + (15 + b * 44 + wob + far * 150 * (1 + c)) * k; x.save(); x.translate(Math.cos(th) * R, Math.sin(th) * R); x.rotate(th + Math.PI / 2 - (u > .82 ? .5 : 0) + Math.sin(t / 90 + d * 9) * .08); x.globalAlpha = Math.min(1, u * 8, (1 - u) * 6) * (.6 + c * .4); x.fillStyle = i % 5 ? ['#ffb020', '#ffcf6b', '#ffe2a0'][i % 3] : '#9beaf5'; fish(x, (5 + c * 4.5) * k); x.restore(); }
+    // 金の魚の群れ: 横から来て、輪を 1 周あまり回り、上から抜けていく。道は曲がり方まで切れ目なくつなぎ、体は道に沿ってしなる
+    umi: [5700, (x, t, r, k, S, W) => { const w = way(r, k, W), T = cl(t / 5500), go = T + .035 * Math.sin(T * TAU) * (1 - T * .3);
+      for (let i = 0; i < 84; i++) { const [a, b, c, d, e] = S[i], z = .55 + c * .75, lag = ((a + b) / 2 * 1.5 - .25) * 330 * k, at = go * (w.len + 420 * k) - lag - 40 * k + Math.sin(t / 620 + d * 20) * 7 * k, L = (10 + c * 7) * k; if (at < L || at > w.len - 2) continue;
+        const near = 1 - Math.abs(lag / (330 * k) - .5) * 1.1, off = ((d - .5) * 46 * near + Math.sin(t / 740 + e * 30) * 4) * k, beat = t / (46 + c * 26) + e * 40, seen = cl(at / (120 * k)) * cl((w.len - at) / (150 * k));
+        // 背骨 6 点。頭はほとんど振らず、尾へいくほど大きく振る
+        const P = []; for (let n = 0; n < 6; n++) { const u = n / 5, [X, Y, h] = w.at(at - u * L), v = off + Math.sin(beat - u * 2.6) * (.03 + u * u * .17) * L; P.push([X - Math.sin(h) * v, Y + Math.cos(h) * v]); }
+        const N = P.map((q, n) => { const A = P[Math.max(0, n - 1)], B = P[Math.min(5, n + 1)], m = Math.hypot(A[0] - B[0], A[1] - B[1]) || 1; return [-(A[1] - B[1]) / m, (A[0] - B[0]) / m]; }), wd = [.02, .115, .135, .09, .038, .025], E = (n, g) => [P[n][0] + N[n][0] * wd[n] * L * g, P[n][1] + N[n][1] * wd[n] * L * g];
+        const flash = Math.max(0, Math.sin(t / 260 + d * 25)) ** 6; x.globalAlpha = seen * (.5 + z * .38); x.fillStyle = i % 6 === 0 ? '#9beaf5' : flash > .5 ? '#fff3cf' : ['#f0a01c', '#ffc04a', '#ffd98a'][i % 3];
+        x.beginPath(); x.moveTo(...P[0]); for (const g of [1, -1]) { const l = g > 0 ? [1, 2, 3, 4] : [4, 3, 2, 1]; if (g < 0) { const tx = P[5][0] - P[4][0], ty = P[5][1] - P[4][1], q = .17 * L; x.lineTo(P[5][0] + tx * .5 + N[5][0] * q, P[5][1] + ty * .5 + N[5][1] * q); x.lineTo(P[5][0] + tx * .05, P[5][1] + ty * .05); x.lineTo(P[5][0] + tx * .5 - N[5][0] * q, P[5][1] + ty * .5 - N[5][1] * q); } for (const n of l) x.lineTo(...E(n, g)); } x.closePath(); x.fill(); }
       x.strokeStyle = '#d5f6fb'; for (let i = 84; i < 124; i++) { const [a, b, c, d] = S[i], u = (t - 200 - b * 1500) / (1500 + c * 900); if (u <= 0 || u >= 1) continue; x.globalAlpha = .75 * Math.min(1, u * 6) * (1 - u); x.lineWidth = 1.1; x.beginPath(); x.arc(Math.cos(a * TAU) * (r + 20) + Math.sin(u * 9 + d * 7) * 6, Math.sin(a * TAU) * r * .8 - u * 260 * k, (1.6 + d * 4) * k, 0, 7); x.stroke(); } }],
     mori: [4300, (x, t, r, k, S) => { for (let i = 0; i < 90; i++) { const [a, b, c, d, e] = S[i], u = (t - b * 1300) / (2000 + c * 900); if (u <= 0 || u >= 1) continue; const th = a * TAU + Math.sin(u * 4 + e * 6) * .3, R = r + (4 + out(u) * (20 + d * 100)) * k, X = Math.cos(th) * R + Math.sin(u * 7 + d * 9) * 13 * k, Y = Math.sin(th) * R - u * u * (110 + e * 180) * k, p = Math.min(1, u * 5) * (1 - u) ** .7 * (.62 + .38 * Math.sin(t / 130 + d * 20)); glow(x, X, Y, (9 + c * 10) * k, i % 3 ? '#eaf27a' : '#ffc95c', p * .8); x.globalAlpha = p; x.fillStyle = '#fffde0'; x.beginPath(); x.arc(X, Y, (1.1 + c) * k, 0, 7); x.fill(); } }],
     kami: [4600, (x, t, r, k, S, W, H) => { for (let i = 0; i < 80; i++) { const [a, b, c, d, e] = S[i], u = (t - b * 700) / (1900 + c * 1300); if (u <= 0 || u >= 1) continue; const own = i < 44, R = r + (6 + out(u) * (12 + d * 60)) * k, X = (own ? Math.cos(a * TAU) * R : (a - .5) * W) + Math.sin(u * 8 + e * 9) * 9 * k, Y = own ? Math.sin(a * TAU) * R * .95 + u * u * 80 * k : -H * .55 + d * H * .5 + u * H * .4; x.save(); x.translate(X, Y); x.rotate(e * 7 + u * 4); x.scale(1, Math.cos(u * 15 + d * 9)); x.globalAlpha = Math.min(1, u * 8) * (1 - cl((u - .7) / .3)); const s = (2 + c * 4) * k; poly(x, ['#c79a2c', '#e0bd5a', '#a87c12'][i % 3], [[-s, -s * .7], [s * .8, -s], [s, s * .6], [-s * .6, s]]); x.restore(); }
       for (let i = 0; i < 13; i++) { const [a, b, c, d] = S[100 + i], u = (t - i * 110) / (3000 + c * 500); if (u <= 0 || u >= 1) continue; const th = -Math.PI * (.1 + .8 * ((i * 5 % 13) + .5) / 13), e = out(u) * .4 + u * .6, R = r * .9 + e * 300 * k, left = Math.cos(th) < 0; x.save(); x.translate(Math.cos(th) * R * (W < 700 ? .62 : 1.3) + (left ? -1 : 1) * r * .5 * (1 - u * .4), Math.sin(th) * R + Math.sin(u * 6 + d * 6) * 6 * k + 26 * k * (1 - u)); x.scale(left ? -1 : 1, 1); x.rotate(-.18); x.globalAlpha = Math.min(1, u * 7) * (1 - cl((u - .78) / .22)); crane(x, (15 + c * 9) * k, Math.sin(t / 135 + d * 9) * .75 + .15, CRANES[i % 3]); x.restore(); } }],
     hoshi: [3800, (x, t, r, k, S, W, H) => { for (let i = 0; i < 15; i++) { const [a, b, c, d] = S[i], u = (t - i * 170 - c * 120) / (700 + c * 450); if (u <= 0 || u >= 1) continue; const len = (80 + d * 110) * k, go = (190 + d * 170) * k, X = -W * .42 + a * W * 1.15 - u * go, Y = -H * .5 + b * H * .62 + u * go, A = Math.min(1, u * 5) * (1 - u) ** .8, g = x.createLinearGradient(X, Y, X + len * .7, Y - len * .7); g.addColorStop(0, '#fff'); g.addColorStop(.15, '#ffe3a3'); g.addColorStop(1, '#ffe3a300'); x.globalAlpha = A; x.strokeStyle = g; x.lineWidth = (1 + d * 1.3) * k; x.lineCap = 'round'; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + len * .7, Y - len * .7); x.stroke(); glow(x, X, Y, 8 * k, '#fff3cf', A * .8); } }],
-    // 筆の円: かすれた筆が、金の墨で輪の外をひと回りする
-    sumi: [4000, (x, t, r, k, S) => { const q = 1 - (1 - cl(t / 950)) ** 2.4, fade = 1 - cl((t - 2700) / 1200), from = -1.9, all = TAU * .965; x.lineCap = 'butt'; for (let i = 0; i < 34; i++) { const [a, b, c, d] = S[i], v = (i + .5) / 34 - .5, dry = .42 + a * .62 - Math.abs(v) * .5, N = 48; x.strokeStyle = d < .3 ? '#ffe9b0' : d < .75 ? '#ffd479' : '#c99b4a'; x.lineWidth = (1.05 + c * 1.2) * k; x.globalAlpha = fade * (.55 + c * .45); x.beginPath(); let on = false;
-        for (let j = 0; j <= N; j++) { const p = Math.min(q, j / N), wet = p < dry || Math.sin(p * 31 + b * 40) + Math.sin(p * 73 + d * 30) * .6 > -.2 + (p - dry) * 3.4, wd = (1.04 - p * .5) * Math.min(1, .5 + p * 12), R = r + (30 + v * 25 * wd + Math.sin(p * 5 + 1) * 2.2) * k, th = from + p * all, X = Math.cos(th) * R, Y = Math.sin(th) * R; if (!wet) on = false; else if (on) x.lineTo(X, Y); else { x.moveTo(X, Y); on = true; } if (j / N >= q) break; } x.stroke(); }
-      for (let i = 50; i < 84; i++) { const [a, b, c, d] = S[i], p = a, u = cl((t - 950 * (1 - (1 - p) ** (1 / 2.4))) / 300); if (!u) continue; const th = from + p * all, R = r + (31 + (b < .7 ? 1 : -.5) * (15 + b * 30) * out(u)) * k; x.globalAlpha = fade * .85; x.fillStyle = '#ffd479'; x.beginPath(); x.ellipse(Math.cos(th) * R, Math.sin(th) * R, (.6 + c * c * 2.6) * k, (.5 + c * c * 1.8) * k, th + d, 0, 7); x.fill(); } }],
+    // 筆の円: 太い筆で、輪の外をひと息に回る。筆あとは先に 1 枚描いておき、筆の進みに合わせて見せていく
+    sumi: [4300, (x, t, r, k, S) => { const b = brush(k), B = b.h * k / b.k, u = cl((t - 40) / 1250), q = u < .12 ? u * u * 2.2 : .0317 + (1 - (1 - (u - .12) / .88) ** 2.1) * .9683, fade = 1 - cl((t - 3000) / 1200); x.globalAlpha = fade; x.save();
+      // 筆先はそろわない。毛の束ごとに少しずつ前後する
+      if (q < 1) { x.beginPath(); for (let i = 0; i < 14; i++) { const R0 = r + (10 + i * 3) * k, R1 = R0 + 3.4 * k, e = FROM + ALL * q - (.012 + S[i][0] * .07) * Math.min(1, q * 8) + .03; x.moveTo(Math.cos(FROM - .2) * R1, Math.sin(FROM - .2) * R1); x.arc(0, 0, R1, FROM - .2, e); x.arc(0, 0, R0, e, FROM - .2, true); x.closePath(); } x.clip(); }
+      x.drawImage(b.c, -B, -B, B * 2, B * 2); x.restore();
+      // はねた墨
+      for (let i = 50; i < 80; i++) { const [a, b, c, d] = S[i], p = a ** 1.5, v = cl((t - 40 - 1250 * p * .8) / 260); if (!v) continue; const th = FROM + p * ALL + out(v) * .05, R = r + (31 + (b < .75 ? 1 : -1) * (15 + b * c * 26) * out(v)) * k, z = (.4 + c ** 3 * 2.6) * k; x.globalAlpha = fade * .9; x.fillStyle = '#ffd479'; x.beginPath(); x.ellipse(Math.cos(th) * R, Math.sin(th) * R, z * (1 + d * 1.2), z * .8, th + Math.PI / 2 + (d - .5), 0, 7); x.fill(); } }],
     // 火の粉: 輪が熾火になって、粉が舞い上がる
     hai: [3900, (x, t, r, k, S) => { const heat = Math.min(1, t / 350) * (1 - cl((t - 1700) / 1600)); x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { x.globalAlpha = heat * .13; x.strokeStyle = i < 3 ? '#ff7a1f' : '#ffc46b'; x.lineWidth = (30 - i * 6) * k; x.beginPath(); x.arc(0, 0, r + 4 * k, 0, TAU); x.stroke(); }
       for (let i = 0; i < 150; i++) { const [a, b, c, d, e] = S[i], u = (t - b * 1500) / (1100 + c * 1300); if (u <= 0 || u >= 1) continue; const th = a * TAU, w = Math.sin(u * (5 + d * 6) + e * 9) * (7 + 16 * u) * k, X = Math.cos(th) * (r + 6 * k + out(u) * 34 * k * d) + w, Y = Math.sin(th) * (r + 6 * k) - (u * 150 + u * u * 190) * (.5 + d * .8) * k, A = Math.min(1, u * 9) * (1 - u) ** 1.1 * (.7 + .3 * Math.sin(t / 60 + e * 30)), s = (.7 + c * c * 1.7) * k; if (i % 4 === 0) glow(x, X, Y, s * 5, '#ff7a1f', A * .55); x.globalAlpha = A; x.strokeStyle = u < .3 ? '#ffeec2' : u < .62 ? '#ffb347' : '#e8622a'; x.lineWidth = s; x.lineCap = 'round'; x.beginPath(); x.moveTo(X, Y); x.lineTo(X - w * .12, Y + (3 + d * 5) * k); x.stroke(); } x.globalCompositeOperation = 'source-over'; }]
@@ -208,5 +251,16 @@
   }
   function end() { if (!fx) return; cancelAnimationFrame(fx.raf); fx.c.remove(); fx = null; }
   addEventListener('resize', () => { if (box) paint(); });
-  window.Scene = { set, state, burst, end, fit, mark };
+  // 設定の小窓: 同じ景色を、横長の画面 (高さ 352) に描いたつもりで 1 枚にまとめる。同じ大きさなら前の絵を使う
+  let seen = null;
+  function peek(cv, W, H) {
+    const q = Math.min(2, devicePixelRatio || 1), id = [name, W, H, q].join(); cv.width = Math.round(W * q); cv.height = Math.round(H * q); if (!DRAW[name]) return;
+    if (!seen || seen.id !== id) {
+      const h = 352, z = H / h, w = W / z, mk = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.scale(z * q, z * q); return x; }, b = mk(), m = name === 'umi' ? mk() : null, cx = w / 2, cy = h * .5, r = 124, wy = cy + r * 1.05, k = .9;
+      DRAW[name]({ b, m, f: b, wy, deep: false, ws: 56, hx: cx - r * 1.12, hy: wy - 40, w, h, cx, cy, r, x0: 0, x1: w, nb: 0, k }); if (name === 'kami') rough(b, w, h, .52);
+      if (m) { b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.drawImage(m.canvas, 0, 0); } seen = { id, c: b.canvas };
+    }
+    cv.getContext('2d').drawImage(seen.c, 0, 0);
+  }
+  window.Scene = { set, state, burst, end, fit, mark, peek, drift: e => { e.dataset.of = name; if (DRIFT[name]) drift(e); } };
 })();

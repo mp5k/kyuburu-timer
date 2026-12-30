@@ -55,6 +55,7 @@
   // テーマごとのキューブの色 (白, 赤, 緑, 黄, 橙, 青)
   const STICKERS = {sumi: ["#dcd7ba", "#c34043", "#76946a", "#c0a36e", "#d27e5a", "#7e9cd8"], hai: ["#f4f4f5", "#e5383b", "#2fbf5b", "#ffd60a", "#ff8a1f", "#2f7bf6"], kami: ["#ffffff", "#c8382f", "#3f8f4a", "#e6b422", "#e07b28", "#2e5fa8"], umi: ["#f2fbff", "#ff6b5e", "#2fc49a", "#ffd166", "#ff9f43", "#3fb2ff"], mori: ["#f1eedc", "#c9443d", "#6fbf4a", "#e9c53b", "#e2853a", "#4f8fc9"], hoshi: ["#f3f5ff", "#f0566e", "#3fc79a", "#ffd97a", "#ff9d5c", "#5b8cff"], sakura: ["#fffafa", "#e0527a", "#8fbf7a", "#f5d76e", "#f6a56b", "#7fa8e0"]};
   const stickers = () => STICKERS[S.theme] || STICKERS.sumi;
+  const wide = matchMedia('(min-width: 1100px)');   // 設定を左右 2 列に並べる幅
   const desk = matchMedia('(hover: hover) and (pointer: fine)');
   const colors = new Map();
   function applyTheme() {
@@ -240,7 +241,7 @@
     $('#pick').innerHTML = play ? Daily.bar() : U.view < 3 ? evChip() : '';
     day.textContent = Daily.tab(); day.hidden = play; day.className = U.view === 4 ? 'on' : Daily.did() ? 'did' : '';
     $('#cancel').textContent = T('stopInsp');
-    $('#tabs').innerHTML = TABS.map(i => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${T(['timer', 'times', 'stats', 'practice'][i])}</button>`).join('');
+    $('#tabs').innerHTML = TABS.map(i => `<button data-a="tab" data-i="${i}" class="${i === U.view ? 'on' : ''}">${T(['timer', 'times', 'stats', 'practice'][i])}</button>`).join('') + (U.view === 0 ? keyHelp() : '');
     $('#view').classList.remove('fade');   // すべり込む動きは、画面を移った 1 回だけ (swap が付け直す)
     const tree = $('#xtree'); $('header').append(tree);   // 描き直しで消えないよう、いったん見出しへ戻す
     document.body.classList.toggle('long', U.view > 0);   // iPhone のホーム画面用: 計測のほかは、ページごと送る
@@ -264,9 +265,9 @@
     }
     gone(); m.classList.add('on');
     // どの画面も、上に題名と ✕ の帯を固定する。長い画面を下まで送らなくても閉じられる
-    const k = U.modal && U.modal.type, side = k && Smart.side(k);
-    m.innerHTML = k ? `<div class="mtop${side ? ' stp-top' : ''}">${side ? side[0] : ''}<div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${side ? side[1] : ''}${k === 'case' ? backBtn() : ''}${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
-    if (U.modal && U.modal.type === 'settings') paint();
+    const k = U.modal && U.modal.type, sub = setSub() && U.set, side = sub ? [`<button class="x setback" data-a="setBack" aria-label="${lang() === 'ja' ? '設定に戻る' : 'Back to settings'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>`, ''] : k && Smart.side(k);
+    m.innerHTML = k ? `<div class="mtop${side ? ' stp-top' : ''}">${side ? side[0] : ''}<div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: sub ? setName(sub) : T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${side ? side[1] : ''}${k === 'case' ? backBtn() : ''}${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
+    if (U.modal && U.modal.type === 'settings') { paint(); drawPeek(U.pkOld); U.pkOld = null; }
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
     if (U.modal && U.modal.type === 'dresult') Daily.draw();
@@ -364,16 +365,19 @@
   }
 
   // 広い画面で計測の右に出す: 現在と最高の成績、全記録の表 (その時点の ao5 / ao12 つき)、キー操作の早見
+  // キー操作の案内。広い画面で、左のメニューの下に出す
+  function keyHelp() {
+    const k = (keys, label) => `<span><u>${keys.map(x => `<kbd>${x}</kbd>`).join('')}</u>${label}</span>`;
+    return `<div class="keys">${k(['Space'], T('kStart'))}${k(['Esc'], T('kCancel'))}${k(['1'], 'OK')}${k(['2'], '+2')}${k(['3'], 'DNF')}${k(['Del'], T('kDel'))}${k(['←', '→'], T('kScr'))}</div>`;
+  }
   function sidePanel(b) {
     const n = S.times.length, good = S.times.map(eff).filter(isFinite), hi = (v, best) => `<i class="${v != null && best != null && v === best ? 'hi' : ''}">${fmt(v)}</i>`;
     const rows = [[T('single'), n ? eff(S.times[0]) : null, b], [aoName(n1()), ao(n1()), bestAo(n1())], ['ao12', ao(12), bestAo(12)]];
     if (n >= 100) rows.push(['ao100', ao(100), bestAo(100)]);
-    const k = (keys, label) => `<span>${keys.map(x => `<kbd>${x}</kbd>`).join('')}${label}</span>`;
     return `<div class="sgrid"><span></span><b>${T('cur')}</b><b>${T('best')}</b>${rows.map(([l, c, bb]) => `<span>${l}</span>${hi(c, bb)}<i>${fmt(bb)}</i>`).join('')}
         <span>${T('mean')}</span><i>${fmt(mean(good))}</i><i style="color:var(--muted)">${F('solves', n)}</i></div>
       <div class="trow thead"><span>#</span><b>${T('timeL')}</b><i>${aoName(n1())}</i><i>ao12</i></div>
-      <div class="tbody">${S.times.slice(0, 300).map((x, i) => `<button class="trow" data-a="time" data-i="${i}"><span>${n - i}</span><b style="color:${eff(x) === b ? 'var(--accent)' : x.pen === 2 ? 'var(--red)' : ''}">${show(x)}</b><i>${fmt(aoAt(n1(), i))}</i><i>${fmt(aoAt(12, i))}</i></button>`).join('')}</div>
-      <div class="keys">${k(['Space'], T('kStart'))}${k(['Esc'], T('kCancel'))}${k(['1'], 'OK')}${k(['2'], '+2')}${k(['3'], 'DNF')}${k(['Del'], T('kDel'))}${k(['←', '→'], T('kScr'))}</div>`;
+      <div class="tbody">${S.times.slice(0, 300).map((x, i) => `<button class="trow" data-a="time" data-i="${i}"><span>${n - i}</span><b style="color:${eff(x) === b ? 'var(--accent)' : x.pen === 2 ? 'var(--red)' : ''}">${show(x)}</b><i>${fmt(aoAt(n1(), i))}</i><i>${fmt(aoAt(12, i))}</i></button>`).join('')}</div>`;
   }
 
   function vTimes() {
@@ -748,22 +752,27 @@
 
   // iPhone アプリの中か。Safari とホーム画面版では Bluetooth が使えないので、接続確認の入口はアプリだけに出す
   const inApp = /KyuburuiOS/.test(navigator.userAgent);
-  function mSettings() {
-    return `<button class="btn soft newsbtn" data-a="news"><span class="grow">${nt('t')}</span>${newsNew() ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}<span class="muted">›</span></button>${inApp ? `
-      <a class="btn soft newsbtn" href="cube-check.html" style="margin-top:6px;color:inherit;text-decoration:none"><span class="grow">${lang() === 'ja' ? 'スマートキューブの接続確認' : 'Smart cube connection check (in Japanese)'}</span><span class="muted">›</span></a>` : ''}
-      <div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
-      <div class="label" style="margin:18px 0 6px">${T('theme')}</div><div class="words">${THEMES.map(([v, ja, en]) => `<button class="${S.theme === v ? 'on' : ''}" data-a="theme" data-v="${v}">${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
-      <div class="label" style="margin:18px 0 6px">${T('live')}</div><div class="seg">${[T('live0'), T('live1'), T('live2')].map((t, i) => `<button class="${S.live === i ? 'on' : ''}" data-a="live" data-i="${i}">${t}</button>`).join('')}</div>
-      ${[['scrSz', lang() === 'ja' ? 'スクランブルの文字' : 'Scramble text', 3], ['netSz', lang() === 'ja' ? '展開図' : 'Scramble picture', 4]].map(([k, t, n]) => `<div class="label" style="margin:18px 0 6px">${t}</div><div class="seg">${(lang() === 'ja' ? ['小', '標準', '大', 'なし'] : ['Small', 'Normal', 'Large', 'Off']).slice(0, n).map((x, i) => `<button class="${(S[k] ?? 1) === i ? 'on' : ''}" data-a="${k}" data-i="${i}">${x}</button>`).join('')}</div>`).join('')}${netPick()}
-      <div class="card pv" aria-hidden="true"><div class="scr ${scrSize(scr)}">${scrHtml(scr)}</div>${S.netSz === 3 ? '' : '<canvas id="pvnet"></canvas>'}</div>
+  // 設定: 表はテーマと行き先だけ。細かい項目は、行き先ごとの画面に分ける
+  const SET = { time: ['計測のしかた', 'Timing'], scr: ['スクランブルと展開図', 'Scramble view'], data: ['記録の控えと読み込み', 'Backup and files'], etc: ['ことばと飾り', 'Language & decor'] };
+  const setName = k => SET[k][lang() === 'ja' ? 0 : 1];
+  // 行の右に出す、いまの設定
+  function setNow(k) {
+    const ja = lang() === 'ja', sz = i => (ja ? ['小', '標準', '大', 'なし'] : ['Small', 'Normal', 'Large', 'Off'])[i ?? 1];
+    if (k === 'time') return [T('live' + (S.live || 0)), S.insp ? (ja ? '下見 15 秒' : '15 s inspection') : ''].filter(Boolean).join(ja ? '・' : ', ');
+    if (k === 'scr') return S.netSz === 3 ? (ja ? '展開図なし' : 'No picture') : `${sz(S.netSz)}${ja ? '・' : ', '}${NET_STYLES[netStyle()][ja ? 0 : 1]}`;
+    if (k === 'data') return Backup.on() ? (ja ? '控えあり' : 'Backup on') : (ja ? '控えなし' : 'Backup off');
+    return S.lang ? (S.lang === 'ja' ? '日本語' : 'English') : T('auto');
+  }
+  const setPages = {
+    time: () => `<div class="label" style="margin:18px 0 6px">${T('live')}</div><div class="seg">${[T('live0'), T('live1'), T('live2')].map((t, i) => `<button class="${S.live === i ? 'on' : ''}" data-a="live" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${lang() === 'ja' ? '下見（インスペクション）' : 'Inspection'}</div><div class="seg">${(lang() === 'ja' ? ['なし', '15 秒'] : ['Off', '15 s']).map((t, i) => `<button class="${(S.insp ? 1 : 0) === i ? 'on' : ''}" data-a="inspSet" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('sp')}</div><div class="seg">${[T('spOff'), T('spOn')].map((t, i) => `<button class="${(S.split ? 1 : 0) === i ? 'on' : ''}" data-a="splitSet" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="small muted" style="margin-top:6px">${T('spNote')}</div>
       <div class="label" style="margin:18px 0 6px">${T('rem')}</div><div class="seg">${[T('rem0'), T('remOff')].map((t, i) => `<button class="${S.rem === i ? 'on' : ''}" data-a="rem" data-i="${i}">${t}</button>`).join('')}</div>
-      <div class="small muted" style="margin-top:6px">${T('remNote')}</div>
-      <div class="label" style="margin:18px 0 6px">${T('deco')}</div><div class="seg">${[T('auto'), T('deco1'), T('deco2')].map((t, i) => `<button class="${S.deco === i ? 'on' : ''}" data-a="deco" data-i="${i}">${t}</button>`).join('')}</div>
-      <div class="small muted" style="margin-top:6px">${T('decoNote')}${H.canShake ? (lang() === 'ja' ? '' : ' ') + T('decoShake') : ''}</div>
-      ${Backup.settings()}
+      <div class="small muted" style="margin-top:6px">${T('remNote')}</div>`,
+    scr: () => `<div class="card pv" aria-hidden="true"><div class="scr ${scrSize(scr)}">${scrHtml(scr)}</div>${S.netSz === 3 ? '' : '<canvas id="pvnet"></canvas>'}</div>
+      ${[['scrSz', lang() === 'ja' ? 'スクランブルの文字' : 'Scramble text', 3], ['netSz', lang() === 'ja' ? '展開図' : 'Scramble picture', 4]].map(([k, t, n]) => `<div class="label" style="margin:18px 0 6px">${t}</div><div class="seg">${(lang() === 'ja' ? ['小', '標準', '大', 'なし'] : ['Small', 'Normal', 'Large', 'Off']).slice(0, n).map((x, i) => `<button class="${(S[k] ?? 1) === i ? 'on' : ''}" data-a="${k}" data-i="${i}">${x}</button>`).join('')}</div>`).join('')}${netPick()}`,
+    data: () => `${Backup.settings()}
       <div class="label" style="margin:18px 0 6px">${T('exportT')}</div><div class="small muted" style="margin-bottom:6px">${T(canFile() ? 'fNote' : 'fNote0')}</div>
       ${canFile() ? `<button class="btn soft" data-a="fShare" style="margin-bottom:6px">${T('fShare')}</button>` : ''}<button class="btn${canFile() ? '' : ' soft'}" data-a="fSave">${T('fSave')}</button>
       <div class="label" style="margin:18px 0 6px">${T('importT')}</div>
@@ -773,8 +782,40 @@
       <div class="small" id="setmsg" style="min-height:18px;margin-top:6px;color:var(--accent)">${esc(U.msg)}</div>
       <details style="margin-top:4px"><summary class="small muted" style="padding:8px 0;cursor:pointer">${T('byText')}</summary><div class="small muted" style="margin-bottom:6px">${T('exportHint')}</div>
       <textarea id="exp" readonly>${esc(JSON.stringify(S))}</textarea><button class="btn" data-a="copy" style="margin:6px 0 12px">${T('copy')}</button>
-      <textarea id="imp" placeholder="${T('paste')}" style="min-height:70px"></textarea><button class="btn" data-a="import" style="margin-top:6px">${T('loadBtn')}</button></details>
-      <div class="card small muted" style="margin-top:8px">${T('homeHint')}</div>`;
+      <textarea id="imp" placeholder="${T('paste')}" style="min-height:70px"></textarea><button class="btn" data-a="import" style="margin-top:6px">${T('loadBtn')}</button></details>`,
+    etc: () => `<div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
+      <div class="label" style="margin:18px 0 6px">${T('deco')}</div><div class="seg">${[T('auto'), T('deco1'), T('deco2')].map((t, i) => `<button class="${S.deco === i ? 'on' : ''}" data-a="deco" data-i="${i}">${t}</button>`).join('')}</div>
+      <div class="small muted" style="margin-top:6px">${T('decoNote')}${H.canShake ? (lang() === 'ja' ? '' : ' ') + T('decoShake') : ''}</div>`
+  };
+  // 広い画面では、左に一覧、右に選んだ項目の中身を並べる
+  const setSub = () => !!U.modal && U.modal.type === 'settings' && !!U.set && !wide.matches;
+  function mSettings() {
+    if (wide.matches) return `<div class="set2"><div>${setMain()}</div><section class="setpage"><h2>${setName(U.set || 'time')}</h2>${setPages[U.set || 'time']()}</section></div>`;
+    return U.set ? `<div class="setpage">${setPages[U.set]()}</div>` : setMain();
+  }
+  function setMain() {
+    const ja = lang() === 'ja', row = (act, t, v) => `<button class="setrow" ${act}><span class="grow">${t}</span>${v}<i aria-hidden="true">›</i></button>`;
+    return `<div class="peek" id="peek" aria-hidden="true"><canvas class="pk-b"></canvas><div class="pk-d"></div><canvas class="pk-r"></canvas><b>12.34</b></div>
+      <div class="words">${THEMES.map(([v, ja, en]) => `<button class="${S.theme === v ? 'on' : ''}" data-a="theme" data-v="${v}">${lang() === 'ja' ? ja : en}</button>`).join('')}</div>
+      <div class="small muted pknote">${ja ? '自己ベストの演出は、出したときのお楽しみ' : 'Each theme celebrates a personal best its own way. Go and find out.'}</div>
+      <div class="setlist">${Object.keys(SET).map(k => row(`data-a="setGo" data-v="${k}"${wide.matches && (U.set || 'time') === k ? ' aria-current="true"' : ''}`, setName(k), `<span class="now">${setNow(k)}</span>`)).join('')}
+        <button class="setrow newsbtn" data-a="news"><span class="grow">${nt('t')}</span>${newsNew() ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}<i aria-hidden="true">›</i></button>${inApp ? `
+        <a class="setrow" href="cube-check.html"><span class="grow">${ja ? 'スマートキューブの接続確認' : 'Smart cube connection check (in Japanese)'}</span><i aria-hidden="true">›</i></a>` : ''}</div>
+      <div class="small muted sethint">${T('homeHint')}</div>`;
+  }
+  // 小窓: 本物の景色と輪。テーマを替えると、前の景色が溶けて、目盛りの光が 1 周する
+  function drawPeek(old) {
+    const el = $('#peek'); if (!el) return; const W = el.clientWidth, H = el.clientHeight, b = $('#peek .pk-b'), r = $('#peek .pk-r'), t0 = now(), run = old && !calm.matches;
+    if (S.theme === 'hoshi') Sky.peek(b, W, H); else if (window.Scene) Scene.peek(b, W, H); if (window.Scene) Scene.drift($('#peek .pk-d'));
+    if (run) { old.className = 'pk-o'; r.before(old); old.addEventListener('animationend', () => old.remove()); }
+    const step = () => {
+      if (!r.isConnected) return; const k = run ? Math.min((now() - t0) / 900, 1) : 1, [ctx, w, h] = fit(r), R = 116, head = lapEase(k) * 60; ctx.translate(w / 2, h / 2); ctx.scale(h / 2 / 132, h / 2 / 132); ctx.fillStyle = css('--accent');
+      for (let i = 0; i < 60; i++) {
+        const five = i % 5 === 0, d = head - i; ctx.save(); ctx.rotate(i * Math.PI / 30); ctx.globalAlpha = Math.max(.42, k < 1 && d >= 0 ? 1 - d / 22 : 0);
+        if (S.theme === 'hoshi') starTick(ctx, R, five); else if (!(five && window.Scene && Scene.mark(ctx, R))) { ctx.beginPath(); ctx.roundRect(-1.2, -R, 2.4, five ? 13 : 8, 1.2); ctx.fill(); } ctx.restore();
+      }
+      ctx.globalAlpha = .25; ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, R - 24, 0, 7); ctx.stroke(); if (k < 1) requestAnimationFrame(step);
+    }; step();
   }
 
   // ---- キャンバス ----
@@ -1417,8 +1458,10 @@
 
   // ---- 操作 ----
   const ACT = {
-    tab(i) { if (R.ph || R.insp) return; R.lap = null; U.from = null; const d = ORDER.indexOf(i) > ORDER.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); if (i === 3) followEv(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
-    settings() { U.msg = ''; U.imp = null; U.modal = { type: 'settings' }; renderModal(); },
+    tab(i) { if (R.ph || R.insp || M.ph === 3) return; if (U.modal) { const k = U.modal.type; U.modal = null; Smart.closed(k); } R.lap = null; U.from = null; const d = ORDER.indexOf(i) > ORDER.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); if (i === 3) followEv(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
+    settings() { U.msg = ''; U.imp = null; U.set = ''; U.modal = { type: 'settings' }; renderModal(); },
+    setGo(_, el) { const k = el.dataset.v; U.set = k; U.msg = ''; U.imp = null; renderModal(); if (wide.matches) { Draw.enter($('#modal .setpage'), 8); const e = $(`#modal [data-a="setGo"][data-v="${k}"]`); if (e) e.focus({ preventScroll: true }); } else { $('#modal').scrollTop = 0; Draw.enter($('#modal .sheet'), 8); } },
+    setBack() { const k = U.set; U.set = ''; U.imp = null; renderModal(); $('#modal').scrollTop = 0; Draw.enter($('#modal .sheet'), -8); const e = $(`#modal [data-v="${k}"]`); if (e) e.focus({ preventScroll: true }); },
     close() { const k = U.modal && U.modal.type; U.modal = null; Smart.closed(k); if (k === 'case' && from() && from().direct) return goFrom(); render0(); },
     goFrom() { if (U.from) goFrom(); },
     scr3d() { if (VW.ev !== S.now.ev) { VW.ev = S.now.ev; VW.mcv = Z.view0(VW.ev); } U.modal = { type: 'scr', scr }; renderModal(); paint(); },
@@ -1448,7 +1491,7 @@
     mpen(i) { S.times[U.modal.i].pen = i; save(); render(); },
     mdel() { if (!confirm(T('delAsk'))) return; S.times.splice(U.modal.i, 1); save(); U.modal = null; render(); },
     lang(_, el) { S.lang = el.dataset.v; save(); render0(); },
-    theme(_, el) { S.theme = el.dataset.v; save(); render0(); },
+    theme(_, el) { if (S.theme === el.dataset.v) return; U.pkOld = $('#peek .pk-b'); S.theme = el.dataset.v; save(); render0(); },
     live(i) { S.live = i; save(); render0(); },
     deco(i) { S.deco = i; save(); render0(); },
     sleigh() { H.sleigh(); },
@@ -1651,6 +1694,7 @@
     const d = s.parentNode; d.classList.add('sm-anim'); setTimeout(() => d.classList.remove('sm-anim'), 250);
   }, true);
   document.addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input, textarea'))) e.preventDefault(); });
+  wide.addEventListener('change', () => { if (U.modal && U.modal.type === 'settings') renderModal(); });
   window.addEventListener('resize', () => { if (U.view === 0) $(innerWidth < 860 ? '.note' : '.ring').append($('#xtree')); paint(); paintIcons(); tick(); });
 
   // スマホの「戻る」: 開いているものを 1 段ずつ閉じ、計測の画面まで戻ったら、次でアプリを出る。
@@ -1658,7 +1702,7 @@
   // 画面の位置は自分で戻す。ブラウザに任せると、ページごと送る作り (iPhone のホーム画面) で、戻ったあとに古い位置へ送り直される
   try { history.scrollRestoration = 'manual'; } catch (e) { /* 使えなければ、そのまま */ }
   let step = (history.state && history.state.step) || 0, moving = false;
-  const depth = () => (U.view ? 1 : Daily.on(scr) ? 2 : 0) + (U.modal ? 1 : 0) + (R.insp || R.ph || M.ph === 3 ? 1 : 0) + (from() ? from().d : 0) + Smart.depth();
+  const depth = () => (U.view ? 1 : Daily.on(scr) ? 2 : 0) + (U.modal ? setSub() ? 2 : 1 : 0) + (R.insp || R.ph || M.ph === 3 ? 1 : 0) + (from() ? from().d : 0) + Smart.depth();
   function syncBack() {
     if (moving) return; const d = depth();
     if (d < step) { moving = true; history.go(d - step); return; }
@@ -1666,7 +1710,7 @@
   }
   function stepBack() {
     if (M.ph === 3) mtCancel(); else if (R.ph === 3) { R.sp = null; tap(); } else if (R.ph || R.insp) cancelInsp();
-    else if (U.modal) { if (!Smart.back()) ACT.close(); } else if (from()) goFrom(); else if (U.view) ACT.tab(0); else if (Daily.on(scr)) ACT.dQuit();
+    else if (U.modal) { if (setSub()) ACT.setBack(); else if (!Smart.back()) ACT.close(); } else if (from()) goFrom(); else if (U.view) ACT.tab(0); else if (Daily.on(scr)) ACT.dQuit();
   }
   window.addEventListener('popstate', e => {
     step = (e.state && e.state.step) || 0;

@@ -49,5 +49,10 @@
     if (!box) { box = document.createElement('div'); box.id = 'sky'; box.setAttribute('aria-hidden', 'true'); el('canvas', 'sky-b', box); turn = el('div', 'sky-t', box); trail = el('canvas', 'sky-r', turn); el('canvas', 'sky-s', turn); el('canvas', 'sky-l', turn); document.body.prepend(box); addEventListener('resize', () => on && paint()); }
     paint();
   }
-  window.Sky = { set, state };
+  // 設定の小窓: 描いてある空を、輪のまわりだけ縮めて写す
+  function peek(cv, W, H) {
+    if (!box) return; const q = Math.min(2, devicePixelRatio || 1), x = cv.getContext('2d'), a = box.querySelector('.sky-b'), s = turn.querySelector('.sky-s'), z = .62, n = parseFloat(s.style.width) * z; cv.width = Math.round(W * q); cv.height = Math.round(H * q); x.scale(q, q);
+    const f = Math.max(W / a.width, H / a.height); x.drawImage(a, (W - a.width * f) / 2, (H - a.height * f) / 2, a.width * f, a.height * f); x.drawImage(s, W / 2 - n / 2, H / 2 - n / 2, n, n);
+  }
+  window.Sky = { set, state, peek };
 })();

@@ -7,6 +7,18 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2026-12-30c', ja: ['設定の画面を整理しました', [
+      '長かった設定を 1 画面にまとめ、細かい項目は「計測のしかた」「スクランブルと展開図」「記録の控えと読み込み」「ことばと飾り」に分けました',
+      'テーマを選ぶと、上の小窓にその景色が出ます。計測の画面に戻らなくても、見比べながら選べます',
+      '自己ベストの演出を 2 つ作り直しました。墨は筆のかすれや墨だまりまで、海は魚の群れが体をしならせて泳ぎます',
+      'パソコンでは、タイマーの輪が画面の真ん中に来ました。設定や分析を開いても左のメニューが残り、小さかった文字も大きくしています',
+      '記録・グラフ・練習では、海の鯨を薄くして、数字を読みやすくしました']],
+      en: ['A tidier Settings screen', [
+      'Settings now fits on one screen, with the details sorted into Timing, Scramble view, Backup and files, and Language & decor',
+      'Pick a theme and a small window shows its scenery, so you can compare them without going back to the timer',
+      'Two personal best effects are redrawn: Sumi has a real brush stroke with pooled and fading ink, and the fish in Sea swim like a living school',
+      'On a computer, the timer now sits in the middle of the screen, the menu stays when you open Settings or Analysis, and small text is larger',
+      'The whale in Sea is fainter behind your times, graphs and practice, so numbers are easier to read']] },
     { id: '2026-12-30b', pic: { ja: 'news-themes-ja.webp', en: 'news-themes-en.webp', w: 1080, h: 690, go: 'toTheme', to: { ja: 'テーマを選ぶ', en: 'Choose a theme' } }, ja: ['テーマに、それぞれの景色と演出がつきました', [
       '桜は富士と桜の枝、海は近づいてくるシロナガスクジラ、森は霧の木立と蛍、紙はちぎった和紙と折り鶴。設定の「テーマ」で選べます',
       '自己ベストの演出が、7 つのテーマでそれぞれ変わります。花吹雪、金の魚の群れ、蛍、折り鶴、流れ星、金の筆、火の粉です',
