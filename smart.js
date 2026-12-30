@@ -474,7 +474,7 @@
     R.sp = null; R.smart = false; guide = null;   // 計測中は案内を追っていないので、作り直す
     const doubt = got.filled || !res.solved;   // 手が抜けていて、段階の区切りが怪しい
     keep(x, s.scr, toks, rel, regripsOf(s, turned), doubt, s.insp, View() && View().raw(zeroOf(s)));
-    A.record(x); if (x.sp) A.sweep(); A.syncBack();   // 輪の目盛りと段階の色は、app.js が一緒に灯す
+    A.record(x, true); if (x.sp) A.sweep(); A.syncBack();   // 輪の目盛りと段階の色は、app.js が一緒に灯す
   }
   // 計測中に画面を押した。手で始めた計測はその場で止める。キューブで始めた計測は、3 手以内なら取り消し、それより多ければ DNF
   function press() {
@@ -487,7 +487,7 @@
       return A.render();
     }
     const x = { t: ms((now() - R.t0) / 1000), pen: s.hand ? R.pen || 0 : 2, at: stamp(), scr: s.scr };
-    guide = null; if (toks.length) keep(x, s.scr, toks, relOf(s), regripsOf(s, turned), keyOf(C.apply(C.clone(s.start), toks)) !== SOLVED, s.insp); A.record(x);
+    guide = null; if (toks.length) keep(x, s.scr, toks, relOf(s), regripsOf(s, turned), keyOf(C.apply(C.clone(s.start), toks)) !== SOLVED, s.insp); A.record(x, true);
   }
 
   // ---- つなぐ画面 ----

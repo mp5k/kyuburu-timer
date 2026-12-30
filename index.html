@@ -256,7 +256,7 @@ body.pbest { background: none; }   /* 地の色は html が持つ。これがな
 @container tm (max-height: 690px) and (max-width: 827px) { .splits ~ .modes { display: none; } }
 @container tm (max-height: 480px) and (max-width: 827px) { .timer .splits .spbar, .splits .spbar { display: none !important; } }
 @container tm (max-height: 590px) and (max-width: 827px) { .splits ~ .notes .note { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 6px 9px; } .splits ~ .notes .note b { overflow: visible; } .splits ~ .notes .note span { font-size: 14px; } }
-.splits { margin-bottom: 10px; } .spcols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; line-height: 1.3; }
+.splits { margin-bottom: 10px; } .spcols { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 6px; text-align: center; line-height: 1.3; }
 .spcols b { display: block; font-size: 10px; font-weight: 600; color: var(--c); } .spcols span { font: 15px var(--mono); } .spcols small { display: block; font: 10px var(--mono); color: var(--muted); } .spcols .good { color: var(--green); }
 .sptable { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; row-gap: 4px; font-size: 13px; text-align: right; margin-top: 4px; } .sptable span { text-align: left; font-weight: 600; } .sptable b { font-size: 10px; font-weight: 500; color: var(--muted); } .sptable i { font: 14px var(--mono); }
 @media (max-height: 689px) and (max-width: 859px) { .splits ~ .modes { display: none; } .splits { margin-bottom: 6px; } .spbar { margin: 4px 0; } .spcols small { display: none; } }
@@ -516,6 +516,7 @@ canvas.sm-race, canvas.sms-board { width: 100%; margin-top: 8px; touch-action: p
 .cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 6px; }
 .case { position: relative; min-width: 0; border-radius: 12px; padding: 8px 2px 5px; text-align: center; background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .case canvas { width: 54px; height: 54px; margin: 0 auto 4px; } .case b { display: block; font-size: 12px; line-height: 1.3; font-weight: 600; } .case small { display: block; font: 10px/14px var(--mono); min-height: 14px; color: var(--accent); }
+.kits .evchip { width: auto; min-height: 38px; } .cases.two { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } .cases.two canvas { width: 96px; height: 48px; } .cases.two b { font-size: 11px; } .cases.tall { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .cases.tall canvas { width: 92px; height: 82px; }
 .case.known { background: color-mix(in srgb, var(--c) 22%, transparent); } .case i { position: absolute; top: 3px; right: 6px; font: 700 11px/1.2 system-ui, sans-serif; color: var(--c); }
 .psteps button { padding: 7px 0 6px; line-height: 1.25; } .psteps small { display: block; font: 10px/1.3 var(--mono); opacity: .8; }
 .words.pmodes { margin: -4px 0; } .words.pmodes button { font-size: 14px; } .words.pmodes button.on { color: var(--c); } .words.pmodes button.on::after { background: var(--c); }
@@ -533,7 +534,7 @@ canvas.sm-race, canvas.sms-board { width: 100%; margin-top: 8px; touch-action: p
 .mt[data-ph="1"] { --k: var(--red); } .mt[data-ph="2"] { --k: var(--green); } .mt[data-ph="3"] { --k: var(--c); }
 .mt .mt-time { font-family: var(--mono); font-size: 44px; line-height: 1.15; color: var(--k, var(--fg)); }
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.opt { padding: 13px 0; border-radius: 12px; font-size: 16px; font-weight: 700; background: color-mix(in srgb, var(--c) 15%, transparent); }
+.opts.six { grid-template-columns: repeat(6, 1fr); } .six .opt { padding: 12px 0; } .opt { padding: 13px 0; border-radius: 12px; font-size: 16px; font-weight: 700; background: color-mix(in srgb, var(--c) 15%, transparent); }
 .opt.right { background: var(--green); color: var(--bg); } .opt.wrong { background: var(--red); color: var(--bg); } .opt.off { background: color-mix(in srgb, var(--muted) 8%, transparent); color: var(--muted); }
 .bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--c) 16%, transparent); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 3px; background: var(--c); }
@@ -688,6 +689,8 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 <script src="cube.js"></script>
 <script src="puzzles.js"></script>
 <script src="look3d.js"></script>
+<script src="drills.js"></script>
+<script src="algs.js"></script>
 <script src="store.js"></script>
 <script src="holiday.js"></script>
 <script src="card.js"></script>
@@ -695,6 +698,7 @@ textarea { width: 100%; min-height: 120px; font: 12px var(--mono); color: var(--
 <script src="updates.js"></script>
 <script src="daily.js"></script>
 <script src="backup.js"></script>
+<script src="tally.js"></script>
 <script src="smart.js"></script>
 <script src="smartview.js"></script>
 <script src="smarthold.js"></script>

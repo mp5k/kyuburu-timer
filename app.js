@@ -19,11 +19,11 @@
   const X = {
     ja: { pbTop: '自己ベスト', app: 'キュブルタイマー', settings: '設定', language: 'ことば', auto: '自動', close: '閉じる', exportT: '記録を残す', importT: '記録を読み込む', fShare: '共有して残す（ドライブなど）', fSave: 'ファイルを保存', fNote: 'すべての記録を 1 つのファイルにします。「共有して残す」で Google ドライブなどを選べます。', fNote0: 'すべての記録を 1 つのファイルにします。Google ドライブなどに入れておくと安心です。', fSaved: 'ファイルを保存しました', pickNote: '残しておいたファイルか、ほかのタイマーのファイル（csTimer の「ファイルに出力」、LastCube X・Twisty Timer のバックアップ）を選びます。', byText: '文字でコピー・貼り付けする', impAdd: 'いまの記録に足す', impRep: 'いまの記録と置き換える', impNote: '足すときは、同じ記録は増えません。設定はいまのままです。', impStop: 'やめる', cut: '文字が途中で切れているようです。ファイルで残して、ファイルで読み込んでください。', copy: 'コピー', copied: 'コピーしました',
       loadBtn: '読み込む', loaded: '読み込みました', badData: '読み込めませんでした', exportHint: '下の文字をコピーして残すこともできます。記録が多いと途中で切れることがあるので、ふだんはファイルがおすすめです。',
-      paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中に保存されます。端末の外に送るのは、「記録の控え」を使うときの記録と設定、「今日の1問」に参加したときの名前とその 1 本のタイムだけです。',
+      paste: 'ここに貼り付け', homeHint: 'ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。記録はこの端末の中に保存されます。端末の外に送るのは、「記録の控え」を使うときの記録と設定、「今日の1問」に参加したときの名前とその 1 本のタイム、それと使われ方の数（どの種目を何本計ったかなど。名前もタイムも付きません。設定の「ことば・飾り・集計」で止められます）だけです。', tally: '使われ方の集計', tallyOn: '協力する', tallyOff: '送らない', tallyNote: 'どの種目を何本計ったか、練習した回数、スマートキューブで計った本数だけを、よりよくするために数えます。タイム・スクランブル・名前・端末を見分ける番号は送りません。',
       count: '回数', best: '最速', mean: '平均', ok: 'OK', dnf: 'DNF', scramble: 'スクランブル', last100: '直近 100', all: '全部', step: '手目', aufNote: '上の面の向きは毎回変わります',
       theme: 'いろ', cur: '現在', single: '単発', timeL: 'タイム', live: '計測中の表示', live0: '0.1 秒まで', live1: '秒だけ', live2: '隠す', kStart: '開始・停止', kCancel: '取り消し', kDel: '直前を消す', kScr: 'スクランブル', prevScr: '前の', nextScr: '次の', recent: '最近の記録', spaceStart: 'スペースキーでスタート', spaceHold: 'スペースキーを長押し', anyStop: 'どのキーでもストップ', delAsk: 'この記録を消しますか？', resetAsk: '読み込んで置き換えますか？', known: '覚えた', moves: '手', ao5line: 'ao5',
       deco: 'ホリデーの飾り', deco1: 'いつも', deco2: 'なし', decoNote: '自動は 12 月 1 日〜25 日だけ。計測の画面のツリーを押すと、サンタが来ます。', decoShake: 'スマホを振ると吹雪になります。', merry: 'メリークリスマス！',
-      sp: '段階ごとのタイム', spOn: '段階ごと ON', spOff: '段階ごと OFF', spNote: 'クロス・F2L・OLL が終わるたびに画面をタップすると、段階ごとのタイムが残ります。4 回目のタップで止まります。タップし忘れたら、長押しでその場で終わります (3×3 と片手)。', spNext: 'タップで次へ ・ 長押しで終了', spNextK: 'どのキーでも次へ ・ 長押しで終了', spLast: 'タップでストップ', spNone: '段階ごとのタイムを入れて解くと、どこに時間がかかっているかがここに出ます。', spMean: '平均', spShare: '割合', spBest: '最速', spGo: '練習する',
+      sp: '段階ごとのタイム', spOn: '段階ごと ON', spOff: '段階ごと OFF', spNote: '1 つの段階が終わるたびに画面をタップすると、段階ごとのタイムが残ります。最後の段階のタップで止まります。タップし忘れたら、長押しでその場で終わります。ON と OFF は種目ごとに覚えます。', spNext: 'タップで次へ ・ 長押しで終了', spNextK: 'どのキーでも次へ ・ 長押しで終了', spLast: 'タップでストップ', spNone: '段階ごとのタイムを入れて解くと、どこに時間がかかっているかがここに出ます。', spMean: '平均', spShare: '割合', spBest: '最速', spGo: '練習する',
       rem: '過去の自分と再戦', rem0: 'たまに', remOff: 'なし', remNote: '昔のスクランブルが、ときどき黙って混ざります。再戦だったことは、解き終わってから明かします。', remTitle: '実は、再戦でした', remSame: 'ぴったり同じ！', remDnf: '今回は DNF。また今度',
       card: 'カード', makeCard: 'カードを作る', share: '共有する', saveImg: '画像を保存', record: '記録', pbLabel: '自己ベスト', firstRec: 'はじめての記録', goal: '目標', setGoal: '目標を決める', done: '決定', edit: '変える', noGoal: '目標をなくす', goalHint: '「この秒数を切る」という目標を決めると、グラフに線が出ます。', goalAll: '目標達成！ 次の目標へ',
       saveFail: '記録を保存できませんでした。端末の保存場所がいっぱいのようです。設定から記録を書き出して、控えを取ってください。', event: '種目', sess: '記録の仕分け', sessNote: '「練習用」「新しいキューブ」のように、同じ種目の記録を分けて残せます。', sessMain: 'メイン', sessNew: '＋ 新しく分ける', sessName: '名前', sessDel: 'この仕分けを消す', moveTo: '別の仕分けへ移す', memo: 'メモ', sol: '解答',
@@ -31,11 +31,11 @@
       fmTap: 'タップで解答を書く', fmHint: "回転記号で書きます（例 R U2 F' Rw x）。持ち替えは数えません。", fmLeft: '残り', fmOk: 'そろいました', fmBad: 'まだそろっていません', fmRead: '読めない記号があります', fmSave: '記録する', fmDnfAsk: 'この問題を DNF にして、次へ進みますか？', fmNote: '1 時間の目安です。過ぎても記録できます。' },
     en: { pbTop: 'Personal best', app: 'Kyuburu Timer', settings: 'Settings', language: 'Language', auto: 'Auto', close: 'Close', exportT: 'Back up your data', importT: 'Import data', fShare: 'Share the file (Drive etc.)', fSave: 'Save as a file', fNote: 'Puts all your data in one file. Share it to keep it in Google Drive and the like.', fNote0: 'Puts all your data in one file. Keep it somewhere safe, such as Google Drive.', fSaved: 'File saved', pickNote: 'Choose a file you saved here, or one from another timer: "Export to file" in csTimer, or a backup from LastCube X or Twisty Timer.', byText: 'Copy or paste as text', impAdd: 'Add to current data', impRep: 'Replace current data', impNote: 'Adding never duplicates a solve, and keeps your settings.', impStop: 'Cancel', cut: 'The text seems to be cut off. Please use a file instead.', copy: 'Copy', copied: 'Copied',
       loadBtn: 'Import', loaded: 'Imported', badData: 'Could not read that', exportHint: 'You can also copy the text below. Long text may get cut off, so a file is safer.',
-      paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored on this device. The only things sent out are your times and settings if you turn on Backup, and your name and that one time when you join the Daily.',
+      paste: 'Paste here', homeHint: 'Choose "Add to Home Screen" in the browser\'s share menu to open it full screen like an app. Your times are stored on this device. The only things sent out are your times and settings if you turn on Backup, your name and that one time when you join the Daily, and usage counts (how many solves of each event, with no name and no times; turn it off under Language, decor, usage).', tally: 'Usage counts', tallyOn: 'Share', tallyOff: 'Off', tallyNote: 'To improve the app, only these are counted: how many solves of each event, how many practice runs, and how many solves with a smart cube. No times, scrambles, names or device numbers are sent.',
       count: 'Solves', best: 'Best', mean: 'Mean', ok: 'OK', dnf: 'DNF', scramble: 'Scramble', last100: 'Last 100', all: 'All', step: '', aufNote: 'The top layer is turned differently each time',
       theme: 'Colours', cur: 'current', single: 'single', timeL: 'time', live: 'While timing, show', live0: 'tenths', live1: 'seconds', live2: 'nothing', kStart: 'start / stop', kCancel: 'cancel', kDel: 'delete last', kScr: 'scramble', prevScr: 'prev', nextScr: 'next', recent: 'Recent', spaceStart: 'press space to start', spaceHold: 'hold space', anyStop: 'any key stops', delAsk: 'Delete this time?', resetAsk: 'Replace what is stored now?', known: 'Learned', moves: 'moves', ao5line: 'ao5',
       deco: 'Holiday decorations', deco1: 'Always', deco2: 'Off', decoNote: 'Auto shows them from 1 to 25 December. Press the tree beside the timer to call Santa.', decoShake: 'Shake the phone for a blizzard.', merry: 'Merry Christmas!',
-      sp: 'Split times', spOn: 'splits ON', spOff: 'splits OFF', spNote: 'Tap each time you finish the cross, F2L and OLL to keep a time for every step. The fourth tap stops the timer. Missed a tap? Hold to finish right there (3×3 and one-handed).', spNext: 'tap: next step ・ hold: finish', spNextK: 'any key: next ・ hold: finish', spLast: 'tap to stop', spNone: 'Solve with split times on, and this shows where your time goes.', spMean: 'mean', spShare: 'share', spBest: 'best', spGo: 'Practise',
+      sp: 'Split times', spOn: 'splits ON', spOff: 'splits OFF', spNote: 'Tap each time you finish a step to keep a time for every step. The tap after the last step stops the timer. Missed a tap? Hold to finish right there. This is remembered for each event.', spNext: 'tap: next step ・ hold: finish', spNextK: 'any key: next ・ hold: finish', spLast: 'tap to stop', spNone: 'Solve with split times on, and this shows where your time goes.', spMean: 'mean', spShare: 'share', spBest: 'best', spGo: 'Practise',
       rem: 'Rematch with your past self', rem0: 'Sometimes', remOff: 'Off', remNote: 'Now and then an old scramble slips in. You only find out after the solve.', remTitle: 'That was a rematch', remSame: 'Exactly the same!', remDnf: 'DNF this time',
       card: 'Card', makeCard: 'Make a card', share: 'Share', saveImg: 'Save image', record: 'Solve', pbLabel: 'Personal best', firstRec: 'First solve', goal: 'Goal', setGoal: 'Set a goal', done: 'Done', edit: 'Change', noGoal: 'Remove goal', goalHint: 'Pick a time to beat and it appears as a line on the chart.', goalAll: 'Goal reached! Set the next one',
       saveFail: 'Could not save. This device seems to be out of storage. Please export your data from Settings.', event: 'Event', sess: 'Sessions', sessNote: 'Keep separate lists for the same event, such as practice or a new cube.', sessMain: 'Main', sessNew: '+ New session', sessName: 'Name', sessDel: 'Delete this session', moveTo: 'Move to another session', memo: 'Note', sol: 'Solution',
@@ -112,7 +112,7 @@
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* iPhone は振動できない */ } };
 
   // ---- 画面の状態 ----
-  const U = { view: 0, sort: 0, range: 0, pstep: 1, pm: 0, pcase: [0, 0, 0, 0, 0, 0, 0], kitAt: [], reveal: false, edit: false, modal: null, rnd: null, q: null, msg: '' };
+  const U = { view: 0, sort: 0, range: 0, pstep: 1, pm: 0, pcase: Array(40).fill(0), kitAt: [], reveal: false, edit: false, modal: null, rnd: null, q: null, msg: '' };
   const R = { ph: 0, t0: 0, p0: 0, insp: false, i0: 0, skip: false, stopT: -1e9, pb: false, fresh: false, timer: 0, goal: '', lap: null };   // 計測: ph 0 待ち / 1 押している / 2 離せば始まる / 3 計測中
   const M = { ph: 0, t0: 0, val: null, id: '', timer: 0, stopT: -1e9 };                                                        // 練習の小さなタイマー
   const VW = { cv: { yaw: -38, pitch: 28 }, mcv: { yaw: -38, pitch: 28 } };
@@ -153,12 +153,13 @@
   let lock = null;
 
   // ---- 練習のデータ ----
-  const STEPS = () => [T('cross'), 'F2L', 'OLL', 'PLL', 'OLL', 'PBL', T('stepPy')];
-  const COLORS = ['var(--cyan)', 'var(--green)', 'var(--accent)', 'var(--purple)', 'var(--accent)', 'var(--purple)', 'var(--green)'];
+  const STEPS = () => [T('cross'), 'F2L', 'OLL', 'PLL', 'OLL', 'PBL', T('stepPy'), T('stepSq1'), T('stepSq2'), T('stepSq3'), T('stepSq4'), ...Object.values(D.more).map(m => T(m.name))];
+  const COLORS = ['var(--cyan)', 'var(--green)', 'var(--accent)', 'var(--purple)', 'var(--accent)', 'var(--purple)', 'var(--green)', 'var(--cyan)', 'var(--accent)', 'var(--green)', 'var(--purple)', ...Object.values(D.more).map(m => `var(${m.color})`)];
   const kitOf = (step = U.pstep) => D.kits.find(k => k.steps.includes(step));
   // 種目ごとの読み・回し・そろったかの判定。3×3 は cube.js、ほかは puzzles.js
   const THREE = { parse: C.parse, make: C.make, clone: C.clone, turn: C.turn, apply: C.apply, auf: ['', 'U', 'U2', "U'"] }, ENG = {};
-  const eng = (step = U.pstep) => { const e = kitOf(step).ev; return e === '333' ? THREE : ENG[e] || (ENG[e] = Z.engine(Z.EV[e].p)); };
+  const more = (step = U.pstep) => D.more[step], rule = (c, step) => c.rule || more(step).rule;
+  const eng = (step = U.pstep) => { const m = more(step); if (m) return ENG['s' + step] || (ENG['s' + step] = { ...Drills.engine(m.id), auf: m.auf ? Drills.engine(m.id).auf : [''] }); const e = kitOf(step).ev; return e === '333' ? THREE : ENG[e] || (ENG[e] = Z.engine(Z.EV[e].p)); };
   const cases = () => D.cases[U.pstep - 1];
   const gname = g => D[lang()][g] ?? D.en[g] ?? g;
   const cid = (i, step = U.pstep) => `${step}:${i}`;
@@ -181,41 +182,51 @@
   const algOf = (i, step = U.pstep) => { const l = algsOf(i, step), p = (S.algSel || {})[cid(i, step)]; return l.find(x => x.id === p) || l.find(x => x.own || x.mine) || l[0]; };
   // 自分の手順が読めて、そのケースをそろえるか
   function algOK(text, i, step = U.pstep) {
+    if (more(step)) { const g = eng(step), c = D.cases[step - 1][i], t = expand(text).trim(); return !!t && g.reads(t) && Drills.done(g, rule(c, step), g.apply(g.make(c.s), g.parse(t))); }
+    if (kitOf(step).ev === 'sq1') { const g = eng(step), c = D.cases[step - 1][i], ts = g.parse(text), s = g.make(c.s); if (!ts.length || /[^\d\s,()\/+-]/.test(text) || !g.fits(s, ts)) return false; g.apply(s, ts); return step < 9 ? g.done(s, c.g) : g.placed(s, step === 10); }
     const e = expand(text).replace(/[()\[\]]/g, ' ').trim(), g = eng(step), toks = g.parse(e);
     if (!toks.length || toks.length !== e.split(/\s+/).filter(Boolean).length) return false;
     const st = g.apply(g.make(D.cases[step - 1][i].s), toks); return g.id ? g.done(st, step === 4) : C.solvedTo(st, step);
   }
   // 練習を開いたとき、計測の種目が変わっていたら、その種目の練習に合わせる
-  function followEv() { if (U.kitEv === S.now.ev) return; U.kitEv = S.now.ev; const i = Math.max(0, D.kits.findIndex(k => k.ev === S.now.ev)); if (D.kits[i] !== kitOf()) U.pstep = U.kitAt[i] ?? D.kits[i].steps[i ? 0 : 1]; }
+  // 練習を初めて開くとき: 直近 30 日の記録がいちばん多い種目。なければ、または同じ数なら 3×3。あとは自分で選んだ種目のまま
+  function followEv() {
+    if (U.kitEv) return; U.kitEv = S.now.ev; const since = Date.now() / 1000 - 30 * 86400, n = {};
+    for (const s of S.sess) { const ev = s.ev === '333oh' ? '333' : s.ev; n[ev] = (n[ev] || 0) + s.times.filter(x => x.at > since).length; }
+    const top = Object.keys(n).reduce((a, b) => n[b] > (n[a] || 0) ? b : a, '333'), i = Math.max(0, D.kits.findIndex(k => k.ev === (D.near[top] || top))); U.near = D.near[top] ? top : ''; if (D.kits[i] !== kitOf()) U.pstep = U.kitAt[i] ?? D.kits[i].steps[i ? 0 : 1];
+  }
   const ptOf = id => S.ptimes.filter(x => x.id === id);
   const last5 = id => mean(ptOf(id).slice(0, 5).map(x => x.t));
 
   // ---- 段階ごとのタイム ----
-  // 記録の sp は、クロス・F2L・OLL が終わった時点の秒数 3 つ。4 つの段階それぞれにかかった秒数に直す (なければ null)
-  const canSplit = () => S.now.ev === '333' || S.now.ev === '333oh', splitOn = () => !!S.split && canSplit();
+  // 記録の sp は、最後のほかの段階が終わった時点の秒数。段階それぞれにかかった秒数に直す (なければ null)。
+  // 区切りは種目ごと (Puzzles.STAGES)。入れるかどうかも種目ごとに覚える (3×3 と片手は S.split、ほかは S.splits)
+  const is3 = () => S.now.ev === '333' || S.now.ev === '333oh', stages = () => Z.STAGES[S.now.ev] || [], canSplit = () => stages().length > 0;
+  const splitSaved = () => !!(is3() ? S.split : (S.splits || {})[S.now.ev]), splitOn = () => canSplit() && splitSaved(), setSplit = v => { if (is3()) S.split = v; else S.splits = { ...S.splits, [S.now.ev]: v }; save(); };
+  const stName = k => stages()[k][lang() === 'ja' ? 0 : 1];
   // 直前の 1 本の段階を出すか。キューブで計った記録は、切り替えがオフでも出す
   const splitShown = () => splitOn() || Smart.has(S.times[0]);
-  function parts(x) { const p = x && x.sp; if (!Array.isArray(p) || p.length !== 3) return null; const a = [0, ...p, x.t]; return a.every((v, i) => typeof v === 'number' && isFinite(v) && (!i || v >= a[i - 1])) ? [0, 1, 2, 3].map(i => a[i + 1] - a[i]) : null; }
+  function parts(x) { const p = x && x.sp; if (!Array.isArray(p) || !p.length || p.length !== stages().length - 1) return null; const a = [0, ...p, x.t]; return a.every((v, i) => typeof v === 'number' && isFinite(v) && (!i || v >= a[i - 1])) ? stages().map((_, i) => a[i + 1] - a[i]) : null; }
   // 飛ばした OLL・PLL (0 秒か、要約で分かるもの)。平均・最速・いつもとの差には入れない
   const skipped = (x, p, k) => k > 0 && (p[k] < 0.005 || Smart.skipped(x, k));
-  const partsIn = list => { const all = list.map(x => [x, parts(x)]).filter(v => v[1]); return [0, 1, 2, 3].map(k => all.filter(([x, p]) => !skipped(x, p, k)).map(v => v[1][k])); };
+  const partsIn = list => { const all = list.map(x => [x, parts(x)]).filter(v => v[1]); return stages().map((_, k) => all.filter(([x, p]) => !skipped(x, p, k)).map(v => v[1][k])); };
   const splitBar = p => { const all = p.reduce((a, b) => a + b, 0) || 1; return `<div class="spbar" aria-hidden="true">${p.map((v, i) => `<i style="--c:${COLORS[i]};width:${v / all * 100}%"></i>`).join('')}</div>`; };
   // 1 本ぶん。それより前の 12 回 (5 回以上あるとき) の平均との差もつける
   function splitRow(i) {
     const p = parts(S.times[i]); if (!p) return '';
     const past = partsIn(S.times.slice(i + 1).filter(x => isFinite(eff(x)) && parts(x)).slice(0, 12));
-    return `<div class="splits${S.times[i].re ? ' race' : ''}">${splitBar(p)}<div class="spcols">${p.map((v, k) => { const skip = skipped(S.times[i], p, k), d = !skip && past[k].length >= 5 ? v - mean(past[k]) : null; return `<div style="--c:${COLORS[k]}"><b>${STEPS()[k]}</b><span>${fmt(v)}</span>${skip ? `<small>${k < 2 ? '—' : lang() === 'ja' ? 'スキップ' : 'skipped'}</small>` : d == null ? '' : Math.abs(d) < 0.005 ? '<small>±0.00</small>' : `<small class="${d <= 0 ? 'good' : ''}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</small>`}</div>`; }).join('')}</div></div>`;
+    return `<div class="splits${S.times[i].re ? ' race' : ''}">${splitBar(p)}<div class="spcols"${p.length === 4 ? '' : ` style="--n:${p.length}"`}>${p.map((v, k) => { const skip = skipped(S.times[i], p, k), d = !skip && past[k].length >= 5 ? v - mean(past[k]) : null; return `<div style="--c:${COLORS[k]}"><b>${stName(k)}</b><span>${fmt(v)}</span>${skip ? `<small>${is3() && k < 2 ? '—' : lang() === 'ja' ? 'スキップ' : 'skipped'}</small>` : d == null ? '' : Math.abs(d) < 0.005 ? '<small>±0.00</small>' : `<small class="${d <= 0 ? 'good' : ''}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</small>`}</div>`; }).join('')}</div></div>`;
   }
   function splitCard() {
     if (!canSplit()) return '';
     const data = statsData(), list = data.map(parts).filter(Boolean), cols = partsIn(data);
-    if (!list.length) return S.split ? `<div class="card"><div class="label">${T('sp')}</div><div class="small muted" style="margin-top:4px">${T('spNone')}</div></div>` : '';
+    if (!list.length) return splitOn() ? `<div class="card"><div class="label">${T('sp')}</div><div class="small muted" style="margin-top:4px">${T('spNone')}</div></div>` : '';
     const m = cols.map(l => l.length ? mean(l) : 0), all = m.reduce((a, b) => a + b, 0) || 1;
     // ムラ: 平均と、速いほうから 4 分の 1 の平均との差
     const gap = m.map((v, k) => cols[k].length ? v - mean([...cols[k]].sort((a, b) => a - b).slice(0, Math.ceil(cols[k].length / 4))) : 0), g = gap.indexOf(Math.max(...gap));
     return `<div class="card"><div class="row"><div class="label grow">${T('sp')}</div><span class="small muted">${F('spN', list.length)}</span></div>${splitBar(m)}
-      <div class="sptable"><span></span><b>${T('spMean')}</b><b>${T('spShare')}</b><b>${T('spBest')}</b>${m.map((v, k) => `<span style="color:${COLORS[k]}">${STEPS()[k]}</span><i>${fmt(v)}</i><i>${Math.round(v / all * 100)}%</i><i>${cols[k].length ? fmt(Math.min(...cols[k])) : '—'}</i>`).join('')}</div>
-      ${list.length >= 8 && gap[g] >= 0.05 ? `<div class="row" style="margin-top:10px"><div class="grow small">${F('spGap', STEPS()[g], gap[g].toFixed(2))}</div><button class="pill" data-a="spGo" data-i="${g}" style="--c:${COLORS[g]}">${T('spGo')}</button></div>` : ''}</div>`;
+      <div class="sptable"><span></span><b>${T('spMean')}</b><b>${T('spShare')}</b><b>${T('spBest')}</b>${m.map((v, k) => `<span style="color:${COLORS[k]}">${stName(k)}</span><i>${fmt(v)}</i><i>${Math.round(v / all * 100)}%</i><i>${cols[k].length ? fmt(Math.min(...cols[k])) : '—'}</i>`).join('')}</div>
+      ${list.length >= 8 && gap[g] >= 0.05 ? `<div class="row" style="margin-top:10px"><div class="grow small">${F('spGap', stName(g), gap[g].toFixed(2))}</div>${stages()[g][2] == null ? '' : `<button class="pill" data-a="spGo" data-i="${stages()[g][2]}" style="--c:${COLORS[g]}">${T('spGo')}</button>`}</div>` : ''}</div>`;
   }
 
   // 分析やグラフから練習の手順へ飛んだときの、元の場所。練習を見ている間だけ使い、閉じるか「戻る」で同じ位置へ帰る
@@ -266,7 +277,7 @@
     gone(); m.classList.add('on');
     // どの画面も、上に題名と ✕ の帯を固定する。長い画面を下まで送らなくても閉じられる
     const k = U.modal && U.modal.type, sub = setSub() && U.set, side = sub ? [`<button class="x setback" data-a="setBack" aria-label="${lang() === 'ja' ? '設定に戻る' : 'Back to settings'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>`, ''] : k && Smart.side(k);
-    m.innerHTML = k ? `<div class="mtop${side ? ' stp-top' : ''}">${side ? side[0] : ''}<div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: sub ? setName(sub) : T('settings'), news: nt('t'), card: T('card'), sess: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${side ? side[1] : ''}${k === 'case' ? backBtn() : ''}${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
+    m.innerHTML = k ? `<div class="mtop${side ? ' stp-top' : ''}">${side ? side[0] : ''}<div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: sub ? setName(sub) : T('settings'), news: nt('t'), card: T('card'), sess: T('event'), kits: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${side ? side[1] : ''}${k === 'case' ? backBtn() : ''}${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, kits: mKits, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
     if (U.modal && U.modal.type === 'settings') { paint(); drawPeek(U.pkOld); U.pkOld = null; }
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
@@ -348,7 +359,7 @@
   const modeSw = (a, on, t, more) => `<button class="sw${U.sw === a ? ' lit' : ''}" role="switch" aria-checked="${!!on}" data-a="${a}"${more ? ` aria-label="${more.label}"` : ''}><svg viewBox="0 0 28 28" aria-hidden="true">${MODEPIC[a]}</svg><span>${t}</span>${more ? more.html : ''}</button>`;
   function vTimer() {
     const a5 = ao(n1()), a12 = ao(12), b = bestOf(), last = S.times[0];
-    const bt = canSplit() && Smart.usable();   // Bluetooth が使える端末だけ、キューブの入口を出す
+    const bt = is3() && Smart.usable(), sw = canSplit() ? modeSw('split', splitOn(), lang() === 'ja' ? '段階ごと' : 'Splits') : '';   // Bluetooth が使える端末だけ、キューブの入口を出す
     return `<div class="timer">
       <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${scrHtml(scr)}</button>${Smart.liveOn() ? `<canvas id="live" data-a="scr3d" role="img" aria-label="${lang() === 'ja' ? '手もとのキューブ' : 'My cube'}"></canvas>` : `<canvas id="net" data-a="scr3d"${Smart.liveNone() ? ' hidden' : ''}></canvas>`}</div>
       <div class="pad"><div class="ring"><canvas id="ring"></canvas>${Smart.has(last) ? '<button id="sm-best" data-a="review" data-i="0" hidden></button>' : ''}<div id="ilabel"></div><div id="pbname" aria-hidden="true"></div><div id="clock"></div><div id="pbdiff"></div><div id="pbprev"></div><div id="hint"></div><div id="rem"></div></div></div>
@@ -359,7 +370,7 @@
           <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(a12)}</span></div>
           <div class="note" style="--c:var(--accent)"><b>${T('best').toUpperCase()}</b><span>${fmt(b)}</span></div>
         </div>
-        ${ev().noInsp ? '<div style="height:10px"></div>' : `<div class="modes${bt ? ' m3' : ''}">${modeSw('insp', S.insp, lang() === 'ja' ? 'インスペクション' : 'Inspection')}${canSplit() ? modeSw('split', S.split, lang() === 'ja' ? '段階ごと' : 'Splits') : ''}${bt ? modeSw('cube', Smart.on(), lang() === 'ja' ? 'キューブ' : 'Cube', Smart.battery()) : ''}</div>`}
+        ${ev().noInsp && !sw ? '<div style="height:10px"></div>' : `<div class="modes${bt ? ' m3' : ''}">${ev().noInsp ? '' : modeSw('insp', S.insp, lang() === 'ja' ? 'インスペクション' : 'Inspection')}${sw}${bt ? modeSw('cube', Smart.on(), lang() === 'ja' ? 'キューブ' : 'Cube', Smart.battery()) : ''}</div>`}
       </div>
       <div class="side">${sidePanel(b)}</div>${Smart.timingCanvas()}</div>`;
   }
@@ -497,6 +508,8 @@
     return `<div class="row"><button class="btn soft grow" data-a="play">${P && P.playing ? '❚❚' : i >= n && n ? '↺ ' + T('again') : T('playIt')}</button>
       <button class="pill" data-a="stepB">◀</button><span class="mono small" id="pstat" style="min-width:52px;text-align:center">${i} / ${n}</span><button class="pill" data-a="stepF">▶</button></div>`;
   }
+  // 長い手順は / のあとで折り返す
+  const algText = s => esc(s).replace(/\//g, '/<wbr>');
   const algHtml = toks => toks.map((t, k) => `<span data-k="${k}">${esc(t.t)}</span>`).join(' ');
 
   // 練習の画面だけで使う言葉
@@ -512,22 +525,22 @@
   }
   // 上から、種目 → 段階 (覚えた数つき) → 練習のしかた → 中身
   function vPractice() {
-    const kit = kitOf(), got = i => i ? `${D.cases[i - 1].filter((_, k) => S.known.includes(cid(k, i))).length} / ${D.cases[i - 1].length}` : pt('cross');
-    let h = `<div class="stack" style="--c:${COLORS[U.pstep]}">${from() && !from().direct ? `<div>${backBtn()}</div>` : ''}<div class="row"><div class="h grow">${T('practice')}</div><div class="chips">${D.kits.map((k, i) => `<button class="chip ${k === kit ? 'on' : ''}" data-a="kit" data-i="${i}">${Z.EV[k.ev][lang()]}</button>`).join('')}</div></div>
-      <div class="seg psteps">${kit.steps.map(i => `<button class="${U.pstep === i ? 'on' : ''}" style="--c:${COLORS[i]}" data-a="pstep" data-i="${i}">${STEPS()[i]}<small>${got(i)}</small></button>`).join('')}</div>${U.pstep ? knownTicks() : ''}`;
-    if (U.pstep >= 2) h += `<div class="words pmodes">${[pt('list'), T('mRandom'), T('mQuiz')].slice(0, U.pstep === 3 ? 3 : 2).map((t, i) => `<button class="${pm() === i ? 'on' : ''}" data-a="pm" data-i="${i}">${t}</button>`).join('')}</div>`;
+    const kit = kitOf(), near = D.near[U.near] === kit.ev ? U.near : '', tag = near || kit.ev, got = i => more(i) && more(i).quiz ? ckMean(i) : i ? `${D.cases[i - 1].filter((_, k) => S.known.includes(cid(k, i))).length} / ${D.cases[i - 1].length}` : pt('cross');
+    let h = `<div class="stack" style="--c:${COLORS[U.pstep]}">${from() && !from().direct ? `<div>${backBtn()}</div>` : ''}<div class="row kits"><div class="h grow">${T('practice')}</div><button class="evchip" data-a="kits" aria-haspopup="dialog"><canvas data-ev="${tag}"></canvas><div><b>${Z.EV[tag][lang()]}</b></div><i>▼</i></button></div>
+      <div class="seg psteps">${kit.steps.map(i => `<button class="${U.pstep === i ? 'on' : ''}" style="--c:${COLORS[i]}" data-a="pstep" data-i="${i}">${STEPS()[i]}<small>${got(i)}</small></button>`).join('')}</div>${U.pstep && !(more() && more().quiz) ? knownTicks() : ''}${near ? `<div class="small muted">${T('near' + near)}</div>` : ''}`;
+    if (U.pstep >= 2 && !(more() && more().quiz)) h += `<div class="words pmodes">${[pt('list'), T('mRandom'), T('mQuiz')].slice(0, U.pstep === 3 ? 3 : 2).map((t, i) => `<button class="${pm() === i ? 'on' : ''}" data-a="pm" data-i="${i}">${t}</button>`).join('')}</div>`;
     if (kit.flow && pm() === 0) h += `<details class="card flow" data-k="flow" ${U.flow ? 'open' : ''}><summary>${T('kitFlow')}</summary><ol>${kit.flow.map(k => `<li>${T(k)}</li>`).join('')}</ol></details>`;
-    h += U.pstep === 0 ? vCross() : pm() === 0 ? Smart.weak(U.pstep) + vLearn() : pm() === 1 ? vRandom() : vQuiz();
+    h += U.pstep === 0 ? vCross() : more() && more().quiz ? vClock() : pm() === 0 ? Smart.weak(U.pstep) + vLearn() : pm() === 1 ? vRandom() : vQuiz();
     const dr = D.drills[U.pstep] || [];
     if (pm() === 0 && dr.length) h += `<details class="card flow" data-k="tips" ${U.tips ? 'open' : ''}><summary>${pt('tips')}</summary>${dr.map(([t, x]) => `<div style="margin-top:10px"><b>${esc(T(t))}</b><div class="small muted">${esc(T(x))}</div></div>`).join('')}</details>`;
     return h + '</div>';
   }
-  const pm = () => U.pstep < 2 ? 0 : U.pstep === 3 ? U.pm : Math.min(U.pm, 1);
+  const pm = () => U.pstep < 2 || more() && more().quiz ? 0 : U.pstep === 3 ? U.pm : Math.min(U.pm, 1);
 
   // 一覧: 仲間ごとに、絵・名前・いちばん速いタイム。押すと 1 つの形の画面 (mCase) が開く
   const byGroup = () => D.groups[U.pstep - 1].map(g => [g, cases().map((_, k) => k).filter(k => cases()[k].g === g)]).filter(x => x[1].length);
   function vLearn() {
-    return `<div class="small muted">${pt('open')}</div>` + byGroup().map(([g, ids]) => `<div><div class="label" style="margin-bottom:6px">${esc(gname(g))}</div><div class="cases">${ids.map(k => {
+    return `<div class="small muted">${pt('open')}</div>` + byGroup().map(([g, ids]) => `<div><div class="label" style="margin-bottom:6px">${esc(gname(g))}</div><div class="cases${U.pstep > 6 && U.pstep < 11 || more() && more().blind ? ' two' : more() && more().id === 'fto' ? ' tall' : ''}">${ids.map(k => {
       const b = ptOf(cid(k)), on = S.known.includes(cid(k)); return `<button class="case ${on ? 'known' : ''}" data-a="case" data-i="${k}"><canvas data-case="${k}"></canvas><b>${esc(gname(cases()[k].n).replace(/^(F2L|OLL) /, ''))}</b><small>${b.length ? fmt(Math.min(...b.map(x => x.t))) : ''}</small>${on ? '<i>✓</i>' : ''}</button>`;
     }).join('')}</div></div>`).join('');
   }
@@ -536,12 +549,12 @@
     // 使っている手順だけを出し、ほかは畳んでおく。開いて押すと替わる。タイムは手順ごとに分けて出す
     const opts = algsOf(U.pcase[U.pstep]), now1 = algOf(U.pcase[U.pstep]).id, one = x => {
       const l = ptOf(cid(U.pcase[U.pstep])).filter(p => p.a === x.key).slice(0, 5), on = x.id === now1;
-      return `<button class="${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-a="algPick" data-v="${esc(x.id)}"><span class="alg" ${on ? 'id="algline"' : ''}>${on ? algHtml(x.toks) : esc(x.key)}</span><span class="meta"><span class="memo">${esc(x.memo)}</span><small class="mono">${pt('mv')(x.toks.filter(t => !/^[xyz]/.test(t.t)).length)}${l.length ? ` ・ ${pt('avg')(fmt(mean(l.map(p => p.t))))}` : ''}</small></span></button>`;
+      return `<button class="${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-a="algPick" data-v="${esc(x.id)}"><span class="alg" ${on ? 'id="algline"' : ''}>${on ? algHtml(x.toks) : esc(x.key)}</span><span class="meta"><span class="memo">${esc(x.memo)}</span><small class="mono">${eng().slices ? T('slices').replace('%', eng().slices(x.toks)) : pt('mv')(x.toks.filter(t => !/^[xyz]/.test(t.t)).length)}${l.length ? ` ・ ${pt('avg')(fmt(mean(l.map(p => p.t))))}` : ''}</small></span></button>`;
     }, gone = algsAll(U.pcase[U.pstep]).filter(x => x.off).length;
     const i = U.pcase[U.pstep], c = cases()[i], a = algOf(i), known = S.known.includes(cid(i)), arrow = (d, t, p) => `<button class="cside" style="${d < 0 ? 'left' : 'right'}:-6px" data-a="caseMove" data-i="${d}" aria-label="${t}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
     let h = `<div class="stack mcase" style="--c:${COLORS[U.pstep]}"><div class="row"><div class="small muted grow">${esc(gname(c.g))}${c.h ? ` ・ ${T(c.h)}` : ''}</div>${canDim() ? `<button class="pill dimsw" role="switch" aria-checked="${!!S.dim}" data-a="dim"><i></i>${pt('dim')}</button>` : ''}</div>${Smart.caseLine(U.pstep, i)}
       <div style="position:relative"><canvas id="cv" class="cube drag" data-v="cv"></canvas>${arrow(-1, pt('prev'), 'M15 5L8 12L15 19')}${arrow(1, pt('next'), 'M9 5L16 12L9 19')}</div>
-      ${Smart.drill(U.pstep, i) || `<div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg muted" style="font-size:13px">${esc(c.s)}</div></div>`}`;
+      ${Smart.drill(U.pstep, i) || `<div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg muted" style="font-size:13px">${algText(c.s)}</div></div>`}`;
     if (U.edit) h += `<div><div class="label" style="margin-bottom:4px">${pt(U.edit === 'new' ? 'addT' : 'fixT')}</div><input id="algin" value="${esc(U.editVal ?? '')}" placeholder="${T('algHint')}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
       <div class="small" id="algmsg" style="min-height:16px"></div><div class="label" style="margin:6px 0 4px">${pt('memo')}</div><textarea id="algmemo" maxlength="300" rows="3" placeholder="${pt('memoPh')}">${esc(U.memoVal ?? '')}</textarea></div>
       <div class="row"><button class="btn grow" data-a="algCancel">${pt('cancel')}</button>${U.edit === 'new' || opts.length < 2 ? '' : `<button class="btn grow" data-a="algDel" style="--c:var(--red);color:var(--red)">${pt('del')}</button>`}<button class="btn main grow" data-a="algSave">OK</button></div>${U.edit === 'new' && gone ? `<button class="btn" data-a="algBack">${pt('goneBack')(gone)}</button>` : ''}`;
@@ -574,9 +587,24 @@
     for (const q of st) if (q.st.length > 1) for (const s of q.st) if (!keep(q) || (step === 2 && s.c !== 0)) s.c = 6;
     return st;
   }
+  // 4×4 からあとの種目の絵: 上の層を真上から見た図、最後の 2 エッジ、目隠しは行き先のシールだけを塗った展開図
+  function moreThumb(ctx, w, h, step, c, gray) {
+    const m = more(step), g = eng(step), pal = stickers(), k = m.id === 'minx' ? Z.HELD.minx.map(i => Z.colors('minx', pal)[i]) : [3, 4, 2, 0, 1, 5].map(i => pal[i]);
+    if (m.blind) { const t = blindAt(c), st = g.P.st, a = st.map(s => s.f); return Z.drawNet(ctx, '333', a.map((v, i) => t.length && i !== t[0] ? 6 : v), w, h, [...pal, gray], 0); }
+    if (m.rule === 'pair') return Drills.pairView(ctx, g, g.make(c.s), w, h, k);
+    if (g.last) return Drills.lastView(ctx, g, g.make(c.s), w, h, rule(c, step), Z.HELD.fto.map(i => Z.colors('fto', pal)[i]), gray);
+    Drills.topView(ctx, g, g.make(c.s), w, h, rule(c, step), k, gray, '#23232c');
+  }
+  // 目隠しの行き先 (UFR など。先頭がシールの面) のマス。先頭がそのシール、あとは同じ駒のほかのシール
+  function blindAt(c) {
+    const f = (c.n.split(' ')[1] || '').split('').map(x => 'URFDLB'.indexOf(x)); if (f.length < 2) return [];
+    const l = eng().slots.find(s => s.faces.join() === [...f].sort((a, b) => a - b).join()).ps[0], P = eng().P; return f.map(x => l.find(i => P.st[i].f === x));
+  }
   const canDim = () => U.pstep > 0 && U.pstep < 4;
   function thumb(ctx, w, h, step, k, pal, gray) {
     const c = D.cases[step - 1][k], st = eng(step).make(c.s);
+    if (more(step)) return moreThumb(ctx, w, h, step, c, gray);
+    if (step > 6) return Z.sq1Thumb(ctx, st, w, h, step, c.g === 'kqEo', stickers(), [css('--muted'), gray, step < 9 ? '' : '#23232c', css('--bg')]);
     if (step > 3) return Z.draw3d(ctx, kitOf(step).ev, st, w, h, { ...VIEW0, palette: stickers(), yellowTop: step !== 6, flat: true });
     if (step === 1) {   // F2L: 入れるペアだけに色をつける
       dim(st, 1);
@@ -626,7 +654,7 @@
     if (!r) h += `<div class="small muted">${T('rndHint')}</div><button class="btn main" data-a="rndNext">${T('rndStart')}</button>`;
     else {
       const c = cases()[r.c], a = algOf(r.c), id = 'r' + cid(r.c);
-      h += `<div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg">${esc((c.s + ' ' + eng().auf[r.auf]).trim())}</div></div>
+      h += `<div><div class="label">${T(kitOf().setup || 'setupHint')}</div><div class="alg">${algText(eng().tidy ? eng().tidy(c.s + ' ' + eng().auf[r.auf]) : (c.s + ' ' + eng().auf[r.auf]).trim())}</div></div>
         <canvas id="cv" class="cube drag" data-v="cv"></canvas>
         ${miniTimer(id, 'var(--c)')}
         ${r.show ? `<div><div class="label">${esc(gname(c.n))} ・ ${T('solution')}</div><div class="alg" id="algline">${algHtml(a.toks)}</div><div class="small muted">${T('aufNote')}</div></div>${playRow()}` : `<button class="btn soft" data-a="rndShow">${T('showAns')}</button>`}
@@ -638,9 +666,31 @@
     return h;
   }
 
+  // クロック: 立体の時計を見て、回す量を選ぶ。正解したら、すぐ次へ進む。記録は PLL のクイズと同じ所に、c を 'ck22:数' にして残す
+  const ckLog = (s = U.pstep) => S.qlog.filter(x => String(x.c).startsWith(`ck${s}:`)), ckText = v => `${Math.abs(v)}${v < 0 ? '−' : '+'}`;
+  const ckMean = s => { const l = ckLog(s).slice(0, 30).filter(x => x.ok); return l.length ? F('secs', mean(l.map(x => x.t)).toFixed(1)) : '—'; };
+  function ckNext() {
+    const n = k => Math.floor(Math.random() * k), two = more().quiz === 2; let scr, a, i, j, v;
+    do { scr = Z.scramble('clock').replace(' y2', ''); a = Z.clockState(scr).a; i = n(9); j = n(9); v = ((two ? a[j] : 0) - a[i] + 24) % 12; if (v > 6) v -= 12; } while (!v || two && i === j || U.ck && U.ck.i === i && U.ck.v === v);
+    clearTimeout(U.ckT); U.ck = { step: U.pstep, scr, i, j: two ? j : -1, v, pick: null, t0: now() }; render0();
+  }
+  function vClock() {
+    const q = U.ck && U.ck.step === U.pstep ? U.ck : null, two = more().quiz === 2, done = q && q.pick != null, l = ckLog(), rec = l.slice(0, 30);
+    let h = `<div class="card stack" style="gap:10px"><div class="h">${T(two ? 'ckAsk2' : 'ckAsk1')}</div><div class="small muted">${T('ckSub')}</div>`;
+    if (!q) h += `<button class="btn main" data-a="ckGo">${T('ckGo')}</button>`;
+    else h += `<canvas id="ckcv" class="cube" role="img" aria-label="${T(two ? 'ckTwo' : 'ckOne')}"></canvas><div class="opts six">${[1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5].map(o => `<button class="opt ${!done ? '' : o === q.v ? 'right' : o === q.pick ? 'wrong' : 'off'}" data-a="ckPick" data-i="${o}">${ckText(o)}</button>`).join('')}</div>
+      <div class="row" style="min-height:24px"><span class="grow" style="color:${done && q.pick === q.v ? 'var(--green)' : 'var(--red)'}">${done ? q.pick === q.v ? T('ckRight')(q.t.toFixed(2)) : T('ckWrong')(ckText(q.v)) : ''}</span></div>${done && q.pick !== q.v ? `<button class="btn main" data-a="ckGo">${T('nextQ')}</button>` : ''}`;
+    return h + `</div><div class="notes"><div class="note" style="--c:var(--green)"><b>${T('accuracy')}</b><span>${rec.length ? Math.round(rec.filter(x => x.ok).length / rec.length * 100) + '%' : '—'}</span></div>
+      <div class="note" style="--c:var(--blue)"><b>${T('meanT')}</b><span>${ckMean(U.pstep)}</span></div><div class="note"><b>${T('answered')}</b><span>${l.length}</span></div></div>`;
+  }
+  function drawCk() {
+    const cv = $('#ckcv'), q = U.ck; if (!cv || !q) return; const [ctx, w, h] = fit(cv), k = Math.min(w, h) / 2.2 * 1.04;
+    Z.draw3d(ctx, 'clock', q.scr, w, h, { yaw: 0, pitch: 0, palette: stickers() });
+    for (const [i, c] of [[q.i, '--yellow'], [q.j, '--blue']]) if (i >= 0) { ctx.beginPath(); ctx.arc(w / 2 + (i % 3 - 1) * 0.56 * k, h / 2 + (Math.floor(i / 3) - 1) * 0.56 * k, 0.255 * k, 0, 7); ctx.strokeStyle = css(c); ctx.lineWidth = Math.max(3, k * 0.045); ctx.stroke(); }
+  }
   const qStats = i => { const l = S.qlog.filter(x => x.c === i).slice(0, 5); return l.length ? l.filter(x => x.ok).length / l.length : null; };
   function vQuiz() {
-    const q = U.q, cs = D.cases[2], rec = S.qlog.slice(0, 30), okT = rec.filter(x => x.ok).map(x => x.t);
+    const q = U.q, cs = D.cases[2], all = S.qlog.filter(x => typeof x.c === 'number'), rec = all.slice(0, 30), okT = rec.filter(x => x.ok).map(x => x.t);
     let h = `<div class="card stack" style="gap:10px"><div class="row"><div class="h grow">${T('quizTitle')}</div><span class="small muted">${T('quizHint')}</span></div>`;
     if (!q) h += `<button class="btn main" data-a="qNext">${T('quizStart')}</button>`;
     else {
@@ -649,7 +699,7 @@
     }
     h += `</div><div class="notes"><div class="note" style="--c:var(--green)"><b>${T('accuracy')}</b><span>${rec.length ? Math.round(rec.filter(x => x.ok).length / rec.length * 100) + '%' : '—'}</span></div>
       <div class="note" style="--c:var(--blue)"><b>${T('meanT')}</b><span>${okT.length ? F('secs', mean(okT).toFixed(1)) : '—'}</span></div>
-      <div class="note"><b>${T('answered')}</b><span>${S.qlog.length}</span></div></div>`;
+      <div class="note"><b>${T('answered')}</b><span>${all.length}</span></div></div>`;
     const weak = cs.map((c, i) => ({ c, v: qStats(i) })).filter(x => x.v != null && x.v < 1).sort((p, r) => p.v - r.v).slice(0, 6);
     if (weak.length) h += `<div class="card"><div class="label" style="margin-bottom:6px">${T('weakTitle')}</div>${weak.map(x => `<div class="row" style="padding:3px 0"><span class="grow">${esc(x.c.n)}</span><span class="mono">${Math.round(x.v * 100)}%</span></div>`).join('')}</div>`;
     return h;
@@ -678,6 +728,10 @@
   const others = () => S.sess.filter(s => s.ev === S.now.ev && s.id !== S.cur);
 
   // ---- 種目と仕分けの切り替え ----
+  // 練習の種目を選ぶ。並びはいつも同じ。下の数は 覚えた数 / 全部
+  function mKits() {
+    return `<div class="evs">${D.kits.map((k, i) => { const l = k.steps.filter(s => s && !(more(s) && more(s).quiz)), n = l.reduce((a, s) => a + D.cases[s - 1].length, 0), on = l.reduce((a, s) => a + D.cases[s - 1].filter((_, c) => S.known.includes(cid(c, s))).length, 0); return `<button class="${k === kitOf() && D.near[U.near] !== k.ev ? 'on' : ''}" data-a="kit" data-i="${i}"><canvas data-ev="${k.ev}"></canvas><b>${esc(Z.EV[k.ev][lang()])}</b><span>${n ? `${on} / ${n}` : ''}</span></button>${k.ev === '555' ? Object.keys(D.near).map(v => `<button class="${U.near === v && D.near[v] === kitOf().ev ? 'on' : ''}" data-a="near" data-v="${v}"><canvas data-ev="${v}"></canvas><b>${Z.EV[v][lang()]}</b><span>${T('nearTo').replace('%', Z.EV[D.near[v]][lang()])}</span></button>`).join('') : ''}`; }).join('')}</div>`;
+  }
   function mSess() {
     const list = S.sess.filter(s => s.ev === S.now.ev), one = s => { const v = s.times.map(eff).filter(isFinite); return `${F('solves', s.times.length)}${v.length ? ` ・ ${T('best')} ${fmt(Math.min(...v))}` : ''}`; };
     return `<div class="evs">${Z.EVENTS.map(e => { const n = S.sess.filter(s => s.ev === e.id).reduce((a, s) => a + s.times.length, 0); return `<button class="${e.id === S.now.ev ? 'on' : ''}" data-a="ev" data-v="${e.id}"><canvas data-ev="${e.id}"></canvas><b>${esc(evName(e.id))}</b><span>${n || ''}</span></button>`; }).join('')}</div>
@@ -753,7 +807,7 @@
   // iPhone アプリの中か。Safari とホーム画面版では Bluetooth が使えないので、接続確認の入口はアプリだけに出す
   const inApp = /KyuburuiOS/.test(navigator.userAgent);
   // 設定: 表はテーマと行き先だけ。細かい項目は、行き先ごとの画面に分ける
-  const SET = { time: ['計測のしかた', 'Timing'], scr: ['スクランブルと展開図', 'Scramble view'], data: ['記録の控えと読み込み', 'Backup and files'], etc: ['ことばと飾り', 'Language & decor'] };
+  const SET = { time: ['計測のしかた', 'Timing'], scr: ['スクランブルと展開図', 'Scramble view'], data: ['記録の控えと読み込み', 'Backup and files'], etc: ['ことば・飾り・集計', 'Language, decor, usage'] };
   const setName = k => SET[k][lang() === 'ja' ? 0 : 1];
   // 行の右に出す、いまの設定
   function setNow(k) {
@@ -766,8 +820,8 @@
   const setPages = {
     time: () => `<div class="label" style="margin:18px 0 6px">${T('live')}</div><div class="seg">${[T('live0'), T('live1'), T('live2')].map((t, i) => `<button class="${S.live === i ? 'on' : ''}" data-a="live" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${lang() === 'ja' ? '下見（インスペクション）' : 'Inspection'}</div><div class="seg">${(lang() === 'ja' ? ['なし', '15 秒'] : ['Off', '15 s']).map((t, i) => `<button class="${(S.insp ? 1 : 0) === i ? 'on' : ''}" data-a="inspSet" data-i="${i}">${t}</button>`).join('')}</div>
-      <div class="label" style="margin:18px 0 6px">${T('sp')}</div><div class="seg">${[T('spOff'), T('spOn')].map((t, i) => `<button class="${(S.split ? 1 : 0) === i ? 'on' : ''}" data-a="splitSet" data-i="${i}">${t}</button>`).join('')}</div>
-      <div class="small muted" style="margin-top:6px">${T('spNote')}</div>
+      ${canSplit() ? `<div class="label" style="margin:18px 0 6px">${T('sp')} ・ ${ev()[lang()]}</div><div class="seg">${[T('spOff'), T('spOn')].map((t, i) => `<button class="${(splitSaved() ? 1 : 0) === i ? 'on' : ''}" data-a="splitSet" data-i="${i}">${t}</button>`).join('')}</div>
+      <div class="small muted" style="margin-top:6px">${T('spNote')}</div>` : ''}
       <div class="label" style="margin:18px 0 6px">${T('rem')}</div><div class="seg">${[T('rem0'), T('remOff')].map((t, i) => `<button class="${S.rem === i ? 'on' : ''}" data-a="rem" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="small muted" style="margin-top:6px">${T('remNote')}</div>`,
     scr: () => `<div class="card pv" aria-hidden="true"><div class="scr ${scrSize(scr)}">${scrHtml(scr)}</div>${S.netSz === 3 ? '' : '<canvas id="pvnet"></canvas>'}</div>
@@ -785,7 +839,9 @@
       <textarea id="imp" placeholder="${T('paste')}" style="min-height:70px"></textarea><button class="btn" data-a="import" style="margin-top:6px">${T('loadBtn')}</button></details>`,
     etc: () => `<div class="label" style="margin:14px 0 6px">${T('language')}</div><div class="seg">${[['', T('auto')], ['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button class="${S.lang === v ? 'on' : ''}" data-a="lang" data-v="${v}">${t}</button>`).join('')}</div>
       <div class="label" style="margin:18px 0 6px">${T('deco')}</div><div class="seg">${[T('auto'), T('deco1'), T('deco2')].map((t, i) => `<button class="${S.deco === i ? 'on' : ''}" data-a="deco" data-i="${i}">${t}</button>`).join('')}</div>
-      <div class="small muted" style="margin-top:6px">${T('decoNote')}${H.canShake ? (lang() === 'ja' ? '' : ' ') + T('decoShake') : ''}</div>`
+      <div class="small muted" style="margin-top:6px">${T('decoNote')}${H.canShake ? (lang() === 'ja' ? '' : ' ') + T('decoShake') : ''}</div>
+      <div class="label" style="margin:18px 0 6px">${T('tally')}</div><div class="seg">${[T('tallyOn'), T('tallyOff')].map((t, i) => `<button class="${(S.noTally ? 1 : 0) === i ? 'on' : ''}" data-a="tally" data-i="${i}">${t}</button>`).join('')}</div>
+      <div class="small muted" style="margin-top:6px">${T('tallyNote')}</div>`
   };
   // 広い画面では、左に一覧、右に選んだ項目の中身を並べる
   const setSub = () => !!U.modal && U.modal.type === 'settings' && !!U.set && !wide.matches;
@@ -833,11 +889,21 @@
   function scene() {
     if (U.view !== 3) return null;
     if (U.pstep === 0) return { base: C.make(D.cross[S.crossN % D.cross.length].s + ' z2'), toks: U.reveal ? C.parse(D.cross[S.crossN % D.cross.length].a) : [], yellowTop: false };
-    if (pm() === 0) { const i = U.pcase[U.pstep], st = eng().make(cases()[i].s); return { base: S.dim && canDim() ? dim(st, U.pstep) : st, toks: algOf(i).toks, yellowTop: U.pstep !== 6 }; }
-    if (pm() === 1) { const r = U.rnd; return r && r.step === U.pstep ? { base: eng().make(cases()[r.c].s + ' ' + eng().auf[r.auf]), toks: [...eng().parse(C.invert(eng().auf[r.auf])), ...algOf(r.c).toks], yellowTop: U.pstep !== 6, hold: !r.show } : null; }
+    if (pm() === 0) { const i = U.pcase[U.pstep], st = eng().make(cases()[i].s); return { base: S.dim && canDim() ? dim(st, U.pstep) : blindBase(st, cases()[i]), toks: algOf(i).toks, yellowTop: upSide() }; }
+    if (pm() === 1) { const r = U.rnd; return r && r.step === U.pstep ? { base: blindBase(eng().make(cases()[r.c].s + ' ' + eng().auf[r.auf]), cases()[r.c]), toks: [...eng().parse((eng().invert || C.invert)(eng().auf[r.auf])), ...algOf(r.c).toks], yellowTop: upSide(), hold: !r.show } : null; }
     const q = U.q; return q ? { base: C.make(D.cases[2][q.c].s + ' ' + AUF[q.auf] + ' ' + ['', 'y', 'y2', "y'"][q.rot]), toks: [], yellowTop: true, fixed: { yaw: -45, pitch: 14 } } : null;
   }
+  const upSide = () => more() ? !!more().up : U.pstep < 6;
+  // 目隠しは、置き場の駒と行き先の駒、面の真ん中だけに色を付ける
+  function blindBase(st, c) {
+    const m = more(), t = m && m.blind && blindAt(c); if (!t || !t.length) return st;
+    const g = eng(), key = new Set([[...new Set(t.map(i => g.P.st[i].f))].sort().join(), m.blind === 'DF' ? '2,3' : '0,4,5']), keep = new Set(g.centers);
+    for (const s of g.slots) for (const l of s.ps) if (key.has(l.map(i => st[i]).sort((a, b) => a - b).join())) l.forEach(i => keep.add(i)); return st.map((v, i) => keep.has(i) ? v : -1);
+  }
+  // 練習の立体を見る向き。FTO は上の面とそのまわりが見えるように、少し上から
+  const cvHome = () => U.view === 3 && kitOf() && kitOf().ev === 'fto' ? { yaw: -12, pitch: 38 } : { yaw: -38, pitch: 28 };
   function setPlayer() {
+    if (more() && more().quiz) { P = null; return; }
     const s = scene();
     P = s ? { ...s, e: eng(), ev: kitOf().ev, i: 0, t: 0, playing: false, step: 0, wait: 0, cur: eng().clone(s.base) } : null;
   }
@@ -870,10 +936,11 @@
   }
   // 再生のキューブだけを描く。再生の間は毎コマ呼ぶので、画面のほかの所には触らない
   function paintPlay() {
+    drawCk();
     const cv = $('#cv');
     if (cv && P) {
       const [ctx, w, h] = fit(cv), v = P.fixed || VW.cv;
-      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], yellowTop: P.yellowTop, anim: P.t > 0 && P.i < P.toks.length && !(P.dur && calm.matches) ? { ...P.toks[P.i], t: ease(P.t) } : null, ...(P.view && P.view(v, ease(P.t))) };
+      const o = { yaw: v.yaw, pitch: v.pitch, palette: [...stickers(), css('--dim')], dim: css('--dim'), yellowTop: P.yellowTop, anim: P.t > 0 && P.i < P.toks.length && !(P.dur && calm.matches) ? { ...P.toks[P.i], t: ease(P.t) } : null, ...(P.view && P.view(v, ease(P.t))) };
       if (P.e.id) Z.draw3d(ctx, P.ev, P.cur, w, h, o); else C.draw(ctx, P.cur, w, h, o);
       const st = $('#pstat'); if (st) st.textContent = `${P.i} / ${P.toks.length}`;
       document.querySelectorAll('#algline span').forEach(el => { const k = +el.dataset.k + (P.toks.length - document.querySelectorAll('#algline span').length); el.style.color = k === P.i && (P.playing || P.step) ? 'var(--c)' : k < P.i ? 'var(--muted)' : ''; });
@@ -1090,8 +1157,8 @@
         hint.textContent = R.pb && end ? '★ ' + T('pb') : ''; hint.style.color = R.pb ? 'var(--gold)' : '';
       } else if (!away && R.fresh && R.goal) { hint.textContent = F('goalHit', S.goal, R.goal); hint.style.color = 'var(--green)'; }
       if (R.ph === 3 && R.sp) {
-        const n = R.sp.length; $('#ilabel').textContent = STEPS()[n]; $('#ilabel').style.color = COLORS[n];
-        hint.textContent = T(n === 3 ? 'spLast' : k ? 'spNextK' : 'spNext');
+        const n = R.sp.length; $('#ilabel').textContent = stName(n); $('#ilabel').style.color = COLORS[n];
+        hint.textContent = T(n === stages().length - 1 ? 'spLast' : k ? 'spNextK' : 'spNext');
       }
       ring.classList.toggle('sp', R.ph === 3 && !!R.sp);
       // キューブの案内 (次の手・戻す手・回すとスタート) は、いつもの案内より先に出す
@@ -1376,28 +1443,28 @@
     tick();
   }
   const ms = v => Math.round(v * 1000) / 1000;
-  // 計測中のタップ。段階ごとに計るときは 3 回目までが区切りで、4 回目で止まる。
+  // 計測中のタップ。段階ごとに計るときは、最後の 1 回の前までが区切りになる。
   // 両手で同時に触れたときに 2 回と数えないよう、0.25 秒以内の続きは無視する。0.7 秒押し続けたら、押した瞬間のタイムで終わる
   function tap() {
     if (R.smart) return Smart.press();   // キューブが見ている計測は、smart.js が止め方を決める
     if (!R.sp) return stop();
     const t = now(); if (t - R.tapT < 250) return; R.tapT = t;
-    if (R.sp.length === 3) return stop();
+    if (R.sp.length === stages().length - 1) return stop();
     R.sp.push(ms((t - R.t0) / 1000)); buzz(12); tick();
     clearTimeout(R.hold); R.hold = setTimeout(() => { if (R.ph === 3 && R.tapT === t) { R.sp = null; stop(t); } }, 700);
   }
   const letGo = () => clearTimeout(R.hold);
   function stop(at = now()) {
     letGo(); const x = { t: ms((at - R.t0) / 1000), pen: R.pen || 0, at: Math.floor(Date.now() / 1000), scr };
-    if (R.sp && R.sp.length === 3) x.sp = R.sp; R.sp = null;
+    if (R.sp && R.sp.length && R.sp.length === stages().length - 1) x.sp = R.sp; R.sp = null;
     record(x);
   }
   // 1 本の記録を残して、自己ベストや目標の達成を調べる
-  function record(x) {
+  function record(x, smart) {
     const b = bestOf(); $('#say').textContent = '';
     if (rem && rem.scr === scr) { x.re = { t: rem.t, at: rem.at }; rem = null; }
     const g0 = S.goal ? goalSteps() : [];
-    S.times.unshift(x); save();
+    S.times.unshift(x); save(); Tally.hit('t:' + S.now.ev, ...(smart ? ['smart'] : []));
     const hit = S.goal ? goalSteps().filter((g, i) => g.ok && !g0[i].ok).pop() : null; R.goal = hit ? hit.k : '';
     R.ph = 0; R.stopT = now(); R.fresh = true; R.pb = isFinite(eff(x)) && (b == null || eff(x) < b);
     R.top = { x, prev: b };
@@ -1418,12 +1485,14 @@
   }
   function cancelInsp() { R.insp = false; R.ph = 0; wake(false); tick(); }
 
+  // 練習の印 (段階:番号) から種目
+  const evOfPt = id => { const k = kitOf(+String(id).split(':')[0]); return k ? k.ev : '333'; };
   function mtPress(el) {
     if (M.ph === 3) {
       M.val = Math.round((now() - M.t0)) / 1000; M.ph = 0; M.stopT = now();
       const x = { id: M.id, t: M.val, at: Math.floor(Date.now() / 1000) }; if (U.modal && U.modal.type === 'case') x.a = algKey(algOf(U.pcase[U.pstep]).toks);   // どの手順で計ったか
       const l = ptOf(M.id), best = l.length && x.t < Math.min(...l.map(p => p.t));
-      S.ptimes.unshift(x); save(); buzz(25); Smart.ended(); render0();
+      S.ptimes.unshift(x); save(); Tally.hit('p:' + evOfPt(x.id)); buzz(25); Smart.ended(); render0();
       // 計測の輪と同じ、細い輪が 1 つ (自己ベストは金色)
       return cheer($(`.mt[data-id="${M.id}"] .mt-time`), best ? '--yellow' : COLORS[U.pstep].slice(4, -1));
     }
@@ -1465,14 +1534,14 @@
     close() { const k = U.modal && U.modal.type; U.modal = null; Smart.closed(k); if (k === 'case' && from() && from().direct) return goFrom(); render0(); },
     goFrom() { if (U.from) goFrom(); },
     scr3d() { if (VW.ev !== S.now.ev) { VW.ev = S.now.ev; VW.mcv = Z.view0(VW.ev); } U.modal = { type: 'scr', scr }; renderModal(); paint(); },
-    resetView() { cancelAnimationFrame(VW.raf); VW.cv = { yaw: -38, pitch: 28 }; VW.mcv = Z.view0(S.now.ev); paint(); },
+    resetView() { cancelAnimationFrame(VW.raf); VW.cv = cvHome(); VW.mcv = Z.view0(S.now.ev); paint(); },
     // 反対側: クロックは左右に、スクエア1 は上下にくるりと回す
     flipView() {
       cancelAnimationFrame(VW.raf); const v = VW.mcv, a = { ...v }, clock = S.now.ev === 'clock', to = clock ? { yaw: a.yaw + 180, pitch: a.pitch } : { yaw: a.yaw, pitch: Math.abs(a.pitch) < 10 ? -28 : -a.pitch }, t0 = now();
       const step = () => { const k = calm.matches ? 1 : Math.min((now() - t0) / 450, 1), e = ease(k); v.yaw = a.yaw + (to.yaw - a.yaw) * e; v.pitch = a.pitch + (to.pitch - a.pitch) * e; paint(); if (k < 1 && VW.mcv === v) VW.raf = requestAnimationFrame(step); }; step();
     },
     insp() { S.insp = !S.insp; save(); U.sw = 'insp'; render(); U.sw = ''; },
-    split() { S.split = S.split ? 0 : 1; save(); U.sw = 'split'; render(); U.sw = ''; },
+    split() { setSplit(splitSaved() ? 0 : 1); U.sw = 'split'; render(); U.sw = ''; },
     scrSz(i) { S.scrSz = i; save(); sizes(); render0(); },
     netSz(i) { S.netSz = i; save(); sizes(); render0(); },
     netStyle(i) { S.netStyle = i; save(); render0(); },
@@ -1480,7 +1549,7 @@
     news() { U.newsNew = newsNew(); U.newsTab = 0; S.news = NEWS.done[0].id; save(); U.modal = { type: 'news' }; render0(); gearDot(); $('#modal').scrollTop = 0; },
     toTheme() { ACT.settings(); const e = $('#modal [data-a="theme"]'); if (e) e.parentElement.scrollIntoView({ block: 'center' }); },
     newsTab(i) { const d = i > U.newsTab ? 8 : -8; U.newsTab = i; renderModal(); $('#modal').scrollTop = 0; Draw.enter($('#modal .news'), d); },
-    splitSet(i) { S.split = i; save(); render0(); },
+    splitSet(i) { setSplit(i); render0(); },
     spGo(i) { leaveFor(false); U.kitEv = S.now.ev; U.pstep = i; U.view = 3; U.edit = false; setP(); swap(1); },
     pen(i) { setPen(i); },
     discard() { S.times.shift(); save(); R.fresh = false; R.pb = false; render(); },
@@ -1528,10 +1597,12 @@
     moveTo(i) { const to = S.sess.find(s => s.id === i), x = S.times[U.modal.i]; if (!to || !x) return; S.times.splice(U.modal.i, 1); Store.merge(to, [x]); save(); U.modal = null; R.fresh = false; R.pb = false; render(); },
     fmSave() { const q = readFm(U.fm.val); if (!q.ok) return; const sol = U.fm.val.trim().replace(/\s+/g, ' '); U.modal = null; U.fm = null; record({ t: q.n, pen: 0, at: Math.floor(Date.now() / 1000), scr, sol }); },
     fmDnf() { if (!confirm(T('fmDnfAsk'))) return; U.modal = null; U.fm = null; record({ t: 0, pen: 2, at: Math.floor(Date.now() / 1000), scr }); },
-    pstep(i) { const d = i > U.pstep ? 1 : -1; U.kitAt[D.kits.indexOf(kitOf(i))] = i; U.pstep = i; VW.cv.yaw = -38; U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
-    kit(i) { const s = D.kits[i].steps; if (!s.includes(U.pstep)) ACT.pstep(U.kitAt[i] ?? s[i ? 0 : 1]); },
-    pm(i) { VW.cv.yaw = -38; U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
-    case(i) { U.pcase[U.pstep] = i; U.edit = false; U.editVal = null; U.algAll = false; M.val = null; U.modal = { type: 'case' }; VW.cv.yaw = cases()[i].l ? 38 : -38; VW.cv.pitch = 28; setP(); render0(); $('#modal').scrollTop = 0; },
+    pstep(i) { clearTimeout(U.ckT); U.ck = null; const d = i > U.pstep ? 1 : -1; U.kitAt[D.kits.indexOf(kitOf(i))] = i; U.pstep = i; VW.cv = cvHome(); U.edit = false; U.reveal = false; M.val = null; setP(); swap(d); },
+    kits() { if (M.ph === 3) return; U.modal = { type: 'kits' }; renderModal(); paintIcons(); },
+    near(_, el) { const v = el.dataset.v; ACT.kit(D.kits.findIndex(k => k.ev === D.near[v])); U.near = v; render0(); },
+    kit(i) { U.modal = null; U.near = ''; const s = D.kits[i].steps; if (s.includes(U.pstep)) return render0(); if (!s.includes(U.pstep)) ACT.pstep(U.kitAt[i] ?? s[i ? 0 : 1]); },
+    pm(i) { VW.cv = cvHome(); U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
+    case(i) { U.pcase[U.pstep] = i; U.edit = false; U.editVal = null; U.algAll = false; M.val = null; U.modal = { type: 'case' }; VW.cv = cvHome(); if (cases()[i].l) VW.cv.yaw = 38; setP(); render0(); $('#modal').scrollTop = 0; },
     dim() { S.dim = S.dim ? 0 : 1; save(); const { i, t, playing, step, wait } = P; setP(); seek(i); Object.assign(P, { t, playing, step, wait }); render0(); },   // 再生の途中でも、その続きから
     caseMove(d) { const l = byGroup().flatMap(x => x[1]), k = l.indexOf(U.pcase[U.pstep]); ACT.case(l[(k + d + l.length) % l.length]); },
     known() {
@@ -1577,7 +1648,10 @@
     rndNext() { rndNext(); setP(); render0(); },
     rndShow() { U.rnd.show = true; const v = P; render(); P = v; P.hold = false; paint(); },
     qNext() { qNext(); setP(); render0(); },
-    qPick(i) { const q = U.q; if (q.pick >= 0) return; q.pick = i; q.t = (now() - q.t0) / 1000; S.qlog.unshift({ c: q.c, ok: i === q.c, t: Math.round(q.t * 10) / 10, at: Math.floor(Date.now() / 1000) }); if (S.qlog.length > 2000) S.qlog.length = 2000; save(); buzz(i === q.c ? 15 : [30, 40, 30]); render0(); }
+    tally(i) { S.noTally = i; if (i) Tally.off(); save(); renderModal(); },
+    ckGo() { ckNext(); },
+    ckPick(i) { const q = U.ck; if (!q || q.pick != null) return; q.pick = i; q.t = (now() - q.t0) / 1000; S.qlog.unshift({ c: `ck${q.step}:${q.v}`, ok: i === q.v, t: Math.round(q.t * 100) / 100, at: Math.floor(Date.now() / 1000) }); Tally.hit('p:' + kitOf().ev); if (S.qlog.length > 2000) S.qlog.length = 2000; save(); buzz(i === q.v ? 15 : [30, 40, 30]); render0(); if (i === q.v) U.ckT = setTimeout(() => { if (U.ck === q && U.view === 3 && U.pstep === q.step && !U.modal) ckNext(); }, 450); },
+    qPick(i) { const q = U.q; if (q.pick >= 0) return; q.pick = i; q.t = (now() - q.t0) / 1000; S.qlog.unshift({ c: q.c, ok: i === q.c, t: Math.round(q.t * 10) / 10, at: Math.floor(Date.now() / 1000) }); Tally.hit('p:' + kitOf().ev); if (S.qlog.length > 2000) S.qlog.length = 2000; save(); buzz(i === q.c ? 15 : [30, 40, 30]); render0(); }
   };
   // ほかのタブが書いたものに、手もとをそろえる。変更はそのつど保存しているので、書かれているほうが新しい
   function fold() {
@@ -1721,16 +1795,17 @@
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__app = { S, U, R, M, ACT, render, press, release, REM, newScr, go, get scr() { return scr; }, get rem() { return rem; }, get P() { return P; } };   // 動作確認用
+  Tally.init(S);
   H.init({ S, T, xmasLeft: k => F('xmasLeft', k), render: render0, view: () => U.view, modal: () => !!U.modal, busy: () => R.insp || R.ph > 0 || M.ph > 0 });
   const app = { S, U, ACT, T, lang, esc, fmtT, render, renderModal, adopt, fold, cheer, busy: () => R.insp || R.ph > 0 || M.ph > 0,
     // ほかの端末の記録を合わせてもよいとき。何かを開いている間や、書いている間、今日の 1 問の間は待つ
     calm: () => !(R.insp || R.ph || M.ph || U.modal || U.edit || U.goalEdit || Daily.on(scr) || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)),
     synced(moved) { R.fresh = false; R.pb = false; if (moved) go(S.cur); if (U.view < 3) render(); },
     look: () => ({ css, stickers: stickers(), sans: getComputedStyle(document.body).fontFamily }) };
-  Smart.init({ ...app, R, canSplit, record, wake, tick, sweep, isPb, goalCard, F, eff, fit, css, axis, trace, dot, drawDates, paintIcons, paint, setP, syncBack, playRow, algHtml, show, STEPS, COLORS, stickers, netStyle, render0, algsOf, algOf, gname, cid,
+  Smart.init({ ...app, R, canSplit: is3, record, wake, tick, sweep, isPb, goalCard, F, eff, fit, css, axis, trace, dot, drawDates, paintIcons, paint, setP, syncBack, playRow, algHtml, show, STEPS, COLORS, stickers, netStyle, render0, algsOf, algOf, gname, cid,
     scr: () => scr, daily: () => Daily.on(scr), manual: () => M.ph,
     // キューブで計った手順のタイム。画面を押して計ったときと同じ形で残す
-    practiced(id, t, a) { M.id = id; M.val = t; S.ptimes.unshift({ id, t, at: Math.floor(Date.now() / 1000), a }); save(); buzz(25); render0(); },
+    practiced(id, t, a) { M.id = id; M.val = t; S.ptimes.unshift({ id, t, at: Math.floor(Date.now() / 1000), a }); save(); Tally.hit('p:' + evOfPt(id)); buzz(25); render0(); },
     openCase(step, i) { leaveFor(true); U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); ACT.case(i); },
     openList(step) { leaveFor(false); U.kitEv = S.now.ev; U.pstep = step; U.pm = 0; U.view = 3; U.edit = false; U.modal = null; setP(); render(); $('#view').scrollTop = 0; scrollTo(0, 0); },
     // ふり返りの再生は、練習の手順の再生をそのまま使う。作ったものは、getP で見分けて resume で戻せる (分析を重ねて閉じても続きから)

@@ -19,6 +19,14 @@
     { id: 'minx', p: 'minx', ja: 'メガミンクス', en: 'Megaminx' }, { id: 'pyram', p: 'pyram', ja: 'ピラミンクス', en: 'Pyraminx' }, { id: 'skewb', p: 'skewb', ja: 'スキューブ', en: 'Skewb' }, { id: 'sq1', p: 'sq1', ja: 'スクエア1', en: 'Square-1' }, { id: 'fto', p: 'fto', ja: 'FTO', en: 'FTO', solo: true }, { id: 'clock', p: 'clock', ja: 'クロック', en: 'Clock' }
   ];
   const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
+  // 段階ごとのタイムの区切り: [日本語, 英語, 開く練習 (data.js・kits.js の番号)]。数秒で終わるクロックと、タイムのない最少手数にはない
+  const cfop = [['クロス', 'Cross', 0], ['F2L', 'F2L', 1], ['OLL', 'OLL', 2], ['PLL', 'PLL', 3]], layers = [['センター', 'Centers'], ['エッジ', 'Edges'], ['3×3', '3×3']];
+  const STAGES = {
+    333: cfop, '333oh': cfop, 222: [['1 面', 'Face'], ['OLL', 'OLL', 4], ['PBL', 'PBL', 5]], 444: [layers[0], [...layers[1], 11], layers[2]], 555: [layers[0], [...layers[1], 13], layers[2]], 666: [layers[0], [...layers[1], 11], layers[2]], 777: [layers[0], [...layers[1], 13], layers[2]], '333bf': [['覚える', 'Memo'], ['回す', 'Solve', 20]],
+    minx: [['星', 'Star'], ['F2L', 'F2L'], ['側面', 'S2L'], ['最後の層', 'Last layer', 14]], pyram: [['1 段目', 'First'], ['最後の 3 辺', 'Last 3', 6]], skewb: [['1 面', 'Layer'], ['残り', 'Last', 18]],
+    sq1: [['形', 'Shape', 7], ['上下', 'Layers', 8], ['角', 'Corners', 9], ['辺', 'Edges', 10]],
+    fto: [['前半', 'First part'], ['最後の 3 組', 'Last 3 triples', 24]]
+  };
 
   // ---- 立体のパズル ----
   const CUBE = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];   // U R F D L B
@@ -197,6 +205,7 @@
     return out.join(' ');
   }
   function sq1State(scr) {
+    if (scr && scr.p) return scr;
     let p = SQ(), mid = true;
     for (const m of String(scr || '').matchAll(/\(?\s*(-?\d+)\s*,\s*(-?\d+)\s*\)?|\//g)) { if (m[0] === '/') { if (canCut(p)) { p = cut(p); mid = !mid; } } else p = twist(p, +m[1], +m[2]); }
     return { p, mid };
@@ -218,6 +227,8 @@
   // ---- 描く ----
   // pal: キューブの色 [白, 赤, 緑, 黄, 橙, 青]
   const colors = (id, pal) => id === 'pyram' ? [pal[2], pal[1], pal[5], pal[3]] : id === 'minx' ? [pal[0], pal[2], pal[1], pal[5], pal[3], '#9a62c4', '#85878f', '#a9d75c', pal[4], '#7ccbf0', '#f4e6a8', '#f29cc3'] : id === 'fto' ? [pal[0], pal[1], pal[2], '#9a62c4', pal[5], pal[4], pal[3], '#85878f'] : pal;
+  // 練習で上下を裏返して持つときの、面ごとの色の番号 (メガミンクスは灰色、FTO は黄色が上)
+  const HELD = { minx: [6, 7, 11, 10, 9, 8, 0, 1, 5, 4, 3, 2], fto: [6, 7, 4, 5, 2, 3, 0, 1] };
   const path = (ctx, pts) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); };
   // 展開: 面を、となりの面との境目を軸に倒して同じ平面に並べる
   function flat(P) {
@@ -248,7 +259,7 @@
     const id = EV[ev].p;
     if (id === 'sq1') return drawSq1(ctx, scr, w, h, pal);
     if (id === 'clock') return drawClock(ctx, scr, w, h, pal);
-    const P = solid(id), f = flat(P), k = min(w / f.w, h / f.h), x0 = (w - f.w * k) / 2, y0 = (h - f.h * k) / 2, a = solidState(id, scr), col = colors(id, pal);
+    const P = solid(id), f = flat(P), k = min(w / f.w, h / f.h), x0 = (w - f.w * k) / 2, y0 = (h - f.h * k) / 2, a = Array.isArray(scr) ? scr : solidState(id, scr), col = colors(id, pal);
     if (square(ev)) {   // 四角いキューブは cube.js の描き方で (面と面の間にすき間を空ける)
       const n = +id[1], faces = [[], [], [], [], [], []];
       for (const [i, s, pos] of netCells(P, n)) faces[s][pos] = a[i];
@@ -264,6 +275,7 @@
   const eye = o => { if (o.roll) { const c = cos(o.roll * TAU / 360), s = sin(o.roll * TAU / 360), v = eye({ yaw: o.yaw, pitch: o.pitch }); return p => v([p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]); } const cy = cos(o.yaw * TAU / 360), sy = sin(o.yaw * TAU / 360), cp = cos(o.pitch * TAU / 360), sp = sin(o.pitch * TAU / 360); return v => { const x = v[0] * cy + v[2] * sy, z = -v[0] * sy + v[2] * cy; return [x, v[1] * cp - z * sp, v[1] * sp + z * cp]; }; };
   // 練習の再生に使う: 手順を読む・崩した状態を作る・1 手まわす。状態は solidState と同じ色の並び
   function engine(id) {
+    if (id === 'sq1') return sq1Engine;
     const P = solid(id);
     const parse = s => String(s || '').split(/\s+/).flatMap(t => read(id, t).map(([k, n]) => ({ t: t.replace(/[’`]/g, "'"), k, n })));
     const turn1 = (a, t) => { for (let i = 0; i < t.n % P.order(t.k); i++) turn(a, P.perm[t.k]).forEach((v, j) => { a[j] = v; }); return a; };
@@ -274,21 +286,76 @@
       done(a, face) { if (face) return a.every((v, i) => P.st[i].f % 3 || v === P.st[i].f); const b = a.slice(); return this.auf.some(u => flush(this.apply(b.slice(), parse(u)))); }
     };
   }
+  // スクエア1 の練習。状態は {p, mid}。(上,下) を 1 手、/ を 1 手と数える
+  const sq1Read = s => [...String(s || '').matchAll(/(-?\d+)\s*,\s*(-?\d+)|\//g)].map(m => { if (m[0] === '/') return { t: '/' }; const [a, b] = [m[1], m[2]].map(v => { v = ((+v % 12) + 12) % 12; return v > 6 ? v - 12 : v; }); return { t: `(${a},${b})`, a, b }; }).filter(t => t.a || t.b || t.t === '/');
+  const sq1Text = l => l.map(t => t.t).join('').replace(/\)\(/g, ') (');
+  const sqCorner = q => q <= 7 ? q % 2 === 0 : q % 2 === 1;
+  // 層ごとの駒 [番号, 何番目のマスから (30 度ずつ)]。角は 2 マス
+  const sqLayer = (p, o) => { const l = [], e = sqCorner(p[o]) && p[o] === p[o + 11] ? 1 : 0; for (let i = e; i < 12 + e;) { const q = p[o + i % 12]; l.push([q, i]); i += sqCorner(q) ? 2 : 1; } return l; };
+  // 層を回して合わせたとき、その種類の駒がどこへ動くか [駒, いまのマス, 行き先のマス]。動く角がいちばん少ない回し方で見て、辺も同じ回し方で数える。無理なら null
+  function sqMoves(p, o, corner) {
+    const home = Object.fromEntries(sqLayer(SQ(), o)), all = sqLayer(p, o), l = all.filter(([q]) => sqCorner(q)); let best = null, at = 0; if (l.length !== 4 || all.length !== 8 || all.some(([q]) => home[q] === undefined)) return null;
+    for (let r = 0; r < 12; r++) { const m = l.map(([q, i]) => [q, i, (home[q] - r + 12) % 12]); if (m.some(([, i, j]) => (j - i + 12) % 3)) continue; const k = m.filter(([, i, j]) => i !== j); if (!best || k.length < best.length) { best = k; at = r; } }
+    return corner || !best ? best : all.filter(([q]) => !sqCorner(q)).map(([q, i]) => [q, i, (home[q] - at + 12) % 12]).filter(([, i, j]) => i !== j);
+  }
+  const sqSquare = p => [0, 12].every(o => { const l = sqLayer(p, o); return l.length === 8 && l.every(([q], i) => sqCorner(q) !== sqCorner(l[(i + 1) % 8][0])); });
+  const sq1Engine = {
+    id: 'sq1', auf: ['', '(3,0)', '(6,0)', '(-3,0)'], parse: sq1Read, tidy: s => sq1Text(sq1Read(s)), invert: s => sq1Text(sq1Read(s).reverse().map(t => t.t === '/' ? t : sq1Read(`${-t.a},${-t.b}`)[0])),
+    slices: ts => ts.filter(t => t.t === '/').length, make: s => sq1State(s), clone: s => ({ p: s.p.slice(), mid: s.mid }),
+    turn(s, t) { if (t.t !== '/') s.p = twist(s.p, t.a, t.b); else if (canCut(s.p)) { s.p = cut(s.p); s.mid = !s.mid; } return s; }, apply(s, ts) { ts.forEach(t => this.turn(s, t)); return s; },
+    // 手順が、どの / でも切れるか
+    fits(s, ts) { s = this.clone(s); return ts.every(t => { if (t.t === '/' && !canCut(s.p)) return false; this.turn(s, t); return true; }); },
+    // その仲間 g がめざす形になったか。真ん中の層と、層の回し残しは問わない
+    done(s, g) {
+      if (!sqSquare(s.p)) return false; if (g.length === 3) return true;   // 形 (kqA〜kqD)
+      const own = c => [0, 12].every(o => { const l = sqLayer(s.p, o).filter(([q]) => sqCorner(q) === c); return l.every(([q]) => (q <= 7) === (l[0][0] <= 7)); });
+      if (g === 'kqCo') return own(true); if (g === 'kqEo') return [0, 12].every(o => { const l = sqLayer(s.p, o); return l.every(([q]) => (q <= 7) === (l[0][0] <= 7)); });
+      return false;
+    },
+    // 角の位置 / 角も辺も。層どうしのずれは問わない
+    placed(s, all) { return sqSquare(s.p) && [0, 12].every(o => { const c = sqMoves(s.p, o, true); if (!c || c.length) return false; if (!all) return sqLayer(s.p, o).every(([q]) => (q <= 7) === !o); const l = sqLayer(s.p, o), h = sqLayer(SQ(), o).map(x => x[0]), k = h.indexOf(l[0][0]); return k >= 0 && l.every(([q], i) => q === h[(k + i) % 8]); }); }
+  };
+  // 途中の 1 手: (上,下) は上、下の順に回して見せる。/ は切れ目に垂直な軸で半分を返す。[描く状態, 回し方]
+  function sq1Mid(s, m) {
+    if (m.a === undefined) return [s, { ax: [cos(TAU / 24), 0, sin(TAU / 24)], a: TAU / 2 * m.t, lo: 0, hi: 9 }];
+    const both = m.a && m.b, first = m.a && (!both || m.t < 0.5), t = both ? m.t * 2 - (first ? 0 : 1) : m.t, turn = n => -n * TAU / 12 * t;
+    return first ? [s, { ax: [0, 1, 0], a: turn(m.a), lo: 0.34, hi: 9 }] : [{ p: twist(s.p, m.a, 0), mid: s.mid }, { ax: [0, -1, 0], a: turn(m.b), lo: 0.34, hi: 9 }];
+  }
+  // 一覧の小さな絵: 上の層と、下から見た下の層。step 7 は形だけ、8 からは上下の色、9 と 10 は動く駒に矢印。ink は [角, 辺, 矢印, ふち]
+  function sq1Thumb(ctx, s, w, h, step, eo, pal, ink) {
+    const r = min(w / 4.1, h / 2), P = (cx, rad, i, o) => { const a = ((o ? -105 : 105) + i * 30) * TAU / 360; return [cx + rad * cos(a), h / 2 + rad * sin(a)]; };
+    for (const o of [0, 12]) {
+      const cx = w / 2 + (o ? 1 : -1) * r * 1.03, e = r / sqrt(2) * 0.98;
+      for (const [q, i] of sqLayer(s.p, o)) {
+        const c = sqCorner(q), pts = c ? [P(cx, e, i, o), P(cx, e * sqrt(2) * cos(TAU / 24), i + 1, o), P(cx, e, i + 2, o)] : [P(cx, e, i, o), P(cx, e, i + 1, o)];
+        path(ctx, [[cx, h / 2], ...pts]); ctx.lineJoin = 'round'; ctx.lineWidth = max(r * (step > 8 ? 0.03 : 0.05), step > 8 ? 0.6 : 1); ctx.strokeStyle = step > 8 ? 'rgba(35,35,44,.28)' : ink[3];
+        ctx.fillStyle = step > 8 || step === 8 && (c || eo) ? pal[q <= 7 ? 3 : 0] : ink[c ? 0 : 1]; ctx.fill(); ctx.stroke();
+      }
+      if (step < 9) continue; const corner = step === 9;
+      ctx.strokeStyle = ctx.fillStyle = ink[2]; ctx.lineWidth = max(1.3, r * 0.07); ctx.lineCap = 'round';
+      for (const [, i, j] of sqMoves(s.p, o, corner) || []) {
+        const at = k => P(cx, e * (corner ? 0.95 : 0.74), k + (corner ? 1 : 0.5), o), [x0, y0] = at(i), [x1, y1] = at(j), t = Math.atan2(y1 - y0, x1 - x0), d = r * 0.2;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - cos(t) * d, y1 - sin(t) * d); ctx.stroke(); path(ctx, [[x1, y1], ...[0.5, -0.5].map(u => [x1 - cos(t + u) * d * 1.35, y1 - sin(t + u) * d * 1.35])]); ctx.fill();
+      }
+    }
+  }
   // 1 手の途中: 回す軸・角度・境目
-  const midTurn = (P, m) => { const v = P.moves[m.k], n = P.order(m.k), k = m.n % n; return { ax: v.n, a: -v.a * (k > n / 2 ? k - n : k) * m.t, lo: v.d, hi: 9 }; };
+  const midTurn = (P, m) => { if (m.perm) return { ax: m.n, a: -m.a * m.t, lo: m.lo, hi: m.hi }; const v = P.moves[m.k], n = P.order(m.k), k = m.n % n; return { ax: v.n, a: -v.a * (k > n / 2 ? k - n : k) * m.t, lo: v.d, hi: 9 }; };
   // scr にはスクランブルの文字か、状態 (色の並び) そのものを渡す。o.yellowTop は黄色を上に持った色、o.anim は途中の 1 手 {k, n, t}
   function draw3d(ctx, ev, scr, w, h, o) {
-    const id = EV[ev].p; if (o.yellowTop) { const p = o.palette; o = { ...o, palette: [p[3], p[4], p[2], p[0], p[1], p[5]] }; }
-    const mid = o.anim ? midTurn(solid(id), o.anim) : null; if (root.Look && !o.flat && root.Look.puzzle(ctx, id, scr || '', w, h, o, colors, mid)) return;
+    const id = EV[ev].p; if (o.yellowTop && id !== 'minx' && id !== 'fto') { const p = o.palette; o = { ...o, palette: [p[3], p[4], p[2], p[0], p[1], p[5]] }; }
+    // 最後の層の練習では、メガミンクスは灰色を上にする (x 軸のまわりに半回転した持ち方)
+    const tint = (k, pal) => { const c = colors(k, pal), l = o.yellowTop && HELD[k]; return l ? l.map(i => c[i]) : c; };
+    let mid = null; if (o.anim && id === 'sq1') [scr, mid] = sq1Mid(scr, o.anim); else if (o.anim) mid = midTurn(solid(id), o.anim); if (root.Look && !o.flat && root.Look.puzzle(ctx, id, scr || '', w, h, o, tint, mid)) return;
     if (id === 'sq1') return drawSq1Solid(ctx, scr, w, h, o); if (id === 'clock') return drawClockSolid(ctx, scr, w, h, o);
-    const P = solid(id), a = Array.isArray(scr) ? scr : solidState(id, scr), col = colors(id, o.palette), view = eye(o), tf = s => { const go = mid && dot(s.c, mid.ax) > mid.lo; return go ? v => spin(v, mid.ax, mid.a) : v => v; };
+    const P = solid(id), a = Array.isArray(scr) ? scr : solidState(id, scr), col = tint(id, o.palette), view = eye(o), tf = s => { const d = mid && dot(s.c, mid.ax), go = mid && d > mid.lo && d < mid.hi; return go ? v => spin(v, mid.ax, mid.a) : v => v; };
     const size = min(w, h) / 2.12 / P.size, oy = id === 'pyram' ? h * 0.1 : 0, proj = v => { const q = view(v), k = 1 + q[2] * 0.05; return [w / 2 + q[0] * size * k, h / 2 + oy - q[1] * size * k]; };
     ctx.lineJoin = 'round';
     for (const s of mid ? P.st.map(s => [s, view(tf(s)(s.c))[2]]).sort((p, q) => p[1] - q[1]).map(x => x[0]) : P.st) {
       const g = tf(s), n = view(g(P.faces[s.f])); if (n[2] <= 0.06) continue;
       const pts = s.poly.map(v => proj(g(v))), light = 0.78 + 0.22 * max(n[1] * 0.6 + n[2] * 0.6, 0);
       path(ctx, pts); ctx.fillStyle = ctx.strokeStyle = '#101216'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke();
-      path(ctx, shrink(pts, 0.86)); ctx.fillStyle = col[a[P.st.indexOf(s)]]; ctx.fill(); ctx.fillStyle = `rgba(0,0,0,${(1 - light).toFixed(3)})`; ctx.fill();
+      path(ctx, shrink(pts, 0.86)); ctx.fillStyle = col[a[P.st.indexOf(s)]] || o.dim; ctx.fill(); ctx.fillStyle = `rgba(0,0,0,${(1 - light).toFixed(3)})`; ctx.fill();
     }
   }
   // スクエア1 の 1 個: 角かどうか、外側の面の色、横の色 (並び順に 1 つか 2 つ)。色は pal の番号。横は 青 橙 緑 赤
@@ -392,6 +459,6 @@
     ctx.save(); ctx.transform(X[0] * see, -X[1] * see, -Y[0], Y[1], cx, cy); clockFace(ctx, a.slice(see > 0 ? 0 : 9, see > 0 ? 9 : 18), (see > 0) === front, size, o.palette); ctx.restore();
   }
 
-  const api = { EVENTS, EV, scramble, ratio, square, drawNet, draw3d, view0, viewIcon, eye, sq1Solid, solid, solidState, sq1State, clockState, RIM, read, engine };
+  const api = { EVENTS, EV, STAGES, scramble, ratio, square, drawNet, draw3d, colors, HELD, view0, viewIcon, eye, sq1Solid, solid, solidState, sq1State, clockState, RIM, read, engine, sq1Thumb, sqMoves };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Puzzles = api;
 })(typeof window !== 'undefined' ? window : globalThis);

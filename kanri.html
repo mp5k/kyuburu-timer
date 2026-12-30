@@ -1,21 +1,51 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>今日の1問 管理</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;background:#1f1f28;color:#dcd7ba;max-width:760px;margin:0 auto;padding:16px}h2{font-size:16px;margin:26px 0 8px}button,input{font:inherit;color:inherit;background:#2a2a37;border:1px solid #363646;border-radius:8px;padding:6px 12px}button{cursor:pointer}.r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #363646}.r b{flex:1;min-width:140px}small{color:#9a988c}.w{display:flex;flex-wrap:wrap;gap:6px}</style>
-<h1 style="font-size:19px">今日の1問 管理</h1><form id="f"><input id="k" type="password" placeholder="管理の鍵" autocomplete="current-password"> <button>開く</button></form><div id="o"></div>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>キュブルタイマー 管理</title>
+<style>
+body{font:15px/1.6 system-ui,sans-serif;background:#1f1f28;color:#dcd7ba;max-width:860px;margin:0 auto;padding:16px}h1{font-size:19px;margin:4px 0 12px}h2{font-size:16px;margin:30px 0 4px}p{margin:0 0 10px;color:#9a988c;font-size:13px}
+button,input{font:inherit;color:inherit;background:#2a2a37;border:1px solid #363646;border-radius:8px;padding:6px 12px}button{cursor:pointer}button:focus-visible,summary:focus-visible{outline:2px solid #7e9cd8;outline-offset:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.seg button[aria-pressed=true]{border-color:#7e9cd8;color:#a9c0ee}.bar0{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #363646}.r b{flex:1;min-width:140px}small{color:#9a988c}.w{display:flex;flex-wrap:wrap;gap:6px}
+.top{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px;margin:14px 0 0}.top div{color:#9a988c;font-size:13px}.top b{display:block;font-size:22px;line-height:1.3;color:#dcd7ba;font-weight:600}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{font-weight:500;font-size:13px;color:#9a988c;text-align:right;white-space:nowrap}td{text-align:right;white-space:nowrap}th,td{padding:5px 10px 5px 0;border-bottom:1px solid #2d2d3a}th:first-child,td:first-child{text-align:left}td.g{width:34%;min-width:90px}td.g i{display:block;height:10px;border-radius:0 4px 4px 0;background:#7e9cd8;min-width:2px}
+.days{display:flex;align-items:flex-end;gap:2px;height:110px;border-bottom:1px solid #4a4a5a;margin-top:8px}.days button{flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;display:flex;align-items:flex-end}.days i{display:block;width:100%;max-width:24px;margin:0 auto;background:#7e9cd8;border-radius:4px 4px 0 0}.days button:is(:hover,:focus-visible) i{background:#a9c0ee}.ends{display:flex;justify-content:space-between;gap:10px;color:#9a988c;font-size:13px}.ends output{color:#dcd7ba}
+</style>
+<h1>キュブルタイマー 管理</h1><form id="f"><input id="k" type="password" placeholder="管理の鍵" aria-label="管理の鍵" autocomplete="current-password"> <button>開く</button></form><div id="nav" class="bar0" hidden></div><div id="o"></div>
 <script>
 // 鍵がないと何も読めない。鍵は、このタブを閉じるまでだけ覚えておく
-const $=s=>document.querySelector(s),el=(t,x,p={})=>Object.assign(document.createElement(t),{textContent:x},p);let key=sessionStorage.kanri||'';
-const call=async(m,b)=>{const r=await fetch('api/admin',{method:m,headers:{'x-admin-key':key,'content-type':'application/json'},body:b&&JSON.stringify(b)});const o=await r.json();if(!r.ok)throw Error(r.status===403?'鍵がちがいます':'うまくいきませんでした');return o;};
+const $=s=>document.querySelector(s),el=(t,x,p={},...kids)=>{const e=Object.assign(document.createElement(t),{textContent:x},p);e.append(...kids);return e;};let key=sessionStorage.kanri||'',tab=0,span=30;
+const call=async(m,b,path='admin')=>{const r=await fetch('api/'+path,{method:m,headers:{'x-admin-key':key,'content-type':'application/json'},body:b&&JSON.stringify(b)});const o=await r.json();if(!r.ok)throw Error(r.status===403?'鍵がちがいます':'うまくいきませんでした');return o;};
 const act=async(b,ask)=>{if(ask&&!confirm(ask))return;try{await call('POST',b);load();}catch(e){alert(e.message);}};
-const day=d=>new Date(d*864e5).toLocaleDateString('ja',{timeZone:'UTC'});
+const day=d=>new Date(d*864e5).toLocaleDateString('ja',{timeZone:'UTC'}),md=d=>new Date(d*864e5).toLocaleDateString('ja',{timeZone:'UTC',month:'numeric',day:'numeric'}),sd=d=>new Date(d*864e5).getUTCFullYear()===new Date().getUTCFullYear()?md(d):day(d),num=n=>n.toLocaleString('ja'),pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+const EV={333:'3×3',222:'2×2',444:'4×4',555:'5×5',666:'6×6',777:'7×7','333oh':'片手','333bf':'目隠し','333fm':'最少手数',minx:'メガミンクス',pyram:'ピラミンクス',skewb:'スキューブ',sq1:'スクエア1',clock:'クロック',fto:'FTO'},ev=k=>EV[k]||k;
 const row=(u,note)=>{const d=el('div','',{className:'r'});d.append(el('b',u.hidden?`${u.now}（隠した名前: ${u.hidden}）`:u.now),el('small',note||''));
  if(u.hidden){const b=el('button','名前を戻す');b.onclick=()=>act({act:'restore',user:u.user});d.append(b);}else if(!u.auto){const b=el('button','名前を隠す');b.onclick=()=>act({act:'hide',user:u.user});d.append(b);}
  const s=el('button',u.blocked?'止めたのを戻す':'この端末を止める');s.onclick=()=>act({act:u.blocked?'unblock':'block',user:u.user},u.blocked?'':'この人の記録を順位表から外し、参加できなくします。よいですか？');d.append(s);return d;};
-async function load(){let a;try{a=await call('GET');}catch(e){$('#o').textContent=e.message;return;}sessionStorage.kanri=key;$('#f').hidden=true;const o=$('#o');o.replaceChildren();
- o.append(el('h2','参加の様子'));for(const d of a.days)o.append(el('div',`${day(d.day)}  ${d.users} 人 ・ ${d.n} 件`));if(!a.days.length)o.append(el('div','まだありません'));
- const left=(a.scramblesUntil||0)-a.day;o.append(el('div',`問題は ${a.scramblesUntil?day(a.scramblesUntil):'—'} まで用意してあります（あと ${left} 日）`,{style:left<60?'color:#ffa066':'color:#9a988c'}));
+// 表。gauge は、棒の長さにする列の番号
+function table(heads,rows,gauge){const t=el('table',''),max=gauge==null?0:Math.max(1,...rows.map(r=>r[gauge]));t.append(el('thead','',{},el('tr','',{},...heads.map((h,i)=>el('th',h,{scope:'col'})),...(gauge==null?[]:[el('th','',{ariaHidden:'true'})]))),el('tbody','',{},...rows.map(r=>el('tr','',{},...r.map(x=>el('td',typeof x==='number'?num(x):x)),...(gauge==null?[]:[el('td','',{className:'g',ariaHidden:'true'},el('i','',{style:`width:${r[gauge]/max*100}%`}))])))));return el('div','',{className:'scroll'},t);}
+// 日ごとの棒。触れるか選ぶと、その日の数を下に出す
+function daily(from,to,get,say){const l=[];for(let d=from;d<=to;d++)l.push([d,get(d)]);const max=Math.max(1,...l.map(x=>x[1])),out=el('output',`いちばん多い日 ${num(max)}`),box=el('div','',{className:'days'});
+ for(const [d,n] of l){const t=`${md(d)}  ${say(d,n)}`,b=el('button','',{type:'button',ariaLabel:t},el('i','',{style:`height:${n/max*100}%`}));b.onpointerenter=b.onfocus=b.onclick=()=>{out.textContent=t;};box.append(b);}
+ return el('div','',{},box,el('div','',{className:'ends'},el('span',md(from)),out,el('span',md(to))));}
+const tops=l=>el('div','',{className:'top'},...l.map(([k,v])=>el('div','',{},el('b',v),k)));
+function use(o,a){const c={},per={};for(const [d,k,n] of a.counts){c[k]=(c[k]||0)+n;(per[d]||={})[k]=n;}const sum=(o,p)=>Object.entries(o||{}).reduce((s,[k,n])=>k.startsWith(p)?s+n:s,0);
+ o.append(el('h2','ふつうの計測と練習'),el('p','アプリが名前なしで送ってくる数。設定で止めた人の分は入りません。「人」は端末の数を 1 日ごとに足したもので、同じ人が 2 日使えば 2 です。'));
+ if(!a.counts.length)o.append(el('div','まだありません'));else{const first=Math.max(a.from,Math.min(...a.counts.map(x=>x[0])));
+  o.append(tops([['計測した本数',num(sum(c,'t:'))],['練習した回数',num(sum(c,'p:'))],['スマートキューブの本数',num(c.smart||0)],['使った人（今日）',num((per[a.day]||{}).u||0)]]),el('h2','日ごとの計測した本数'),daily(a.from,a.day,d=>sum(per[d],'t:'),(d,n)=>`${num(n)} 本・${num((per[d]||{}).u||0)} 人`),el('p',`${md(first)} から数えています`),el('h2','種目ごと'));
+  const ks=Object.keys(EV).filter(k=>c['t:'+k]||c['p:'+k]).sort((x,y)=>(c['t:'+y]||0)-(c['t:'+x]||0));o.append(table(['種目','人','練習','計測'],ks.map(k=>[ev(k),c['u:'+k]||0,c['p:'+k]||0,c['t:'+k]||0]),3));}
+ const f=a.fresh.reduce((s,x)=>({n:s.n+x.n,d1:s.d1+x.d1,w1:s.w1+x.w1}),{n:0,d1:0,w1:0}),d1=a.fresh.filter(x=>x.day<a.day).reduce((s,x)=>s+x.n,0),wk=a.fresh.filter(x=>x.day<=a.day-13),by=new Map(a.days.map(d=>[d.day,d]));
+ o.append(el('h2','今日の 1 問'),tops([['参加した人（これまで全部）',num(a.total)],['新しく始めた人',num(f.n)],['次の日も来た人',`${num(f.d1)}（${pct(f.d1,d1)}）`],['1〜2 週間後も来た人',wk.length?`${num(wk.reduce((s,x)=>s+x.w1,0))}（${pct(wk.reduce((s,x)=>s+x.w1,0),wk.reduce((s,x)=>s+x.n,0))}）`:'まだ数えられません']]),
+  el('h2','日ごとの参加した人'),daily(a.from,a.day,d=>(by.get(d)||{users:0}).users,(d,n)=>`${num(n)} 人・${num((by.get(d)||{n:0}).n)} 件`),el('h2','種目ごとの参加'),a.evs.length?table(['種目','人','途中でやめた','件数'],a.evs.map(e=>[ev(e.ev),e.users,`${num(e.quit)}（${pct(e.quit,e.n)}）`,e.n]),3):el('div','まだありません'),
+  el('h2','記録の控え'),el('p','使っている人数と大きさだけです。中身は読みません。'),tops([['使っている人',num(a.backup.users)],['端末',num(a.backup.devs)],['タイムの控え',(a.backup.size/1e6).toFixed(1)+' MB'],['手の記録の控え',(a.backup.moves/1e6).toFixed(1)+' MB']]));}
+function people(o,a){o.append(el('h2',`今日の 1 問の参加者（${num(a.total)} 人）`),el('p','最後に参加した日の新しい順。日数は、参加した日の数です。参加していない人は、名前がないので出ません。'+(a.total>a.users.length?`新しいほうから ${a.users.length} 人です。`:'')));
+ if(!a.users.length)return o.append(el('div','まだありません'));o.append(table(['名前','日数','最後','開始','よくやる種目'],a.users.map(u=>[u.now+(u.blocked?'（止めている）':''),u.days,u.last?sd(u.last):'—',sd(Math.floor((u.created+324e5)/864e5)),u.top.map(([e,n])=>`${ev(e)} ${n}`).join('・')||'—'])));}
+function names(o,a){const left=(a.scramblesUntil||0)-a.day;o.append(el('h2','問題の残り'),el('div',`${a.scramblesUntil?day(a.scramblesUntil):'—'} まで用意してあります（あと ${left} 日）`,{style:left<60?'color:#ffa066':''}));
  o.append(el('h2','通報'));for(const r of a.reports){const d=row(r,`「${r.name}」に ${r.n} 件`);const b=el('button','通報を取り下げる');b.onclick=()=>act({act:'clear',user:r.user,name:r.name});if(!r.hidden)d.append(b);o.append(d);}if(!a.reports.length)o.append(el('div','ありません'));
  o.append(el('h2','名前を付けた人（7 日以内に参加）'));for(const u of a.users)o.append(row(u));if(!a.users.length)o.append(el('div','ありません'));
  o.append(el('h2','使えない言葉'),el('small','= で始まるものは、全体が一致したときだけ断ります。押すと消えます。反映まで最長 5 分。'));const f=el('form','',{style:'margin:8px 0'}),i=el('input','',{placeholder:'足す言葉'});f.append(i,' ',el('button','足す'));f.onsubmit=e=>{e.preventDefault();if(i.value.trim())act({act:'word',w:i.value});};o.append(f);
  const w=el('div','',{className:'w'});for(const x of a.words){const b=el('button',x);b.onclick=()=>act({act:'unword',w:x},`「${x}」を表から消しますか？`);w.append(b);}const dt=el('details','');dt.append(el('summary',`表を見る（${a.words.length} 語）`),w);o.append(dt);}
+let run=0;
+async function load(){const id=++run;let a;try{a=tab===2?await call('GET'):await call('GET',null,'stats?span='+span);}catch(e){if(id===run)$('#o').textContent=e.message;return;}if(id!==run)return;sessionStorage.kanri=key;$('#f').hidden=true;
+ const seg=(l,on,f)=>el('div','',{className:'seg'},...l.map(([v,t])=>el('button',t,{type:'button',ariaPressed:String(v===on),onclick:()=>{f(v);load();}})));
+ $('#nav').hidden=false;$('#nav').replaceChildren(seg([[0,'使われ方'],[1,'参加者'],[2,'名前と通報']],tab,v=>{tab=v;}),...(tab?[]:[seg([[7,'7 日'],[30,'30 日'],[90,'90 日']],span,v=>{span=v;})]));
+ const o=$('#o');o.replaceChildren();[use,people,names][tab](o,a);}
 $('#f').onsubmit=e=>{e.preventDefault();key=$('#k').value.trim();load();};if(key)load();
 </script></html>

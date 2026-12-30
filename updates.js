@@ -7,6 +7,20 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2026-12-30e', ja: ['11 種目の練習ができるようになりました', [
+      '練習の画面に、スクエア1・4×4・5×5・メガミンクス・スキューブ・目隠し・クロック・FTO を足しました。手順は 3D の動きで見られます',
+      '6×6 と 7×7 を選ぶと、同じ手順が使える 4×4 と 5×5 の練習が開きます',
+      'クロックは、針を見て回す量をすぐ答える練習です',
+      '練習の種目は、右上のボタンから絵で選べます。はじめは、最近いちばん計っている種目が開きます',
+      '段階ごとのタイムを 3×3 以外でも計れます。種目ごとに、設定の「計測のしかた」でオンにできます',
+      'どの種目を何本計ったかなどの数を、名前もタイムも付けずに数えるようにしました。設定の「ことば・飾り・集計」で止められます']],
+      en: ['Practice for 11 events', [
+      'The practice screen now covers Square-1, 4×4, 5×5, Megaminx, Skewb, Blindfolded, Clock and FTO, with every algorithm shown moving in 3D',
+      'Choosing 6×6 or 7×7 opens the 4×4 or 5×5 practice, since the algorithms carry over',
+      'Clock practice is a quick quiz: read the hands and answer how far to turn',
+      'Pick an event from the button at the top right. It opens on the one you have timed most lately',
+      'Split times now work beyond 3×3. Turn them on for each event under Timing in Settings',
+      'The app now counts things like how many solves of each event are done, with no names and no times. You can turn this off under Language, decor, usage']] },
     { id: '2026-12-30d', ja: ['FTO（面が回る正八面体）を計れるようになりました', [
       '2027 年 1 月から大会の公式種目になる FTO を足しました。計測の画面の種目から選べます',
       'スクランブルは大会と同じ考え方で、でたらめな状態を選んでから作ります。手前の 4 面と裏の 4 面の図が出て、押すと立体で見られます',

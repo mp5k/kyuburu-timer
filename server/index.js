@@ -5,6 +5,8 @@ import { check, autoName } from './names.js';
 const EVS = ['333', '222', '444', '555', '666', '777', '333oh', '333bf', '333fm', 'minx', 'pyram', 'skewb', 'sq1', 'clock'];
 // これより速いものは受け取らない (ミリ秒、最少手数は手数)。世界記録より少し下
 const FLOOR = { 333: 2500, 222: 300, 444: 13000, 555: 26000, 666: 50000, 777: 80000, '333oh': 4500, '333bf': 9000, '333fm': 15, minx: 19000, pyram: 500, skewb: 500, sq1: 2800, clock: 1300 };
+// 集計で受け取る鍵 (今日の 1 問にない FTO も数える)
+const TALLY = new Set(['u', 'smart', ...[...EVS, 'fto'].flatMap(e => ['t:' + e, 'p:' + e, 'u:' + e])]);
 const MIN = 60000, DAY = 86400000, DNF = 1e12, limit = ev => ev === '333fm' ? 70 * MIN : 30 * MIN;
 const dayOf = ms => Math.floor((ms + 9 * 3600000) / DAY);
 class Stop extends Error { constructor(code, status = 400) { super(code); this.code = code; this.status = status; } }
@@ -168,7 +170,31 @@ const API = {
     try { await del('moves'); } catch (e) { if (!/no such table/.test(e.message)) throw e; }
     await del('backups'); return { ok: true };
   },
+  // ---- 使われ方の集計 ----
+  // だれが送ったかは見ない・残さない。知らない鍵や大きすぎる数は捨てる。表をまだ作っていないときも、エラーにしない
+  async 'POST tally'(req, env, q, b) {
+    const today = dayOf(Date.now()), day = Math.floor(+b.day), c = b.c && typeof b.c === 'object' ? Object.entries(b.c) : []; if (!(day <= today && day > today - 15)) throw new Stop('day');
+    const ok = c.map(([k, n]) => [k, Math.floor(+n)]).filter(([k, n]) => TALLY.has(k) && n > 0).map(([k, n]) => [k, Math.min(n, k[0] === 'u' ? 1 : 1000)]); if (!ok.length) return { ok: true };
+    try { await env.DB.batch(ok.map(([k, n]) => env.DB.prepare('INSERT INTO counts (day, key, n) VALUES (?, ?, ?) ON CONFLICT (day, key) DO UPDATE SET n = n + excluded.n').bind(day, k, n))); } catch (e) { if (!/no such table/.test(e.message)) throw e; }
+    return { ok: true };
+  },
   // ---- 管理 (kanri.html) ----
+  // 使われ方: 今日の 1 問の参加者・種目・続き具合と、集計した数。記録の控えは、人数と大きさだけを数え、中身は読まない
+  async 'GET stats'(req, env, q) {
+    await admin(req, env); const day = dayOf(Date.now()), span = [7, 30, 90].includes(+q.get('span')) ? +q.get('span') : 30, from = day - span + 1, db = env.DB;
+    const [users, fav, evs, days, fresh, bk, total] = (await db.batch([
+      db.prepare('SELECT u.id user, u.name now, u.auto, u.hidden, u.blocked, u.created, count(DISTINCT t.day) days, max(t.day) last, count(t.id) n FROM users u LEFT JOIN tries t ON t.user = u.id GROUP BY u.id ORDER BY last DESC, days DESC LIMIT 500'),
+      db.prepare('SELECT user, ev, count(*) n FROM tries GROUP BY user, ev ORDER BY n DESC'),
+      db.prepare('SELECT ev, count(DISTINCT user) users, count(*) n, sum(CASE WHEN done = 0 AND day < ?2 THEN 1 ELSE 0 END) quit FROM tries WHERE day >= ?1 GROUP BY ev ORDER BY n DESC').bind(from, day),
+      db.prepare('SELECT day, count(DISTINCT user) users, count(*) n FROM tries WHERE day >= ? GROUP BY day').bind(from),
+      // 初めて参加した日ごとに、次の日と、7〜13 日後にも来た人数
+      db.prepare('SELECT f.d day, count(*) n, sum(EXISTS (SELECT 1 FROM tries t WHERE t.user = f.user AND t.day = f.d + 1)) d1, sum(EXISTS (SELECT 1 FROM tries t WHERE t.user = f.user AND t.day BETWEEN f.d + 7 AND f.d + 13)) w1 FROM (SELECT user, min(day) d FROM tries GROUP BY user) f WHERE f.d >= ? GROUP BY f.d').bind(from),
+      db.prepare('SELECT count(DISTINCT owner) users, count(*) devs, coalesce(sum(size), 0) size FROM backups'),
+      db.prepare('SELECT count(*) n FROM users')])).map(r => r.results);
+    const top = {}; for (const r of fav) (top[r.user] ||= []).length < 3 && top[r.user].push([r.ev, r.n]); for (const u of users) u.top = top[u.user] || [];
+    const some = async (sql, ...a) => { try { return (await db.prepare(sql).bind(...a).all()).results; } catch (e) { if (!/no such table/.test(e.message)) throw e; return []; } };
+    return { day, from, span, users, evs, days, fresh, total: total[0].n, backup: { ...bk[0], moves: (await some('SELECT coalesce(sum(size), 0) s FROM moves'))[0]?.s || 0 }, counts: (await some('SELECT day, key, n FROM counts WHERE day >= ?', from)).map(r => [r.day, r.key, r.n]) };
+  },
   async 'GET admin'(req, env) {
     await admin(req, env); const day = dayOf(Date.now());
     const [rep, usr, cnt, last] = await env.DB.batch([

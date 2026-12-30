@@ -28,3 +28,5 @@ CREATE INDEX IF NOT EXISTS backups_size ON backups (size);
 -- スマートキューブの 1 手ごとの記録の控え。owner と dev は backups と同じ。大きさの上限を分けるため、表も分ける
 CREATE TABLE IF NOT EXISTS moves (owner TEXT NOT NULL, dev TEXT NOT NULL, size INTEGER NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (owner, dev));
 CREATE INDEX IF NOT EXISTS moves_size ON moves (size);
+-- 使われ方の集計。日と鍵ごとの数だけで、だれの分かは残さない。鍵の意味は tally.js の頭に書いてある
+CREATE TABLE IF NOT EXISTS counts (day INTEGER NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, key)) WITHOUT ROWID;
