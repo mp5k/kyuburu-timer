@@ -10,8 +10,8 @@
   const now = () => performance.now();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const W = {
-    ja: { show: '計測の画面に出すもの', net: '展開図', live: 'キューブ', none: 'なし', off: '設定の「展開図」が「なし」なので、出ません。', tilt: '傾きも動かす', no: 'オフ', yes: 'オン', front: 'いまの向きを正面にする', fronted: '正面にしました', frontNote: '白を上、緑を自分に向けて押してください。', timing: '計測中も出す', aria: '手もとのキューブ' },
-    en: { show: 'Picture on the timer screen', net: 'Net', live: 'My cube', none: 'None', off: 'Hidden, because "Scramble picture" is off in Settings.', tilt: 'Follow the tilt', no: 'Off', yes: 'On', front: 'Use this as the front', fronted: 'Done', frontNote: 'Hold white on top and green towards you, then press.', timing: 'Also show while timing', aria: 'My cube' }
+    ja: { show: '計測の画面に出すもの', net: '展開図', live: 'キューブ', none: 'なし', off: '設定の「展開図」が「なし」なので、出ません。', tilt: '傾きも動かす', no: 'オフ', yes: 'オン', front: 'いまの向きを正面にする', fronted: '正面にしました', frontNote: 'スクランブルを回すと、自動で合います。ずれたときは、白を上、緑を自分に向けて押してください。', timing: '計測中も出す', aria: '手もとのキューブ' },
+    en: { show: 'Picture on the timer screen', net: 'Net', live: 'My cube', none: 'None', off: 'Hidden, because "Scramble picture" is off in Settings.', tilt: 'Follow the tilt', no: 'Off', yes: 'On', front: 'Use this as the front', fronted: 'Done', frontNote: 'Set automatically while you scramble. If it looks off, hold white on top and green towards you, then press.', timing: 'Also show while timing', aria: 'My cube' }
   };
   let A = null;
   const w = k => W[A.lang()][k];
@@ -72,6 +72,16 @@
     C.draw(ctx, shown, wd, h, { rot: matrix(tilting() ? mul(look, disp) : look), palette: [...A.stickers(), dim], anim: queue.length && prog > 0 ? { ...queue[0], t: prog < 0.5 ? 2 * prog * prog : 1 - 2 * (1 - prog) * (1 - prog) } : null });
     draws++;
   }
+  // 正面を自動で決める: スクランブルは白を上、緑を手前に持って回すので、合っている手の瞬間の傾きを集め、混ぜ終えたら、いちばん多い持ち方を正面にする
+  // FEW 本数の下限 / SAME 同じ持ち方とみなす角度 / 半分を超える手が同じ持ち方で、白がおおよそ上のときだけ。ボタンで決めたら、切るまで変えない
+  const FEW = 8, SAME = 30, GLIDE = 900;
+  let held = [], heldFor = null, byHand = false, glide = 0;
+  function usual(l) {
+    if (l.length < FEW) return null;
+    const near = l.map(q => l.filter(p => angle(p, q) < SAME)).reduce((a, b) => b.length > a.length ? b : a); if (near.length * 2 <= l.length) return null;
+    const q = unit(near.reduce((s, p) => s.map((v, i) => v + p[i] * (dot(p, near[0]) < 0 ? -1 : 1)), [0, 0, 0, 0]));
+    return 1 - 2 * (q[0] * q[0] + q[2] * q[2]) > 0.6 ? q : null;   // キューブの上が、どれだけ真上を向いているか
+  }
   // 回している途中の手を飛ばして、いまの形にそろえる
   function flush() { queue = []; prog = 0; shown = K.cur ? C.clone(K.cur) : null; }
   function step() {
@@ -83,7 +93,7 @@
       prog += calm.matches ? 1 : dt / (TURN / queue.length);
       while (prog >= 1 && queue.length) { C.turn(shown, queue.shift()); prog = queue.length ? prog - 1 : 0; }
     }
-    if (disp !== target) { disp = calm.matches ? target : slerp(disp, target, 1 - Math.exp(-dt / FOLLOW)); if (angle(disp, target) < NOISE) disp = target; }
+    if (disp !== target) { disp = calm.matches ? target : slerp(disp, target, 1 - Math.exp(-dt / (t < glide ? FOLLOW * 4 : FOLLOW))); if (angle(disp, target) < NOISE) disp = target; }
     if (!queue.length && shown && K.cur && K.keyOf(shown) !== K.keyOf(K.cur)) shown = C.clone(K.cur);
     draw();
     if (queue.length || disp !== target) raf = requestAnimationFrame(step);   // 変化がなければ描き続けない
@@ -141,7 +151,7 @@
     smView(i) { set({ view: ['net', 'live', 'none'][i] || 'live' }); A.renderModal(); },
     smTilt(i) { set({ tilt: !!i }); A.renderModal(); },
     smTiming(i) { set({ timing: !!i }); A.renderModal(); },
-    smFront(_, el) { if (latest) { front = conj(latest); target = disp = IDENT; } el.textContent = w('fronted'); }
+    smFront(_, el) { if (latest) { front = conj(latest); byHand = true; target = disp = IDENT; } el.textContent = w('fronted'); }
   };
   const seg = (act, cur, labels) => `<div class="seg">${labels.map((t, i) => `<button class="${cur === i ? 'on' : ''}" aria-pressed="${cur === i}" data-a="${act}" data-i="${i}">${t}</button>`).join('')}</div>`;
 
@@ -155,11 +165,19 @@
     init(a) { A = a; Object.assign(a.ACT, ACT); },
     on,
     attach(caps) { gyroCap = !!caps.gyroscope; flush(); },
-    reset() { gyroCap = false; latest = front = null; target = disp = IDENT; shown = null; queue = []; prog = 0; track = null; },
+    reset() { gyroCap = false; latest = front = null; target = disp = IDENT; shown = null; queue = []; prog = 0; track = null; held = []; heldFor = null; byHand = false; glide = 0; },
     moved(tok) {
       if (track) track.moves.push({ m: tok.m, k: tok.k, at: now() });
       if (shown) queue.push(tok); else flush();
       if (on()) kick();
+    },
+    // スクランブルの案内 g に沿って 1 手回した。外れた手は数えない
+    scrambled(g) {
+      const i = g.info; if (heldFor !== g || i && !i.done.size && i.half < 0) { held = []; heldFor = g; }
+      if (!i || !latest || byHand || !i.done.size && i.half < 0) return;
+      held.push(latest); if (i.done.size < g.n) return;
+      const q = usual(held); held = []; if (!q) return;
+      front = conj(q); target = mul(front, latest); glide = now() + GLIDE; if (tilting() && on()) kick();
     },
     synced() { flush(); if (on()) kick(); },
     gyro(e) {

@@ -10,13 +10,13 @@
   const center = p => mul(p.reduce((s, v) => add(s, v), [0, 0, 0]), 1 / p.length);
   const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
 
-  // ---- 種目 (tribox Contest と同じ 14 種目) ----
-  // mean: 3 回の平均で競う / noInsp: 下見なし / moves: タイムではなく手数
+  // ---- 種目 (tribox Contest と同じ 14 種目と、2027 年から公式になる FTO) ----
+  // mean: 3 回の平均で競う / noInsp: 下見なし / moves: タイムではなく手数 / solo: 今日の 1 問には出さない
   const EVENTS = [
     { id: '333', p: 'c3', ja: '3×3', en: '3×3' }, { id: '222', p: 'c2', ja: '2×2', en: '2×2' }, { id: '444', p: 'c4', ja: '4×4', en: '4×4' }, { id: '555', p: 'c5', ja: '5×5', en: '5×5' },
     { id: '666', p: 'c6', ja: '6×6', en: '6×6', mean: true }, { id: '777', p: 'c7', ja: '7×7', en: '7×7', mean: true },
     { id: '333oh', p: 'c3', ja: '片手', en: 'One-handed' }, { id: '333bf', p: 'c3', ja: '目隠し', en: 'Blindfolded', mean: true, noInsp: true }, { id: '333fm', p: 'c3', ja: '最少手数', en: 'Fewest moves', mean: true, noInsp: true, moves: true },
-    { id: 'minx', p: 'minx', ja: 'メガミンクス', en: 'Megaminx' }, { id: 'pyram', p: 'pyram', ja: 'ピラミンクス', en: 'Pyraminx' }, { id: 'skewb', p: 'skewb', ja: 'スキューブ', en: 'Skewb' }, { id: 'sq1', p: 'sq1', ja: 'スクエア1', en: 'Square-1' }, { id: 'clock', p: 'clock', ja: 'クロック', en: 'Clock' }
+    { id: 'minx', p: 'minx', ja: 'メガミンクス', en: 'Megaminx' }, { id: 'pyram', p: 'pyram', ja: 'ピラミンクス', en: 'Pyraminx' }, { id: 'skewb', p: 'skewb', ja: 'スキューブ', en: 'Skewb' }, { id: 'sq1', p: 'sq1', ja: 'スクエア1', en: 'Square-1' }, { id: 'fto', p: 'fto', ja: 'FTO', en: 'FTO', solo: true }, { id: 'clock', p: 'clock', ja: 'クロック', en: 'Clock' }
   ];
   const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 
@@ -35,6 +35,12 @@
       const ax = { U: mul(faces[3], -1), L: mul(faces[2], -1), R: mul(faces[1], -1), B: mul(faces[0], -1) }, moves = {};
       for (const k in ax) { moves[k] = { n: ax[k], d: 1 / 3, a: TAU / 3 }; moves[k.toLowerCase()] = { n: ax[k], d: 5 / 3, a: TAU / 3 }; }
       return { faces, cuts: Object.values(moves).map(m => [m.n, m.d]), moves, net: [{ root: 0, r: [1, 0, 0], u: unit(add([0, 1, 0], faces[0], -1 / 3)), kids: [[1, 0], [2, 0], [3, 0]] }] };
+    },
+    // 面が回る正八面体。4 つの面が集まる角が手前で、白が上・緑が下に見える持ち方 (大会の規則 12f)
+    fto() {
+      const a = sqrt(2 / 3), b = sqrt(1 / 3), four = z => [[0, a, z], [a, 0, z], [0, -a, z], [-a, 0, z]], [U, R, F, L] = four(b), [B, BR, D, BL] = four(-b), moves = {}, names = { U, R, F, L, B, BL, D, BR };
+      for (const k in names) moves[k] = { n: names[k], d: 1 / 3, a: TAU / 3 };
+      return { faces: Object.values(names), cuts: Object.values(moves).map(m => [m.n, m.d]), moves, halves: 4 };
     },
     minx() {
       const f = i => [2 / sqrt(5) * sin(i * TAU / 5), 1 / sqrt(5), 2 / sqrt(5) * cos(i * TAU / 5)], up = [0, 1, 0];
@@ -93,6 +99,7 @@
     for (const t of String(scr || '').replace(/[’`]/g, "'").split(/\s+/)) {
       let m;
       if (id === 'minx') { if ((m = /^([RD])(\+\+|--)$/.exec(t))) out.push([m[1] + '+', m[2] === '++' ? 1 : 4]); else if ((m = /^U(2?)('?)$/.exec(t))) out.push(['U', (m[1] ? 2 : 1) * (m[2] ? 4 : 1)]); }
+      else if (id === 'fto') { if ((m = /^(BL|BR|[URFLBD])('?)$/.exec(t))) out.push([m[1], m[2] ? 2 : 1]); }
       else if (id === 'pyram' || id === 'skewb') { if ((m = (id === 'pyram' ? /^([ULRBulrb])('?)$/ : /^([ULRB])('?)$/).exec(t))) out.push([m[1], m[2] ? 2 : 1]); }
       else if ((m = /^(\d?)([URFDLBurfdlb])(w?)(2?)('?)$/.exec(t))) { const n = +id[1], k = m[1] ? +m[1] : m[3] || m[2] > 'Z' ? 2 : 1; if (k < n) out.push([m[2].toUpperCase() + k, (m[4] ? 2 : 1) * (m[5] ? 3 : 1)]); }
     }
@@ -169,6 +176,7 @@
       case 'pyram': return [small('pyram'), ...['l', 'r', 'b', 'u'].map(k => pick(['', k, k + "'"]))].filter(Boolean).join(' ');
       case 'skewb': return small('skewb');
       case 'sq1': return sq1Scramble();
+      case 'fto': { const out = []; while (out.length < 30) { const k = pick(['U', 'R', 'F', 'L', 'B', 'BL', 'D', 'BR']); if (!out.length || out[out.length - 1][0] !== k) out.push([k, pick(['', "'"])]); } return out.map(m => m.join('')).join(' '); }
       case 'clock': return [...['UR', 'DR', 'DL', 'UL', 'U', 'R', 'D', 'L', 'ALL'].map(k => k + hand()), 'y2', ...['U', 'R', 'D', 'L', 'ALL'].map(k => k + hand())].join(' ');
       default: return root.Cube.scramble();
     }
@@ -209,12 +217,13 @@
 
   // ---- 描く ----
   // pal: キューブの色 [白, 赤, 緑, 黄, 橙, 青]
-  const colors = (id, pal) => id === 'pyram' ? [pal[2], pal[1], pal[5], pal[3]] : id === 'minx' ? [pal[0], pal[2], pal[1], pal[5], pal[3], '#9a62c4', '#85878f', '#a9d75c', pal[4], '#7ccbf0', '#f4e6a8', '#f29cc3'] : pal;
+  const colors = (id, pal) => id === 'pyram' ? [pal[2], pal[1], pal[5], pal[3]] : id === 'minx' ? [pal[0], pal[2], pal[1], pal[5], pal[3], '#9a62c4', '#85878f', '#a9d75c', pal[4], '#7ccbf0', '#f4e6a8', '#f29cc3'] : id === 'fto' ? [pal[0], pal[1], pal[2], '#9a62c4', pal[5], pal[4], pal[3], '#85878f'] : pal;
   const path = (ctx, pts) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); };
   // 展開: 面を、となりの面との境目を軸に倒して同じ平面に並べる
   function flat(P) {
     if (P.flat) return P.flat;
-    const groups = P.net.map(g => {
+    // halves: 手前の角のまわりの面と、裏の角のまわりの面を、それぞれ正面から見た正方形にする (公式の図と同じ並べ方)。面どうしは少し離す
+    const groups = P.halves ? [1, -1].map(z => P.st.map((s, i) => P.faces[s.f][2] * z > 0 && { i, pts: s.poly.map(v => { const n = P.faces[s.f]; return [(v[0] + n[0] * 0.09) * z, -v[1] - n[1] * 0.09]; }) }).filter(Boolean)) : P.net.map(g => {
       const T = { [g.root]: v => v };
       for (const [f, to] of g.kids) { const a = P.faces[f], b = P.faces[to], ax = unit(cross(a, b)), at = mul(add(a, b), 1 / (1 + dot(a, b))), ang = Math.acos(dot(a, b)), up = T[to]; T[f] = v => up(add(at, spin(add(v, at, -1), ax, ang))); }
       return P.st.map((s, i) => T[s.f] && { i, pts: s.poly.map(v => { const q = T[s.f](v); return [dot(q, g.r), -dot(q, g.u)]; }) }).filter(Boolean);
@@ -249,8 +258,10 @@
     for (const s of f.list) { path(ctx, shrink(s.pts.map(p => [x0 + p[0] * k, y0 + p[1] * k]), 0.9)); ctx.fillStyle = col[a[s.i]]; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 0.6; ctx.stroke(); }
   }
   // 立体で見るときの最初の向き。クロックは正面寄り
-  const view0 = ev => EV[ev].p === 'clock' ? { yaw: -24, pitch: 16 } : { yaw: -38, pitch: 28 };
-  const eye = o => { const cy = cos(o.yaw * TAU / 360), sy = sin(o.yaw * TAU / 360), cp = cos(o.pitch * TAU / 360), sp = sin(o.pitch * TAU / 360); return v => { const x = v[0] * cy + v[2] * sy, z = -v[0] * sy + v[2] * cy; return [x, v[1] * cp - z * sp, v[1] * sp + z * cp]; }; };
+  const view0 = ev => EV[ev].p === 'clock' ? { yaw: -24, pitch: 16 } : EV[ev].p === 'fto' ? { yaw: -16, pitch: 12 } : { yaw: -38, pitch: 28 };
+  // 小さな絵の向き。FTO は、角を上に立てると八面体だと分かりやすい
+  const viewIcon = ev => EV[ev].p === 'fto' ? { yaw: -28, pitch: 18, roll: 45 } : view0(ev);
+  const eye = o => { if (o.roll) { const c = cos(o.roll * TAU / 360), s = sin(o.roll * TAU / 360), v = eye({ yaw: o.yaw, pitch: o.pitch }); return p => v([p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]); } const cy = cos(o.yaw * TAU / 360), sy = sin(o.yaw * TAU / 360), cp = cos(o.pitch * TAU / 360), sp = sin(o.pitch * TAU / 360); return v => { const x = v[0] * cy + v[2] * sy, z = -v[0] * sy + v[2] * cy; return [x, v[1] * cp - z * sp, v[1] * sp + z * cp]; }; };
   // 練習の再生に使う: 手順を読む・崩した状態を作る・1 手まわす。状態は solidState と同じ色の並び
   function engine(id) {
     const P = solid(id);
@@ -381,6 +392,6 @@
     ctx.save(); ctx.transform(X[0] * see, -X[1] * see, -Y[0], Y[1], cx, cy); clockFace(ctx, a.slice(see > 0 ? 0 : 9, see > 0 ? 9 : 18), (see > 0) === front, size, o.palette); ctx.restore();
   }
 
-  const api = { EVENTS, EV, scramble, ratio, square, drawNet, draw3d, view0, sq1Solid, solid, solidState, sq1State, clockState, RIM, read, engine };
+  const api = { EVENTS, EV, scramble, ratio, square, drawNet, draw3d, view0, viewIcon, eye, sq1Solid, solid, solidState, sq1State, clockState, RIM, read, engine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Puzzles = api;
 })(typeof window !== 'undefined' ? window : globalThis);

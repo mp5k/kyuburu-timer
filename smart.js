@@ -275,7 +275,7 @@
     const g = ensure();
     if (!seen && canStart() && isReady(g)) { const start = C.clone(cur); turn(); return begin(e, tok, start); }
     A.R.sweep = 0; A.R.lap = null;   // 次を回し始めたら、そろった直後の動きはすぐ終える
-    turn(); if (!seen) { evaluate(tok); if (Drill()) Drill().moved(e, tok); }
+    turn(); if (!seen) { evaluate(tok); if (View()) View().scrambled(g); if (Drill()) Drill().moved(e, tok); }
     if (inModal('cube')) draw(); else A.tick();
   }
   function onBattery(level) {

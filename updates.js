@@ -7,6 +7,14 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2026-12-30d', ja: ['FTO（面が回る正八面体）を計れるようになりました', [
+      '2027 年 1 月から大会の公式種目になる FTO を足しました。計測の画面の種目から選べます',
+      'スクランブルは大会と同じ考え方で、でたらめな状態を選んでから作ります。手前の 4 面と裏の 4 面の図が出て、押すと立体で見られます',
+      'ジャイロのあるスマートキューブは、スクランブルを回す間の持ち方から、画面のキューブの正面が自動で合うようになりました']],
+      en: ['FTO is here', [
+      'The Face Turning Octahedron, an official WCA event from January 2027, is now in the event list on the timer screen',
+      'Scrambles are made the way competitions do it: pick a random state, then find the moves. The picture shows the four front faces and the four back faces, and a tap opens it in 3D',
+      'With a gyro smart cube, the cube on screen now lines itself up from the way you hold it while scrambling']] },
     { id: '2026-12-30c', ja: ['設定の画面を整理しました', [
       '長かった設定を 1 画面にまとめ、細かい項目は「計測のしかた」「スクランブルと展開図」「記録の控えと読み込み」「ことばと飾り」に分けました',
       'テーマを選ぶと、上の小窓にその景色が出ます。計測の画面に戻らなくても、見比べながら選べます',

@@ -209,6 +209,99 @@
   const VIEWS = (() => { const all = [[0, 1, 2, 3, 4, 5]], seen = new Set([all[0].join()]); for (const v of all) for (const s of SPIN) { const n = v.map(x => s[x]); if (!seen.has(n.join())) { seen.add(n.join()); all.push(n); } } return all; })();
   const four = line => fourMoves(line, VIEWS[rnd(24)], rnd(2) === 1);
 
-  const api = { four, fourMoves, VIEWS, SYM, three, cubeInit, cubeRandom, cubeSolve, turn3, word, sq1, sqRandom, sqSolve, sqInit };
+  // ---- FTO (面が回る正八面体) ----
+  // 面は符号の 3 つ組、頂点は軸の両端。手前の頂点は z。面を 1 つおきに 2 組 (U F BR BL / R L B D) に分けると、あとの組だけを回す間は、
+  // 辺は自分の面の中を回るだけ、角はとなりの三角 2 枚と一緒に動く。そこで 1. D の面の辺と三角 2. 残りの面の辺と三角、角と三角の組 3. あとの組だけで仕上げ、の順に解く
+  const FTO_NAMES = ['U', 'F', 'BR', 'BL', 'R', 'L', 'B', 'D'], FTO_FACES = [[1, 1, 1], [-1, -1, 1], [1, -1, -1], [-1, 1, -1], [1, -1, 1], [-1, 1, 1], [1, 1, -1], [-1, -1, -1]];
+  let FT = null;
+  function ftoInit() {
+    if (FT) return FT;
+    const F = FTO_FACES, V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    // 面 f の先から見て時計回りに 120 度
+    const rot = (f, v) => { const n = F[f], u = v.map((x, i) => x * n[i]), w = f < 4 ? [u[1], u[2], u[0]] : [u[2], u[0], u[1]]; return w.map((x, i) => x * n[i]); };
+    const same = (a, b) => a.every((x, i) => x === b[i]), at = v => V.findIndex(q => same(q, v)), face = v => F.findIndex(q => same(q, v));
+    const edges = [], tri = [[], []];   // 辺 [あとの組の面, はじめの組の面]。三角 [面, 近い頂点]
+    for (let f = 4; f < 8; f++) for (let g = 0; g < 4; g++) if (dot(F[f], F[g]) === 1) edges.push([f, g]);
+    F.forEach((n, f) => V.forEach((v, i) => { if (dot(n, v) === 1) tri[f >> 2].push([f, i]); }));
+    // 行き先の表。m = 面 * 2 + (0 時計回り / 1 反時計回り)
+    const both = one => F.flatMap((_, f) => { const p = one(f), q = p.map((_, i) => p.indexOf(i)); return [p, q]; });
+    const find = (l, a, b) => l.findIndex(p => p[0] === a && p[1] === b);
+    const cp = both(f => V.map((v, i) => dot(F[f], v) === 1 ? at(rot(f, v)) : i));
+    const ref = V.map(v => F.findIndex(n => dot(n, v) === 1)), flip = F.map((_, f) => V.map((v, i) => dot(F[f], v) === 1 && face(rot(f, F[ref[i]])) !== ref[at(rot(f, v))] ? 1 : 0));
+    const ep = both(f => edges.map(([a, b], i) => a === f || b === f ? find(edges, ...[face(rot(f, F[a])), face(rot(f, F[b]))].sort((x, y) => y - x)) : i));
+    const tp = tri.map(l => both(f => l.map(([a, v], i) => dot(F[f], V[v]) === 1 && dot(F[f], F[a]) > 0 ? find(l, face(rot(f, F[a])), at(rot(f, V[v]))) : i)));
+    const move = (a, p) => { const b = a.slice(); for (let i = 0; i < a.length; i++) b[p[i]] = a[i]; return b; };
+    const turnC = (a, m) => { const f = m >> 1, b = a.slice(); for (let i = 0; i < 6; i++) { const j = cp[m][i]; b[j] = a[i] ^ flip[f][m & 1 ? j : i]; } return b; };   // 値 = 駒 * 2 + 向き
+    // start から届く形に番号をふる。next[番号 * 16 + 手]
+    const ALL = [...Array(16).keys()], LATE = ALL.slice(8), MID = [0, 1, ...LATE];
+    function walk(start, step, ms) {
+      const key = a => String.fromCharCode(...a), idx = new Map([[key(start), 0]]), list = [start], next = [];
+      for (let i = 0; i < list.length; i++) for (const m of ms) { const b = step(list[i], m), k = key(b); let j = idx.get(k); if (j === undefined) { idx.set(k, j = list.length); list.push(b); } next[i * 16 + m] = j; }
+      return { list, next: Int32Array.from({ length: list.length * 16 }, (_, i) => next[i] ?? -1), of: a => idx.get(key(a)) };
+    }
+    const kinds = tri.map(l => l.map(t => t[0])), home = edges.map((_, i) => i);
+    // 辺は、同じ面の 3 つを順ぐりに読み替えたものを同じ形とみなす。from より前の駒は 12 (どれでもよい)
+    const canon = (a, from) => { const s = Array(4).fill(-1); return a.map((v, i) => { if (v < from || v === 12) return 12; const k = v / 3 | 0; if (s[k] < 0) s[k] = v % 3; return k * 3 + (v - s[k] + 3) % 3; }); };
+    // 順ぐりの並びが、面を時計回りに回したときの並びと同じ向きになるように、駒の番号をふり直す
+    const label = Array(12); for (let f = 4; f < 8; f++) { let i = edges.findIndex(e => e[0] === f); for (let n = 0; n < 3; n++) { label[i] = (f - 4) * 3 + n; i = ep[f * 2][i]; } }
+    const C = walk([0, 2, 4, 6, 8, 10], turnC, ALL), P = walk(kinds[0].map(k => +(k === 0)), (a, m) => move(a, tp[0][m]), ALL);
+    const E1 = walk(canon(label, 9), (a, m) => canon(move(a, ep[m]), 9), ALL), T1 = walk(kinds[1].map(k => +(k === 7)), (a, m) => move(a, tp[1][m]), ALL);
+    const E2 = walk(canon(label, 0), (a, m) => canon(move(a, ep[m]), 0), MID), T2 = walk(kinds[1], (a, m) => move(a, tp[1][m]), MID), E3 = walk(label, (a, m) => move(a, ep[m]), LATE);
+    // 2 つの番号の組の、goals からの残り手数
+    function table(A, B, goals, ms) {
+      const n = B.list.length, d = new Uint8Array(A.list.length * n).fill(99), q = new Int32Array(d.length); let end = 0;
+      for (const g of goals) if (d[g] === 99) { d[g] = 0; q[end++] = g; }
+      for (let i = 0; i < end; i++) { const a = q[i] / n | 0, b = q[i] % n; for (const m of ms) { const j = A.next[a * 16 + m] * n + B.next[b * 16 + m]; if (d[j] === 99) { d[j] = d[q[i]] + 1; q[end++] = j; } } }
+      return d;
+    }
+    const nP = P.list.length, first = table(E1, T1, [0], ALL), second = table(E2, T2, [0], MID), last = table(C, E3, [0], LATE);
+    // 角と、ある 1 色の三角 3 枚。あとの組だけで届く形のどれかまでの手数
+    const pair = [0, 1, 2, 3].map(k => {
+      const p0 = P.of(kinds[0].map(v => +(v === k))), seen = new Set([p0]), goals = [p0]; for (let i = 0; i < goals.length; i++) { const c = goals[i] / nP | 0, p = goals[i] % nP; for (const m of LATE) { const j = C.next[c * 16 + m] * nP + P.next[p * 16 + m]; if (!seen.has(j)) { seen.add(j); goals.push(j); } } }
+      return table(C, P, goals, MID);
+    });
+    return FT = { edges, kinds, label, move, ep, tp, canon, C, P, E1, T1, E2, T2, E3, first, second, last, pair, ALL, LATE, MID };
+  }
+  // でたらめな状態。角は届く形から、辺は偶数回の入れ替えだけ、三角は並べ放題
+  function ftoRandom() {
+    const X = ftoInit(), mix = l => { const a = l.slice(); let odd = 0; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); if (j !== i) { [a[i], a[j]] = [a[j], a[i]]; odd ^= 1; } } return [a, odd]; };
+    const [e, odd] = mix(X.label); if (odd) [e[0], e[1]] = [e[1], e[0]];
+    return { c: rnd(X.C.list.length), e, t: X.kinds.map(k => mix(k)[0]) };
+  }
+  const ftoTurn = (X, s, m) => ({ c: X.C.next[s.c * 16 + m], e: X.move(s.e, X.ep[m]), t: s.t.map((t, i) => X.move(t, X.tp[i][m])) });
+  function ftoSolve(s) {
+    const X = ftoInit(), { C, P, E1, T1, E2, T2, E3, first, second, last, pair, ALL, MID, LATE } = X, nT1 = T1.list.length, nT2 = T2.list.length, nP = P.list.length, nE3 = E3.list.length, run = [];
+    // 向かいの面 (0-7、1-5、2-4…) は順番を問わないので、片方の順だけ試す
+    const OPP = FTO_FACES.map(f => FTO_FACES.findIndex(g => g.every((v, i) => v === -f[i]))), skip = (m, prev) => prev >= 0 && (m >> 1 === prev || OPP[m >> 1] === prev && prev > (m >> 1));
+    const starts = [];
+    const one = (e, t, left, prev) => {
+      if (first[e * nT1 + t] > left) return;
+      if (!left) { starts.push(run.slice()); return; }
+      for (const m of ALL) { if (skip(m, prev)) continue; run.push(m); one(E1.next[e * 16 + m], T1.next[t * 16 + m], left - 1, m >> 1); run.pop(); }
+    };
+    const e1 = E1.of(X.canon(s.e, 9)), t1 = T1.of(s.t[1].map(k => +(k === 7)));
+    for (let n = 0; starts.length < 400; n++) one(e1, t1, n, -1);
+    const cand = starts.map(l => { const q = l.reduce((a, m) => ftoTurn(X, a, m), s); return { l, q, a: E2.of(X.canon(q.e, 0)) * nT2 + T2.of(q.t[1]), p: [0, 1, 2, 3].map(k => P.of(q.t[0].map(v => +(v === k)))) }; });
+    const two = (c, a, p0, p1, p2, p3, left, prev) => {
+      if (second[a] > left || pair[0][c * nP + p0] > left || pair[1][c * nP + p1] > left || pair[2][c * nP + p2] > left || pair[3][c * nP + p3] > left) return false;
+      if (!left) return true;
+      const e = a / nT2 | 0, t = a % nT2;
+      for (const m of MID) { if (skip(m, prev)) continue; run.push(m); if (two(C.next[c * 16 + m], E2.next[e * 16 + m] * nT2 + T2.next[t * 16 + m], P.next[p0 * 16 + m], P.next[p1 * 16 + m], P.next[p2 * 16 + m], P.next[p3 * 16 + m], left - 1, m >> 1)) return true; run.pop(); }
+      return false;
+    };
+    for (let n = 0; ; n++) for (const v of cand) {
+      if (v.l.length > n) continue; run.length = 0;
+      if (!two(v.q.c, v.a, ...v.p, n - v.l.length, v.l.length ? v.l[v.l.length - 1] >> 1 : -1)) continue;
+      const out = [...v.l, ...run], end = run.reduce((a, m) => ftoTurn(X, a, m), v.q); let c = end.c, e = E3.of(end.e), left;
+      while ((left = last[c * nE3 + e])) { const m = LATE.find(m => last[C.next[c * 16 + m] * nE3 + E3.next[e * 16 + m]] === left - 1); out.push(m); c = C.next[c * 16 + m]; e = E3.next[e * 16 + m]; }
+      return out;
+    }
+  }
+  const ftoWord = l => l.map(m => FTO_NAMES[m >> 1] + (m & 1 ? "'" : '')).join(' ');
+  // 同じ面が続いたら 1 手にまとめる
+  const ftoTidy = l => l.reduce((o, m) => { const p = o[o.length - 1]; if (p === undefined || p >> 1 !== m >> 1) o.push(m); else { o.pop(); if (p === m) o.push(m ^ 1); } return o; }, []);
+  function fto() { for (;;) { const l = ftoTidy(ftoSolve(ftoRandom())); if (l.length > 1) return ftoWord(l.reverse().map(m => m ^ 1)); } }
+
+  const api = { fto, ftoInit, ftoRandom, ftoSolve, ftoTurn, ftoWord, four, fourMoves, VIEWS, SYM, three, cubeInit, cubeRandom, cubeSolve, turn3, word, sq1, sqRandom, sqSolve, sqInit };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Solver = api;
 })(typeof window !== 'undefined' ? window : globalThis);

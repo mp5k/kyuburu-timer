@@ -8,6 +8,7 @@ const make = {
   '333bf': () => { const a = pick(['', 'Rw', "Rw'", 'Rw2', 'Fw', "Fw'"]), b = pick(['', 'Uw', "Uw'", 'Uw2']); return [Solver.three(-1, a ? (a[0] === 'R' ? 1 : 2) : b ? 0 : -1), a, b].filter(Boolean).join(' '); },
   '333fm': () => `R' U' F ${Solver.three(2, 1)} R' U' F`,
   sq1: () => Solver.sq1(),
+  fto: () => Solver.fto(),
   444: async () => {
     if (!four) { const r = await fetch('four.txt'); if (!r.ok) throw Error('four'); four = (await r.text()).trim().split('\n'); }
     return Solver.four(pick(four));

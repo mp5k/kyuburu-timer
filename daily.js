@@ -30,6 +30,7 @@
   const t = (k, ...a) => { const v = X[A.lang()][k]; return typeof v === 'function' ? v(...a) : v; }, esc = s => A.esc(s);
   const FIRST = 20812;   // 始めた日 (2026-12-25)。これより前には遡らない
   const today = () => Math.floor((Date.now() + 32400000) / 86400000);
+  const EVS = () => Puzzles.EVENTS.filter(e => !e.solo);
   const evN = id => Puzzles.EV[id][A.lang()], time = (id, x) => x.pen === 2 ? 'DNF' : id === '333fm' ? t('mv', x.t) : A.fmtT((x.t + (x.pen === 1 ? 2000 : 0)) / 1000) + (x.pen === 1 ? '+' : '');
   const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
   // 引き継ぎコード: 合言葉 (16 進 32 桁) を、まちがえにくい英数字 26 文字にしたもの。0 と O、1 と I・L は同じに読む
@@ -79,8 +80,8 @@
     else if (!info && me.name) h += `<div class="card row"><div class="grow"><b>${esc(me.name)}</b></div><button class="pill" disabled>${t('change')}</button></div>`;   // 届くまでの間も場所を取っておき、一覧がずれないようにする
     if (me.pend) h += `<button class="btn main" data-a="dSendOpen">${t('pend')}</button>`;
     const src = back ? past() : info;
-    if (src) { const top = Puzzles.EVENTS.map(e => [e.id, src.n[e.id] || 0]).sort((a, b) => b[1] - a[1]), free = top.filter(x => !x[1]).length; h += `<div class="small muted">${[top[0][1] ? esc(t('hot', evN(top[0][0]), top[0][1])) : back ? t('noneY') : '', free && !back ? t('free', free) : ''].filter(Boolean).join(' ・ ')}</div>`; } else h += '<div class="small muted">&nbsp;</div>';
-    h += `<div class="evs">${Puzzles.EVENTS.map(e => `<button class="${e.id === ev ? 'on' : ''}" data-a="dEv" data-v="${e.id}"><canvas data-ev="${e.id}"></canvas><b>${esc(evN(e.id))}</b><span>${state(e.id)}</span></button>`).join('')}</div>`;
+    if (src) { const top = EVS().map(e => [e.id, src.n[e.id] || 0]).sort((a, b) => b[1] - a[1]), free = top.filter(x => !x[1]).length; h += `<div class="small muted">${[top[0][1] ? esc(t('hot', evN(top[0][0]), top[0][1])) : back ? t('noneY') : '', free && !back ? t('free', free) : ''].filter(Boolean).join(' ・ ')}</div>`; } else h += '<div class="small muted">&nbsp;</div>';
+    h += `<div class="evs">${EVS().map(e => `<button class="${e.id === ev ? 'on' : ''}" data-a="dEv" data-v="${e.id}"><canvas data-ev="${e.id}"></canvas><b>${esc(evN(e.id))}</b><span>${state(e.id)}</span></button>`).join('')}</div>`;
     h += `<div class="row"><div class="h grow">${esc(evN(ev))}</div><div class="dnav"><button data-a="dDay" data-i="1" aria-label="${t('older')}" ${dayAt() <= FIRST ? 'disabled' : ''}>‹</button><button class="dlab" data-a="dCal" aria-label="${dayName()} ${t('pickDay')}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 4.5h12v9H2zM2 7h12M5 2.5v3M11 2.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>${dayName()}</span></button><button data-a="dDay" data-i="-1" aria-label="${t('newer')}" ${back ? '' : 'disabled'}>›</button></div></div>`;
     if (msg) return h + `<div class="card" style="text-align:center"><p class="small muted">${esc(msg)}</p><button class="btn soft" data-a="dLoad">${t('retry')}</button></div></div>`;
     if (!back && !(m && m.done) && info) h += m && m.left <= 0 ? `<div class="card small muted">${t('lateNote')}</div>` : `<button class="btn main" data-a="dStart">${m ? t('goOn') : t('go')}</button>`;

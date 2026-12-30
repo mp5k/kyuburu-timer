@@ -41,8 +41,8 @@
   }
 
   // ---- csTimer ----
-  const TYPE = [[/^333oh/, '333oh'], [/^(333ni|333bld|r3ni|nocache_333bld)/, '333bf'], [/^333fm/, '333fm'], [/^222/, '222'], [/^444/, '444'], [/^555/, '555'], [/^666/, '666'], [/^777/, '777'], [/^(mgm|minx)/, 'minx'], [/^pyr/, 'pyram'], [/^skb/, 'skewb'], [/^(sq|sq1)/, 'sq1'], [/^clk/, 'clock']];
-  const NAME = [[/one.?hand|\boh\b|片手/i, '333oh'], [/\bbld\b|blind|目隠/i, '333bf'], [/\bfmc?\b|最少/i, '333fm'], [/mega|メガ/i, 'minx'], [/pyra|ピラ/i, 'pyram'], [/skewb|スキューブ/i, 'skewb'], [/sq(uare)?[- ]?1|スクエア/i, 'sq1'], [/clock|クロック/i, 'clock'], [/([2-7])\s*[x×]\s*\1/i, m => ({ 2: '222', 3: '333', 4: '444', 5: '555', 6: '666', 7: '777' })[m[1]]]];
+  const TYPE = [[/^333oh/, '333oh'], [/^(333ni|333bld|r3ni|nocache_333bld)/, '333bf'], [/^333fm/, '333fm'], [/^222/, '222'], [/^444/, '444'], [/^555/, '555'], [/^666/, '666'], [/^777/, '777'], [/^(mgm|minx)/, 'minx'], [/^pyr/, 'pyram'], [/^skb/, 'skewb'], [/^(sq|sq1)/, 'sq1'], [/^clk/, 'clock'], [/^fto/, 'fto']];
+  const NAME = [[/one.?hand|\boh\b|片手/i, '333oh'], [/\bbld\b|blind|目隠/i, '333bf'], [/\bfmc?\b|最少/i, '333fm'], [/mega|メガ/i, 'minx'], [/pyra|ピラ/i, 'pyram'], [/skewb|スキューブ/i, 'skewb'], [/sq(uare)?[- ]?1|スクエア/i, 'sq1'], [/clock|クロック/i, 'clock'], [/\bfto\b|octahedron/i, 'fto'], [/([2-7])\s*[x×]\s*\1/i, m => ({ 2: '222', 3: '333', 4: '444', 5: '555', 6: '666', 7: '777' })[m[1]]]];
   function guess(type, name) {
     for (const [re, ev] of TYPE) if (re.test(type || '')) return ev;
     if (!type || type === '333') for (const [re, ev] of NAME) { const m = re.exec(name); if (m) return typeof ev === 'function' ? ev(m) : ev; }
@@ -72,7 +72,7 @@
     return out;
   }
   // ---- LastCube X・Twisty Timer のバックアップ (; で区切った CSV) ----
-  const PUZ = { 333: '333', 222: '222', 444: '444', 555: '555', 666: '666', 777: '777', mega: 'minx', megaminx: 'minx', pyra: 'pyram', pyraminx: 'pyram', skewb: 'skewb', sq1: 'sq1', square1: 'sq1', clock: 'clock', rubiksclock: 'clock' };
+  const PUZ = { 333: '333', 222: '222', 444: '444', 555: '555', 666: '666', 777: '777', mega: 'minx', megaminx: 'minx', pyra: 'pyram', pyraminx: 'pyram', skewb: 'skewb', sq1: 'sq1', square1: 'sq1', clock: 'clock', rubiksclock: 'clock', fto: 'fto' };
   function cells(text) {
     const sep = /;/.test(text.slice(0, text.search(/\n|$/))) ? ';' : ',', rows = []; let row = [], v = '', q = false;
     for (let i = 0; i < text.length; i++) {

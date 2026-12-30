@@ -47,7 +47,7 @@
       });
     }
   }
-  const SKIN = { pyram: [0.0163, 0.054, 0.141], skewb: [0.0107, 0.05, 0.114], minx: [0.0068, 0.022, 0.062], sq1: [0.01, 0.037, 0.1] };
+  const SKIN = { pyram: [0.0163, 0.054, 0.141], skewb: [0.0107, 0.05, 0.114], minx: [0.0068, 0.022, 0.062], sq1: [0.01, 0.037, 0.1], fto: [0.0105, 0.045, 0.1] };
   function solidMesh(id) {
     const P = root.Puzzles.solid(id), n = id[0] === 'c' ? +id[1] : 0, s = n ? [0.0162 / sqrt(n), 0.11 / n, 0.34 / n] : SKIN[id], o = { gap: s[0], ins: s[1], rad: s[2], seg: n > 4 ? 3 : 4, box: n }, B = bag();
     let ps = [];
@@ -147,7 +147,7 @@ gl_FragColor=vec4(pow(min(C,1.),vec3(1./2.2)),1.);}`;
     gl.vertexAttribPointer(loc.c, 3, gl.UNSIGNED_BYTE, true, 4, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); ['p', 'n', 'q'].forEach((k, i) => gl.vertexAttribPointer(loc[k], 3, gl.FLOAT, false, 36, i * 12));
     const cy = cos(o.yaw * PI / 180), sy = sin(o.yaw * PI / 180), cp = cos(o.pitch * PI / 180), sp = sin(o.pitch * PI / 180), D = R * 4.6;
-    gl.uniformMatrix3fv(loc.uV, false, o.rot || [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
+    gl.uniformMatrix3fv(loc.uV, false, o.rot || (o.roll ? [[1, 0, 0], [0, 1, 0], [0, 0, 1]].flatMap(root.Puzzles.eye(o)) : 0) || [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
     gl.uniform3fv(loc.uax, anim ? anim.ax : [0, 1, 0]); gl.uniform4f(loc.uan, anim ? cos(anim.a) : 1, anim ? sin(anim.a) : 0, anim ? anim.lo : 9, anim ? anim.hi : 9);
     gl.uniform4f(loc.uS, 2 * size / w, 2 * size / h, D, R * 1.2); gl.uniform2f(loc.uO, 0, -2 * oy / h); gl.uniform1f(loc.uD, D);
     gl.viewport(0, cv.height - H, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, m.n);
@@ -174,7 +174,7 @@ gl_FragColor=vec4(pow(min(C,1.),vec3(1./2.2)),1.);}`;
   const kept = new Map(), wait = new Map(); let idle = 0;
   const later = f => root.requestIdleCallback ? root.requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 30);
   function icon(cv, ctx, w, h, ev, pal) {
-    const Z = root.Puzzles, key = [Z.EV[ev].p, cv.width, cv.height, pal].join('|'), o = { ...Z.view0(ev), palette: pal }, got = kept.get(key);
+    const Z = root.Puzzles, key = [Z.EV[ev].p, cv.width, cv.height, pal].join('|'), o = { ...Z.viewIcon(ev), palette: pal }, got = kept.get(key);
     const put = c => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(c, 0, 0); ctx.restore(); };
     wait.delete(cv); if (got) return put(got);
     Z.draw3d(ctx, ev, '', w, h, { ...o, flat: true }); if (dead || !cv.width) return;
