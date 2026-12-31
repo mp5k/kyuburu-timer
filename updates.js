@@ -9,10 +9,12 @@ window.UPDATES = {
   done: [
     { id: '2026-12-31', ja: ['はじめての方への案内', [
       'スクランブルの読み方、計り方、画面の言葉を 1 枚にまとめました。記号を押すと、キューブが実際に動きます。記録が少ないうちは計測の画面から、あとは設定から開けます',
-      '今日の 1 問の一覧を、すっきりさせました']],
+      '今日の 1 問の一覧を、すっきりさせました',
+      '1 月 7 日まで、グラフの「推移」に ao108 を出します。12 月 31 日からの記録だけで数えます。煩悩ソルブにどうぞ']],
       en: ['A guide for newcomers', [
       'One page on reading the scramble, timing a solve and the words on the screen. Press a letter to see the cube turn. It opens from the timer while you have only a few solves, and always from Settings',
-      'A cleaner list in the Daily']] },
+      'A cleaner list in the Daily',
+      'Until January 7, the trend screen also shows ao108, counting solves since December 31. It is for a Japanese New Year challenge of 108 solves']] },
     { id: '2026-12-30f', ja: ['ao50・ao100 と、分析の画面の手直し', [
       'グラフの「推移」に、ao5・ao12・ao50・ao100 の今と最高を出すようにしました。ao50 は 3 回、ao100 は 5 回ずつ、速いほうと遅いほうを除いて平均します',
       'iPhone で、分析の画面の再生やクロスの手順を押すと、画面が上に戻ってしまうのを直しました',

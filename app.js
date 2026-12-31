@@ -89,10 +89,10 @@
   }
   // i 番目 (0 がいちばん新しい) の時点での、直近 n 回の平均
   const aoAt = (n, i) => i + n > S.times.length ? null : ao(n, S.times.slice(i, i + n));
-  function bestAo(n) {
+  function bestAo(n, list = S.times) {
     let b = null; if (n > 3) {
       // 並べた窓を 1 回ずつずらす (毎回並べ直すと、記録が多いとき ao100 で遅い)
-      const v = S.times.map(eff), w = v.slice(0, n).sort((p, q) => p - q), at = x => { let l = 0, r = w.length; while (l < r) { const m = (l + r) >> 1; if (w[m] < x) l = m + 1; else r = m; } return l; };
+      const v = list.map(eff), w = v.slice(0, n).sort((p, q) => p - q), at = x => { let l = 0, r = w.length; while (l < r) { const m = (l + r) >> 1; if (w[m] < x) l = m + 1; else r = m; } return l; };
       for (let i = n; i <= v.length; i++) { const a = aoOf(w); if (isFinite(a) && (b == null || a < b)) b = a; if (i < v.length) { w.splice(at(v[i - n]), 1); w.splice(at(v[i]), 0, v[i]); } }
       return b;
     }
@@ -490,10 +490,16 @@
         <div class="lg small muted"><span><b style="background:var(--blue)"></b>${L.lgAvg(span(n))}</span><span><b class="v"></b>${L.lgBar}</span><span><b class="d"></b>${L.pb}</span></div></div>`;
   }
   // 直近の平均と、その最高。回数が足りない行は出さない
+  // 年末年始 (12/31〜1/7) だけ、その間に計った分から 108 回の平均も出す (煩悩ソルブ)。届くまでは進みを出す。期間の外なら null
+  function joya() {
+    const d = new Date(), k = (d.getMonth() + 1) * 100 + d.getDate(); if (k !== 1231 && k > 107) return null;
+    const y = d.getFullYear() - (k === 1231 ? 0 : 1), a = new Date(y, 11, 31) / 1000, b = new Date(y + 1, 0, 8) / 1000; return S.times.filter(x => x.at >= a && x.at < b);
+  }
   function aoCard() {
     const l = [n1(), 12, 50, 100].filter(k => S.times.length >= k); if (!l.length) return '';
-    const row = k => { const c = ao(k), b = bestAo(k); return `<span>${aoName(k)}</span><i${b != null && c === b ? ' class="hi"' : ''}>${fmt(c)}</i><i>${fmt(b)}</i>`; };
-    return `<div class="card aocard"><div class="label">${gx().aos}</div><div class="aotable"><span></span><b>${T('cur')}</b><b>${T('best')}</b>${l.map(row).join('')}</div></div>`;
+    const row = (k, t) => { const c = ao(k, t), b = bestAo(k, t); return `<span>${aoName(k)}</span><i${b != null && c === b ? ' class="hi"' : ''}>${fmt(c)}</i><i>${fmt(b)}</i>`; };
+    const j = joya(), jr = !j || !j.length ? '' : j.length < 108 ? `<span>ao108</span><i>${j.length} / 108</i><i>—</i>` : row(108, j);
+    return `<div class="card aocard"><div class="label">${gx().aos}</div><div class="aotable"><span></span><b>${T('cur')}</b><b>${T('best')}</b>${l.map(k => row(k)).join('')}${jr}</div></div>`;
   }
   // 区切り: 目標があればその秒数。なければ、最近の半分以上で切れている、きりのいい秒数
   function cut(v) {
