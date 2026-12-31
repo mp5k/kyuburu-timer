@@ -292,10 +292,11 @@
     gone(); m.classList.add('on');
     // どの画面も、上に題名と ✕ の帯を固定する。長い画面を下まで送らなくても閉じられる
     const k = U.modal && U.modal.type, sub = setSub() && U.set, side = sub ? [`<button class="x setback" data-a="setBack" aria-label="${lang() === 'ja' ? '設定に戻る' : 'Back to settings'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>`, ''] : k && Smart.side(k);
-    m.innerHTML = k ? `<div class="mtop${side ? ' stp-top' : ''}">${side ? side[0] : ''}<div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: sub ? setName(sub) : T('settings'), news: nt('t'), card: T('card'), sess: T('event'), kits: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${side ? side[1] : ''}${k === 'case' ? backBtn() : ''}${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, card: mCard, sess: mSess, kits: mKits, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
+    m.innerHTML = k ? `<div class="mtop${side ? ' stp-top' : ''}">${side ? side[0] : ''}<div class="h">${esc(Daily.titles[k] ? Daily.titles[k]() : Smart.titles[k] ? Smart.titles[k]() : { scr: T('scramble'), time: T('record'), settings: sub ? setName(sub) : T('settings'), news: nt('t'), guide: gt('t'), card: T('card'), sess: T('event'), kits: T('event'), fm: evName(), case: k === 'case' ? gname(cases()[U.pcase[U.pstep]].n) : '' }[k])}</div>${side ? side[1] : ''}${k === 'case' ? backBtn() : ''}${k === 'fm' ? '<span class="mono small" id="fmclock"></span>' : ''}<button class="x" data-a="close" aria-label="${T('close')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="sheet">${{ scr: mScr, time: mTime, settings: mSettings, news: mNews, guide: mGuide, card: mCard, sess: mSess, kits: mKits, fm: mFm, case: mCase, ...Daily.modals, ...Smart.modals }[k]()}</div>` : '';
     if (U.modal && U.modal.type === 'settings') { paint(); drawPeek(U.pkOld); U.pkOld = null; }
     if (U.modal && U.modal.type === 'card') drawCard();
     if (U.modal && U.modal.type === 'fm') checkFm();
+    if (U.modal && U.modal.type === 'guide') drawGuide();
     if (U.modal && U.modal.type === 'dresult') Daily.draw();
     if (U.modal && U.modal.type === 'cube') Smart.draw();
     if (!open) Draw.enter(m, 0, 8);
@@ -380,7 +381,7 @@
       <div class="top"><div class="scrnav" ${Daily.on(scr) ? 'hidden' : ''}><button data-a="scrMove" data-i="-1">‹ ${T('prevScr')}</button><button data-a="scrMove" data-i="1">${T('nextScr')} ›</button></div><button class="scr ${scrSize(scr)}" data-a="scr3d" style="display:block;width:100%">${scrHtml(scr)}</button>${Smart.liveOn() ? `<canvas id="live" data-a="scr3d" role="img" aria-label="${lang() === 'ja' ? '手もとのキューブ' : 'My cube'}"></canvas>` : `<canvas id="net" data-a="scr3d"${Smart.liveNone() ? ' hidden' : ''}></canvas>`}</div>
       <div class="pad"><div class="ring"><canvas id="ring"></canvas>${Smart.has(last) ? '<button id="sm-best" data-a="review" data-i="0" hidden></button>' : ''}<div id="ilabel"></div><div id="pbname" aria-hidden="true"></div><div id="clock"></div><div id="pbdiff"></div><div id="pbprev"></div><div id="hint"></div><div id="rem"></div></div></div>
       <div class="bottom">${R.fresh && splitShown() ? splitRow(0) : ''}
-        <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}${Smart.button(0)}` : ''}</div>
+        <div class="pen">${R.fresh && last ? [T('ok'), '+2', T('dnf')].map((t, i) => ev().moves ? '' : `<button class="pill" data-a="pen" data-i="${i}" style="--c:${last.pen === i ? ['var(--accent)', 'var(--orange)', 'var(--red)'][i] : 'var(--muted)'};${last.pen === i ? 'font-weight:700' : ''}">${t}</button>`).join('') + `<button class="pill" data-a="discard">${T('discard')}</button>${R.pb ? `<button class="pill" data-a="card" data-i="0" style="--c:var(--yellow);font-weight:700">${T('card')}</button>` : ''}${Smart.button(0)}` : firstTime() ? `<button class="pill" data-a="guide" style="--c:var(--accent)">${gt('t')}</button>` : ''}</div>
         <div class="notes">
           <div class="note" style="--c:var(--blue)"><b>${aoName(n1()).toUpperCase()}</b><span>${fmt(a5)}</span></div>
           <div class="note" style="--c:var(--purple)"><b>AO12</b><span>${fmt(a12)}</span></div>
@@ -885,7 +886,8 @@
       <div class="small muted pknote">${ja ? '自己ベストの演出は、出したときのお楽しみ' : 'Each theme celebrates a personal best its own way. Go and find out.'}</div>
       <div class="setlist">${Object.keys(SET).map(k => row(`data-a="setGo" data-v="${k}"${wide.matches && (U.set || 'time') === k ? ' aria-current="true"' : ''}`, setName(k), `<span class="now">${setNow(k)}</span>`)).join('')}
         <button class="setrow newsbtn" data-a="news"><span class="grow">${nt('t')}</span>${newsNew() ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}<i aria-hidden="true">›</i></button>${inApp ? `
-        <a class="setrow" href="cube-check.html"><span class="grow">${ja ? 'スマートキューブの接続確認' : 'Smart cube connection check (in Japanese)'}</span><i aria-hidden="true">›</i></a>` : ''}</div>
+        <a class="setrow" href="cube-check.html"><span class="grow">${ja ? 'スマートキューブの接続確認' : 'Smart cube connection check (in Japanese)'}</span><i aria-hidden="true">›</i></a>` : ''}
+        <button class="setrow" data-a="guide"><span class="grow">${gt('t')}</span><i aria-hidden="true">›</i></button></div>
       <div class="small muted sethint">${T('homeHint')}</div>`;
   }
   // 小窓: 本物の景色と輪。テーマを替えると、前の景色が溶けて、目盛りの光が 1 周する
@@ -1489,8 +1491,9 @@
     record(x);
   }
   // 1 本の記録を残して、自己ベストや目標の達成を調べる
+  const hush = () => { $('#say').textContent = ''; };   // 読み上げ用の「自己ベスト」。取り消したら一緒に消す
   function record(x, smart) {
-    const b = bestOf(); $('#say').textContent = '';
+    const b = bestOf(); hush();
     if (rem && rem.scr === scr) { x.re = { t: rem.t, at: rem.at }; rem = null; }
     const g0 = S.goal ? goalSteps() : [];
     S.times.unshift(x); save(); Tally.hit('t:' + S.now.ev, ...(smart ? ['smart'] : []));
@@ -1507,7 +1510,7 @@
   for (const k of ['pointerdown', 'keydown']) document.addEventListener(k, () => { if (now() - R.stopT < 400) return; if (window.Scene) Scene.end(); if (R.lap) { R.lap = null; tick(); } }, true);
   // 直前の記録を OK / +2 / DNF に直す。自己ベストかどうかも数え直す
   function setPen(i) {
-    if (S.times[0].pen !== i) R.goal = ''; S.times[0].pen = i; save(); R.fresh = true; R.pb = isPb(0);
+    if (S.times[0].pen !== i) R.goal = ''; S.times[0].pen = i; save(); R.fresh = true; R.pb = isPb(0); if (!R.pb) hush();
     if (R.lap && R.lap.pb) R.lap = null;
     if (!R.top || R.top.x !== S.times[0]) { const old = S.times.slice(1).map(eff).filter(isFinite); R.top = { x: S.times[0], prev: old.length ? Math.min(...old) : null }; }
     render();
@@ -1554,8 +1557,58 @@
     U.q = { c, opts, auf: Math.floor(Math.random() * 4), rot: Math.floor(Math.random() * 4), pick: -1, t0: now(), t: 0 };
   }
 
+  // ---- はじめての方へ: スクランブルの読み方、計り方、画面の言葉 ----
+  // 計測の画面の入口は、記録が 5 本たまるまで。あとは設定から開ける
+  const firstTime = () => S.now.ev === '333' && !Daily.on(scr) && S.sess.reduce((a, s) => a + s.times.length, 0) < 5;
+  const GT = {
+    ja: {
+      t: 'はじめての方へ', read: '記号の読み方', hold: '白を上、緑を手前にして持ちます。記号を押すと、キューブが動きます。',
+      face: { R: '右', L: '左', U: '上', D: '下', F: '手前', B: '奥' }, say: (f, k) => `${f}の面を、${['', '時計回りに 90 度', '180 度', '反時計回りに 90 度'][k]}`, cw: '時計回りは、その面を正面から見たときの向きです。', kinds: '回し方',
+      how: '計り方',
+      steps: k => ['上に並んだ記号を、左から順に回して混ぜます。絵と同じ模様になれば準備完了です。', ...(S.insp ? [`${k ? 'スペースキーを押す' : '画面をタップする'}と、15 秒の下見が始まります。いらないときは「インスペクション」を押すと切れます。`] : []), `${k ? 'スペースキー' : '画面'}を長押しして、${k ? '' : '指を'}離すとスタートです。`, `そろったら、${k ? 'スペースキーを押して' : '画面をタップして'}止めます。`],
+      words: '画面の言葉',
+      list: [['+2', '最後の面が 45 度より大きくずれて止まったとき。2 秒足します。'], ['DNF', 'そろわないまま終わったとき。平均では、いちばん遅い回として数えます。'], ['ao5・ao12', '最近の 5 回と 12 回の平均。いちばん速い回と遅い回は除きます。'], ['段階ごと', 'クロスや F2L など、区切りごとにタップしてタイムを分けます。解き方を覚えてからで大丈夫です。']],
+      go: '計ってみる'
+    },
+    en: {
+      t: 'New to timing?', read: 'Reading the scramble', hold: 'Hold the cube with white on top and green in front. Press a letter to see the turn.',
+      face: { R: 'right', L: 'left', U: 'top', D: 'bottom', F: 'front', B: 'back' }, say: (f, k) => `Turn the ${f} face ${['', '90° clockwise', '180°', '90° counterclockwise'][k]}`, cw: 'Clockwise is as seen when you look straight at that face.', kinds: 'Kind of turn',
+      how: 'Timing a solve',
+      steps: k => ['Follow the letters from left to right to mix your cube. When it matches the picture, you are ready.', ...(S.insp ? [`${k ? 'Press space' : 'Tap the screen'} to start a 15-second inspection. Press “Inspection” to turn it off.`] : []), `Hold ${k ? 'space' : 'the screen'}, then let go to start.`, `${k ? 'Press space' : 'Tap the screen'} when it is solved.`],
+      words: 'Words on the screen',
+      list: [['+2', 'The last face stopped more than 45° out of line. Adds 2 seconds.'], ['DNF', 'Did not finish. It counts as the slowest solve in an average.'], ['ao5, ao12', 'The average of your last 5 or 12 solves, without the fastest and the slowest.'], ['Splits', 'Tap after each step, such as cross or F2L, to time them separately. This can wait until you know a method.']],
+      go: 'Try it'
+    }
+  };
+  const gt = k => GT[lang() === 'ja' ? 'ja' : 'en'][k];
+  let G = { f: 'R', k: 1, raf: 0 };
+  const gTok = () => G.f + ['', '', '2', "'"][G.k];
+  function mGuide() {
+    const on = v => `class="${v ? 'on' : ''}" aria-pressed="${v}"`;
+    return `<div class="guide"><h2>${gt('read')}</h2><p>${gt('hold')}</p>
+      <canvas id="gcv" class="cube" aria-hidden="true"></canvas><div class="g-say" aria-live="polite"><b class="mono" id="gtok"></b><span id="gsay"></span></div>
+      <div class="g-face">${Object.keys(gt('face')).map(f => `<button ${on(G.f === f)} data-a="gFace" data-v="${f}">${f}</button>`).join('')}</div>
+      <div class="seg g-kind" role="group" aria-label="${gt('kinds')}">${[1, 3, 2].map(k => `<button ${on(G.k === k)} data-a="gKind" data-i="${k}"></button>`).join('')}</div><p class="small muted">${gt('cw')}</p>
+      <h2>${gt('how')}</h2><ol>${gt('steps')(desk.matches).map(x => `<li>${x}</li>`).join('')}</ol>
+      <h2>${gt('words')}</h2><dl>${gt('list').map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+      <button class="btn soft" data-a="gGo">${gt('go')}</button></div>`;
+  }
+  // 選んだ記号の文を書き、そろった形から 1 回だけ回して見せる
+  function drawGuide(run) {
+    if (!$('#gcv')) return;
+    for (const b of document.querySelectorAll('.guide [data-a="gFace"], .guide [data-a="gKind"]')) { const kind = b.dataset.a === 'gKind', v = kind ? +b.dataset.i === G.k : b.dataset.v === G.f; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); if (kind) b.textContent = G.f + ['', '', '2', "'"][b.dataset.i]; }
+    $('#gtok').textContent = gTok(); $('#gsay').textContent = gt('say')(gt('face')[G.f], G.k);
+    cancelAnimationFrame(G.raf); const tok = C.parse(gTok())[0], t0 = now(), dur = G.k === 2 ? 900 : 600;
+    const step = () => {
+      const cv = $('#gcv'); if (!cv) return; const k = run && !calm.matches ? Math.max(0, Math.min((now() - t0 - 150) / dur, 1)) : 1, [ctx, w, h] = fit(cv);
+      C.draw(ctx, k < 1 ? C.solved() : C.apply(C.solved(), [tok]), w, h, { yaw: -38, pitch: 28, palette: stickers(), anim: k > 0 && k < 1 ? { ...tok, t: ease(k) } : null });
+      if (k < 1) G.raf = requestAnimationFrame(step);
+    }; step();
+  }
+
   // ---- 操作 ----
   const ACT = {
+    guide() { G.f = 'R'; G.k = 1; U.modal = { type: 'guide' }; renderModal(); }, gFace(_, el) { G.f = el.dataset.v; drawGuide(true); }, gKind(k) { G.k = +k; drawGuide(true); }, gGo() { if (U.view) { U.modal = null; ACT.tab(0); } else ACT.close(); },
     tab(i) { if (R.ph || R.insp || M.ph === 3) return; if (U.modal) { const k = U.modal.type; U.modal = null; Smart.closed(k); } R.lap = null; U.from = null; const d = ORDER.indexOf(i) > ORDER.indexOf(U.view) ? 1 : -1; U.view = i; if (i === 4) Daily.open(); if (i === 3) followEv(); R.fresh = false; R.pb = false; U.edit = false; setP(); swap(d); H.tab(); },
     settings() { U.msg = ''; U.imp = null; U.set = ''; U.modal = { type: 'settings' }; renderModal(); },
     setGo(_, el) { const k = el.dataset.v; U.set = k; U.msg = ''; U.imp = null; renderModal(); if (wide.matches) { Draw.enter($('#modal .setpage'), 8); const e = $(`#modal [data-a="setGo"][data-v="${k}"]`); if (e) e.focus({ preventScroll: true }); } else { $('#modal').scrollTop = 0; Draw.enter($('#modal .sheet'), 8); } },
@@ -1581,7 +1634,7 @@
     splitSet(i) { setSplit(i); render0(); },
     spGo(i) { leaveFor(false); U.kitEv = S.now.ev; U.pstep = i; U.view = 3; U.edit = false; setP(); swap(1); },
     pen(i) { setPen(i); },
-    discard() { S.times.shift(); save(); R.fresh = false; R.pb = false; render(); },
+    discard() { S.times.shift(); save(); hush(); R.fresh = false; R.pb = false; render(); },
     cancelInsp,
     sort(i) { U.sort = i; render(); },
     range(i) { U.range = i; render(); },
@@ -1619,7 +1672,7 @@
     },
     sess() { if (R.ph || R.insp) return; U.modal = { type: 'sess' }; renderModal(); paintIcons(); },
     // 種目を選ぶ: その種目の仕分けのうち、最後に記録した所へ。なければ作る
-    ev(_, el) { const id = el.dataset.v; if (id !== S.now.ev) { const l = S.sess.filter(s => s.ev === id).sort((a, b) => (b.times[0] ? b.times[0].at : 0) - (a.times[0] ? a.times[0].at : 0)); const from = S.now; go((l[0] || Store.add(S, id)).id); if (!from.times.length && !from.name && !from.goal && S.sess.length > 1) { S.sess = S.sess.filter(s => s !== from); save(); } } render(); paintIcons(); $('#modal').scrollTop = 0; },
+    ev(_, el) { const id = el.dataset.v; if (id !== S.now.ev) { hush(); const l = S.sess.filter(s => s.ev === id).sort((a, b) => (b.times[0] ? b.times[0].at : 0) - (a.times[0] ? a.times[0].at : 0)); const from = S.now; go((l[0] || Store.add(S, id)).id); if (!from.times.length && !from.name && !from.goal && S.sess.length > 1) { S.sess = S.sess.filter(s => s !== from); save(); } } render(); paintIcons(); $('#modal').scrollTop = 0; },
     pickSess(i) { if (i !== S.cur) go(i); U.modal = null; render(); },
     newSess() { go(Store.add(S, S.now.ev, String(S.sess.filter(s => s.ev === S.now.ev).length + 1)).id); render(); paintIcons(); const el = $('#sessname'); el.focus(); el.select(); },
     delSess() { const s = S.now; if (S.sess.length < 2 || !confirm(F('sessDelAsk', s.times.length))) return; const l = others()[0] || S.sess.find(x => x !== s); S.sess = S.sess.filter(x => x !== s); go(l.id); render(); paintIcons(); },
@@ -1779,7 +1832,7 @@
     if (U.view === 0 && !U.modal && !R.insp && !R.ph) {
       const d = ev().moves ? null : { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
       if (d != null && S.times[0]) return setPen(d);     // 直前の記録を OK / +2 / DNF に
-      if ((e.code === 'Delete' || e.code === 'Backspace') && S.times[0]) { if (confirm(T('delAsk'))) { S.times.shift(); save(); R.fresh = false; R.pb = false; render(); } return; }
+      if ((e.code === 'Delete' || e.code === 'Backspace') && S.times[0]) { if (confirm(T('delAsk'))) { S.times.shift(); save(); hush(); R.fresh = false; R.pb = false; render(); } return; }
       if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { e.preventDefault(); return ACT.scrMove(e.code === 'ArrowRight' ? 1 : -1); }
     }
     if (e.code === 'Space' && U.view === 0 && !U.modal) { e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); press(); }
