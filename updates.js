@@ -7,6 +7,18 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2027-01-02', ja: ['OLL・PLL の形ごとの、実戦での最速', [
+      'スマートキューブで計った人は、練習の OLL と PLL の一覧で、マスの数字を「練習」と「実戦」で切り替えられます。形を開くと、実戦の行にも最速が出ます',
+      '手順や分析の再生は、再生を押すまで動かないようにしました。速さも 0.25 倍から 2 倍まで選べます',
+      '設定のいちばん下から、公式の X（@kyuburu_timer）を開けます',
+      'しばらく置いてから開くと、3D のキューブが消えたままになることがあるのを直しました',
+      'グラフの「最新」を見たあとに練習を開くと、スクランブルと違うキューブが出ることがあるのを直しました']],
+      en: ['Your fastest OLL and PLL in real solves', [
+      'If you time with a smart cube, the OLL and PLL lists in Practice can now switch between your practice times and your times from real solves. Open a case to see its best there too',
+      'Replays now wait until you press play, and you can set the speed from 0.25× to 2×',
+      'Settings now links to our X account, @kyuburu_timer',
+      'Fixed the 3D cube sometimes staying blank when you came back to the app after a while',
+      'Fixed Practice sometimes showing a different cube from the scramble after you looked at the latest solve in Graphs']] },
     { id: '2027-01-01', ja: ['正月の飾り', ['1 月 7 日まで、題名の下にしめ縄、計測の画面に鏡餅を置きます。どのテーマでも、背景や色はそのままです', '鏡餅を押すと、羊がその日のおみくじを持ってきます。自己ベストが出ると、扇や独楽が降ります。計測と下見の間は何も出ません。設定の「ことば・飾り・集計」で消せます']],
       en: ['New Year decorations', ['Until January 7, a straw rope hangs under the title and a stack of rice cakes sits on the timer screen. Every theme keeps its own background and colors', 'Press the rice cakes and a sheep brings your fortune for the day. A personal best makes fans and spinning tops fall. Nothing shows while you inspect or time. Turn it off in Settings under Language, decor, usage']] },
     { id: '2026-12-31', ja: ['はじめての方への案内', [

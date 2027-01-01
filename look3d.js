@@ -109,7 +109,7 @@ vec3 R=reflect(-E,N);float F=.04+.5*pow(1.-nv,5.);
 float room=.10+.32*smoothstep(-.3,.9,R.y)+2.6*box(R,vec3(-.55,.75,.5),.86,.98)+1.3*box(R,vec3(.8,.25,.45),.9,.99);
 vec3 C=A*(amb+vec3(1.,.97,.92)*nl*.72+vec3(.66,.72,.88)*rim*.35)+vec3(1.,.97,.92)*sp*.12+F*room*vec3(.95,.98,1.)*.75;
 gl_FragColor=vec4(pow(min(C,1.),vec3(1./2.2)),1.);}`;
-  let gl = null, cv = null, loc = null, dead = false, meshes = new Map();
+  let gl = null, cv = null, loc = null, dead = false, worked = false, meshes = new Map();
   function init() {
     if (dead) return false; if (gl) return !gl.isContextLost();
     try {
@@ -118,10 +118,24 @@ gl_FragColor=vec4(pow(min(C,1.),vec3(1./2.2)),1.);}`;
       gl = cv.getContext('webgl', { alpha: true, antialias: true, depth: true, failIfMajorPerformanceCaveat: true });
       if (!gl) { dead = true; return false; }
       cv.addEventListener('webglcontextlost', e => e.preventDefault());
-      cv.addEventListener('webglcontextrestored', () => { setup(); root.dispatchEvent(new Event('resize')); });
-      setup(); return true;
+      // 端末が GPU を手放して戻ったあとは、描けても写す面だけが透明のままのことがある。同じ物は使わず、丸ごと作り直す
+      const me = cv; cv.addEventListener('webglcontextrestored', () => { if (cv === me) renew(); });
+      setup(); worked = true; return true;
     } catch (e) { dead = true; gl = null; return false; }
   }
+  // 小さく 1 つ描いてみて、何も写らなければ true
+  function blank() {
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 24;
+    return cube(x, root.Cube.solved(), 24, 24, { yaw: -32, pitch: 28 }, Array(6).fill('#ffffff')) && !x.getImageData(0, 0, 24, 24).data.some(Boolean);
+  }
+  // 作り直して、画面の絵も描き直す。それでも写らなければ平らな絵にする
+  function renew() {
+    gl = cv = null; dead = false; kept.clear(); if (blank()) dead = true;
+    root.dispatchEvent(new Event('look-renew')); root.dispatchEvent(new Event('resize'));
+  }
+  // 裏から戻ったとき。知らせが来ないまま消えていることもあるので、確かめる
+  const back = () => { if (worked && !document.hidden && (!gl || gl.isContextLost() || blank())) renew(); };
+  document.addEventListener('visibilitychange', back); root.addEventListener('pageshow', back);
   function setup() {
     meshes = new Map(); const pr = gl.createProgram();
     for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(pr, h); }

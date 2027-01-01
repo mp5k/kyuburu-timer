@@ -44,7 +44,7 @@
       tipAlg: (at, own, best, name) => `${at}の手順: ${own} 手 → ${best} 手（${name}）`, tipCross: (own, best) => `クロス: ${own} 手 → ${best} 手`, tipThink: at => `${at}を短くする`,
       at: (step, n) => step === 0 ? 'クロス' : step === 1 ? `F2L ${n} ペア目` : step === 2 ? 'OLL' : 'PLL', stop: (step, n) => step === 0 ? 'クロスの途中の停止' : step === 1 ? `F2L ${n} ペア目を探す間` : `${step === 2 ? 'OLL' : 'PLL'} を考える間`,
       withCross: 'クロスと一緒に', withPrev: '前のペアと一緒に', 
-      cross: 'クロス', searching: 'ほかの手順を探しています…', rows: ['自分', '最短', '1 ペア目も一緒に', '2 ペア目まで一緒に'], see1: '▶ 動きを見る', shut: '閉じる', hold: (d, f) => `持ち方: ${d}を下、${f}を手前`,
+      cross: 'クロス', searching: 'ほかの手順を探しています…', rows: ['自分', '最短', '1 ペア目も一緒に', '2 ペア目まで一緒に'], see1: '開く', shut: '閉じる', hold: (d, f) => `持ち方: ${d}を下、${f}を手前`,
       },
     en: { colors: ['white', 'red', 'green', 'yellow', 'orange', 'blue'],
       result: 'Result', laps: 'Outer: now · inner: usual', vsUsual: 'vs usual', skipW: 'skipped', redo: n => `Review ${n}`, mvs: (a, b) => `${a} → ${b} moves`, gain: s => `−${s} s`, said: (n, s) => `${n} ${s} s`,
@@ -75,7 +75,7 @@
       tipAlg: (at, own, best, name) => `${at} algorithm: ${own} → ${best} moves (${name})`, tipCross: (own, best) => `Cross: ${own} → ${best} moves`, tipThink: at => `Shorten ${at}`,
       at: (step, n) => step === 0 ? 'Cross' : step === 1 ? `F2L pair ${n}` : step === 2 ? 'OLL' : 'PLL', stop: (step, n) => step === 0 ? 'the stops in the cross' : step === 1 ? `the search for F2L pair ${n}` : `the wait before ${step === 2 ? 'OLL' : 'PLL'}`,
       withCross: 'With the cross', withPrev: 'With the pair before', 
-      cross: 'Cross', searching: 'Looking for more…', rows: ['Yours', 'Shortest', 'With pair 1', 'With pairs 1 and 2'], see1: '▶ Watch', shut: 'Close', hold: (d, f) => `Hold: ${d} down, ${f} in front`,
+      cross: 'Cross', searching: 'Looking for more…', rows: ['Yours', 'Shortest', 'With pair 1', 'With pairs 1 and 2'], see1: 'Open', shut: 'Close', hold: (d, f) => `Hold: ${d} down, ${f} in front`,
       }
   };
   let A = null;
@@ -1044,7 +1044,7 @@
   const leave = () => { closed(); A.setP(); };
   const ACT = {
     smPair: seek, smSeek: seek,
-    smAlt(k, el) { const pl = placeOf(el); if (!pl || !pl.view) return; const on = pl.st().alt !== k; pl.player = null; hold(pl, `.sm-alt[data-i="${k}"]`, () => load(pl, on ? k : null)); if (on) { A.ACT.play(); toReplay(pl); } },
+    smAlt(k, el) { const pl = placeOf(el); if (!pl || !pl.view) return; const on = pl.st().alt !== k; pl.player = null; hold(pl, `.sm-alt[data-i="${k}"]`, () => load(pl, on ? k : null)); if (on) toReplay(pl); },   // 開くだけ。動かすのは再生を押したとき
     smSmooth(_, el) { const pl = placeOf(el); if (!pl) return; const st = pl.st(); st.smooth = !st.smooth; pl.redraw(); },
     smGo(step) { leave(); A.openList(step); },
     smAlg(v) { leave(); A.openCase(Math.floor(v / 100), v % 100); },
@@ -1065,8 +1065,8 @@
   function paintAll() {
     const now = places.now;
     if (now.view && !inTab()) away();
-    // 描き直しで前の再生が戻されたときは、いま出している 1 本のものにする
-    else if (now.player && !A.U.modal && document.querySelector('#view #cv') && A.getP() !== now.player.p) { A.resume(now.player.p); return A.paint(); }
+    // 描き直しで前の再生が戻されたときは、いま出している 1 本のものにする。練習の画面にも #cv があるので、「最新」の中だけを見る
+    else if (now.player && !A.U.modal && inTab()?.querySelector('#cv') && A.getP() !== now.player.p) { A.resume(now.player.p); return A.paint(); }
     paint();
   }
 

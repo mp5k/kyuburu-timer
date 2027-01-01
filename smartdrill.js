@@ -7,10 +7,10 @@
   const W = {
     ja: { title: 'キューブで練習', setup: '作り方（黄色を上、緑を手前）', reading: 'キューブを読んでいます', solve: '一度そろえてください', need: ['下の 2 段がそろっていれば始められます', '下の 2 段と上の面がそろっていれば始められます', '6 面そろっていれば始められます'],
       ready: '回すとスタート', next: m => `次の手 ${m}`, undo: m => `戻す: ${m}`, running: 'そろったら止まります', stop: 'やめる', same: '手順どおり', other: a => `別の手順（${a}）と同じでした。その手順の記録にしました`, differs: '手順と違う回し方でそろいました', notSaved: 'このタイムは、手順のタイムに入れていません', from: (n, a, b) => `${n} 手目から違います（手順 ${a} / 回した手 ${b}）`, lost: '手が届かなかったため、判定できませんでした', again: 'もう一度',
-      weak: '実戦で遅い形', line: (n, t, e) => `実戦: ${n} 回 ・ 考えた ${t} ・ 回した ${e}`, stat: (n, t, e) => `${n} 回 ・ 考えた ${t} ・ 回した ${e}`, times: (t, e) => `考えた ${t} ・ 回した ${e}`, casesNote: '行を押すと、その形の練習を開きます。', skip: '飛ばし', sec: v => `${v} 秒` },
+      weak: '実戦で遅い形', line: (n, t, e, b) => `実戦: ${n} 回${b ? ` ・ 最速 ${b}` : ''}（平均 考えた ${t} ・ 回した ${e}）`, stat: (n, t, e) => `${n} 回 ・ 考えた ${t} ・ 回した ${e}`, times: (t, e) => `考えた ${t} ・ 回した ${e}`, casesNote: '行を押すと、その形の練習を開きます。', skip: '飛ばし', sec: v => `${v} 秒` },
     en: { title: 'Practise with the cube', setup: 'Setup (yellow top, green front)', reading: 'Reading the cube', solve: 'Please solve it first', need: ['You can start once the bottom two layers are solved', 'You can start once the bottom two layers and the top face are done', 'You can start once the cube is solved'],
       ready: 'Turn to start', next: m => `Next ${m}`, undo: m => `Undo: ${m}`, running: 'Stops when solved', stop: 'Cancel', same: 'Followed the algorithm', other: a => `Matched another algorithm (${a}). Saved under that one`, differs: 'Solved with different moves', notSaved: 'This time was not added to the algorithm', from: (n, a, b) => `Differs from move ${n} (algorithm ${a} / you ${b})`, lost: 'Some moves did not arrive, so it could not be checked', again: 'Again',
-      weak: 'Slow in real solves', line: (n, t, e) => `In solves: ${n} ・ think ${t} ・ turn ${e}`, stat: (n, t, e) => `${n} times ・ think ${t} ・ turn ${e}`, times: (t, e) => `think ${t} ・ turn ${e}`, casesNote: 'Tap a line to practise the case.', skip: 'skipped', sec: v => `${v} s` }
+      weak: 'Slow in real solves', line: (n, t, e, b) => `In solves: ${n}${b ? ` ・ best ${b}` : ''} (mean think ${t} ・ turn ${e})`, stat: (n, t, e) => `${n} times ・ think ${t} ・ turn ${e}`, times: (t, e) => `think ${t} ・ turn ${e}`, casesNote: 'Tap a line to practise the case.', skip: 'skipped', sec: v => `${v} s` }
   };
   let A = null;
   const w = k => W[A.lang()][k];
@@ -185,7 +185,7 @@
       for (const c of spots) {
         const i = r.c[c], t = r.d[c + 1];
         if (typeof i !== 'number' || i < 0 || !t) continue;   // null (形が分からない) も数えない
-        const v = m.get(i) || { n: 0, think: 0, exec: 0, of: 0, over: 0 }; v.n++; v.think += t[0]; v.exec += t[1];
+        const v = m.get(i) || { n: 0, think: 0, exec: 0, of: 0, over: 0 }; v.n++; v.think += t[0]; v.exec += t[1]; if (t[2]) v.min = Math.min(v.min ?? Infinity, t[0] + t[1]);
         // つまずき: 選んでいた手順より 3 手以上多い
         if (typeof r.n[c] === 'number') { v.of++; if (t[2] - r.n[c] >= EXTRA) v.over++; }
         m.set(i, v);
@@ -202,7 +202,12 @@
   function line(step, i) {
     if (step !== 2 && step !== 3) return '';
     const v = totals(step).get(i);
-    return v ? `<div class="small muted sm-line">${w('line')(v.n, sec(v.think / v.n), sec(v.exec / v.n))}</div>` : '';
+    return v ? `<div class="small muted sm-line">${w('line')(v.n, sec(v.think / v.n), sec(v.exec / v.n), v.min && w('sec')(A.fmtT(v.min / 1000)))}</div>` : '';
+  }
+  // 一覧に出す、実戦での形ごとの最速 (秒)。実戦の記録がなければ null
+  function fastest(step) {
+    if (step !== 2 && step !== 3) return null;
+    const l = [...totals(step)].filter(([, v]) => v.min); return l.length ? new Map(l.map(([i, v]) => [i, v.min / 1000])) : null;
   }
   const ACT = {
     smStop() { if (!s) return; s.phase = 'guide'; s.result = null; rebase(); paint(); },
@@ -233,7 +238,7 @@
     busy: () => !!(s && s.phase === 'run'),
     close() { s = null; },
     reset() { s = null; },
-    weak, line,
+    weak, line, fastest,
     // グラフの画面の分析 (smartstats.js) も使う
     totals, nameOf,
     // 試験で使う

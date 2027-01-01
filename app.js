@@ -533,7 +533,7 @@
     return `<div class="mt" data-id="${id}" style="--c:${color}"><div class="mt-time">${M.id === id && M.val != null ? fmt(M.val) : '0.00'}</div><div class="small muted mt-hint">${T('holdStart')}</div></div>
       <div class="row small muted"><span class="grow">${list.length ? F('timed', list.length, fmt(last5(id)), Math.min(5, list.length)) : T('notTimed')}</span><span style="color:var(--accent)">${b == null ? T('noBest') : '★ ' + fmt(b)}</span>${M.id === id && M.val != null ? `<button class="pill" data-a="mtDel">${T('delLast')}</button>` : ''}</div>`;
   }
-  const playText = () => P && P.playing ? '❚❚' : P && P.toks.length && P.i >= P.toks.length ? '↺ ' + T('again') : T('playIt');
+  const playText = () => P && P.playing ? '❚❚' : P && P.toks.length && P.i >= P.toks.length ? '↺ ' + pt('first') : T('playIt');
   // 再生・停止・1 手送りでは、ボタンの字とキューブだけを書き直す。画面を作り直すと、iPhone でスクロールが動く
   function replayed() {
     const l = document.querySelectorAll('[data-a="play"]'); if (!l.length) return render0();
@@ -542,15 +542,18 @@
   function playRow() {
     const n = P ? P.toks.length : 0, i = P ? P.i : 0;
     return `<div class="row"><button class="btn soft grow" data-a="play">${playText()}</button>
-      <button class="pill" data-a="stepB">◀</button><span class="mono small" id="pstat" style="min-width:52px;text-align:center">${i} / ${n}</span><button class="pill" data-a="stepF">▶</button></div>`;
+      <button class="pill" data-a="stepB">◀</button><span class="mono small" id="pstat" style="min-width:52px;text-align:center">${i} / ${n}</span><button class="pill" data-a="stepF">▶</button></div>
+      <div class="paces" role="group" aria-label="${pt('pace')}"><span>${pt('pace')}</span>${PACES.map(v => `<button class="${v === pace() ? 'on' : ''}" aria-pressed="${v === pace()}" data-a="pace" data-v="${v}">${v}×</button>`).join('')}</div>`;
   }
+  // 再生の速さ。選んだものは、どの再生でも使い、次に開いたときも残る
+  const PACES = [0.25, 0.5, 1, 2], pace = () => PACES.includes(S.pace) ? S.pace : 1;
   // 長い手順は / のあとで折り返す
   const algText = s => esc(s).replace(/\//g, '/<wbr>');
   const algHtml = toks => toks.map((t, k) => `<span data-k="${k}">${esc(t.t)}</span>`).join(' ');
 
   // 練習の画面だけで使う言葉
-  const PT = { ja: { list: '一覧', open: '押すと、動き・手順・タイム計測が開きます', tips: '練習のコツ', stop: 'どこを押しても止まります', cancel: 'やめる', prev: '前の形', next: '次の形', know: '覚えた', tick: '✓ 覚えた', cross: '7 手以内', dim: '関係する色だけ', std: '標準', own: '自分の手順', add: '手順を足す', addT: '足す手順（いまの手順は残ります）', fix: '直す・メモ', fixT: '手順を直す', memo: 'メモ', memoPh: '使いどころ、気をつける所など', goneBack: n => `最初からあった手順を戻す（${n}）`, same3M: "出だしを 37〜41 で R U' R' にそろえる", backM: '後ろに入れる。次のペアが見やすい', frontM: '前に入れる。最後のペアや、右後ろが空いているときに', otherM: '', del: '消す', delAsk: 'この手順を消しますか？ ほかの手順は残ります。', more: n => `ほかの手順 ${n}`, fold: 'たたむ', mv: n => `${n} 手`, avg: t => `平均 ${t}` },
-    en: { list: 'All cases', open: 'Tap a case for its moves, animation and timer', tips: 'Practice tips', stop: 'Tap anywhere to stop', cancel: 'Cancel', prev: 'Previous case', next: 'Next case', know: 'Mark as learned', tick: '✓ Learned', cross: '7 moves', dim: 'Key pieces only', std: 'Standard', own: 'My own', add: 'Add', addT: 'New algorithm (the others are kept)', fix: 'Edit / note', memo: 'Note', memoPh: 'When to use it, what to watch for…', goneBack: n => `Bring back the original algorithms (${n})`, same3M: "37–41 all begin with R U' R'", backM: 'Insert at the back: easier to see the next pair', frontM: 'Insert at the front: for the last pair, or when back right is empty', otherM: '', fixT: 'Edit my algorithm', del: 'Delete', delAsk: 'Delete this algorithm? The others stay.', more: n => `Other ways ${n}`, fold: 'Fold', mv: n => `${n} moves`, avg: t => `mean ${t}` } };
+  const PT = { ja: { list: '一覧', open: '押すと、動き・手順・タイム計測が開きます', first: '最初に戻す', pace: '速さ', fast: '数字はいちばん速いタイム', inDrill: '練習', inSolve: '実戦', tips: '練習のコツ', stop: 'どこを押しても止まります', cancel: 'やめる', prev: '前の形', next: '次の形', know: '覚えた', tick: '✓ 覚えた', cross: '7 手以内', dim: '関係する色だけ', std: '標準', own: '自分の手順', add: '手順を足す', addT: '足す手順（いまの手順は残ります）', fix: '直す・メモ', fixT: '手順を直す', memo: 'メモ', memoPh: '使いどころ、気をつける所など', goneBack: n => `最初からあった手順を戻す（${n}）`, same3M: "出だしを 37〜41 で R U' R' にそろえる", backM: '後ろに入れる。次のペアが見やすい', frontM: '前に入れる。最後のペアや、右後ろが空いているときに', otherM: '', del: '消す', delAsk: 'この手順を消しますか？ ほかの手順は残ります。', more: n => `ほかの手順 ${n}`, fold: 'たたむ', mv: n => `${n} 手`, avg: t => `平均 ${t}` },
+    en: { list: 'All cases', open: 'Tap a case for its moves, animation and timer', first: 'Back to start', pace: 'Speed', fast: 'Fastest time for each case', inDrill: 'Practice', inSolve: 'Solves', tips: 'Practice tips', stop: 'Tap anywhere to stop', cancel: 'Cancel', prev: 'Previous case', next: 'Next case', know: 'Mark as learned', tick: '✓ Learned', cross: '7 moves', dim: 'Key pieces only', std: 'Standard', own: 'My own', add: 'Add', addT: 'New algorithm (the others are kept)', fix: 'Edit / note', memo: 'Note', memoPh: 'When to use it, what to watch for…', goneBack: n => `Bring back the original algorithms (${n})`, same3M: "37–41 all begin with R U' R'", backM: 'Insert at the back: easier to see the next pair', frontM: 'Insert at the front: for the last pair, or when back right is empty', otherM: '', fixT: 'Edit my algorithm', del: 'Delete', delAsk: 'Delete this algorithm? The others stay.', more: n => `Other ways ${n}`, fold: 'Fold', mv: n => `${n} moves`, avg: t => `mean ${t}` } };
   const pt = k => (PT[lang()] || PT.en)[k];
 
   // 覚えた数の目盛り: 1 本 = 1 つの形 (60 を超えるときは数個ずつまとめる)。並びは一覧と同じ
@@ -576,8 +579,10 @@
   // 一覧: 仲間ごとに、絵・名前・いちばん速いタイム。押すと 1 つの形の画面 (mCase) が開く
   const byGroup = () => D.groups[U.pstep - 1].map(g => [g, cases().map((_, k) => k).filter(k => cases()[k].g === g)]).filter(x => x[1].length);
   function vLearn() {
-    return `<div class="small muted">${pt('open')}</div>` + byGroup().map(([g, ids]) => `<div><div class="label" style="margin-bottom:6px">${esc(gname(g))}</div><div class="cases${U.pstep > 6 && U.pstep < 11 || more() && more().blind ? ' two' : more() && more().id === 'fto' ? ' tall' : ''}">${ids.map(k => {
-      const b = ptOf(cid(k)), on = S.known.includes(cid(k)); return `<button class="case ${on ? 'known' : ''}" data-a="case" data-i="${k}"><canvas data-case="${k}"></canvas><b>${esc(gname(cases()[k].n).replace(/^(F2L|OLL) /, ''))}</b><small>${b.length ? fmt(Math.min(...b.map(x => x.t))) : ''}</small>${on ? '<i>✓</i>' : ''}</button>`;
+    // スマートキューブの記録があるときだけ、数字を練習と実戦で切り替えられる
+    const fast = Smart.fastest(U.pstep), real = fast && U.real;
+    return (fast ? `<div class="row"><div class="small muted grow">${pt('fast')}</div><div class="seg src" role="group" aria-label="${pt('fast')}">${[pt('inDrill'), pt('inSolve')].map((t, i) => `<button class="${i === +!!real ? 'on' : ''}" aria-pressed="${i === +!!real}" data-a="src" data-i="${i}">${t}</button>`).join('')}</div></div>` : `<div class="small muted">${pt('open')}</div>`) + byGroup().map(([g, ids]) => `<div><div class="label" style="margin-bottom:6px">${esc(gname(g))}</div><div class="cases${U.pstep > 6 && U.pstep < 11 || more() && more().blind ? ' two' : more() && more().id === 'fto' ? ' tall' : ''}">${ids.map(k => {
+      const b = ptOf(cid(k)), on = S.known.includes(cid(k)); return `<button class="case ${on ? 'known' : ''}" data-a="case" data-i="${k}"><canvas data-case="${k}"></canvas><b>${esc(gname(cases()[k].n).replace(/^(F2L|OLL) /, ''))}</b><small>${real ? fast.has(k) ? fmt(fast.get(k)) : '' : b.length ? fmt(Math.min(...b.map(x => x.t))) : ''}</small>${on ? '<i>✓</i>' : ''}</button>`;
     }).join('')}</div></div>`).join('');
   }
   // 1 つの形: 絵と動き、手順、タイム。‹ › で一覧の順にとなりへ移る
@@ -600,7 +605,7 @@
   }
 
   // 一覧の小さな絵。平らな絵なので軽い。一度描いたものは取っておく
-  const thumbs = new Map();
+  const thumbs = new Map(); addEventListener('look-renew', () => thumbs.clear());
   function paintThumbs() {
     const l = document.querySelectorAll('canvas[data-case]'); if (!l.length) return;
     const p = stickers(), pal = [p[3], p[4], p[2], p[0], p[1], p[5], css('--line')], gray = css('--line'), step = U.pstep;
@@ -894,6 +899,7 @@
         <button class="setrow newsbtn" data-a="news"><span class="grow">${nt('t')}</span>${newsNew() ? `<span class="tag" style="--c:var(--accent)">${nt('new')}</span>` : ''}<i aria-hidden="true">›</i></button>${inApp ? `
         <a class="setrow" href="cube-check.html"><span class="grow">${ja ? 'スマートキューブの接続確認' : 'Smart cube connection check (in Japanese)'}</span><i aria-hidden="true">›</i></a>` : ''}
         <button class="setrow" data-a="guide"><span class="grow">${gt('t')}</span><i aria-hidden="true">›</i></button></div>
+      <a class="xlink" href="https://x.com/kyuburu_timer" target="_blank" rel="noopener" aria-label="${ja ? '公式 X' : 'Kyuburu on X'} @kyuburu_timer"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>@kyuburu_timer</a>
       <div class="small muted sethint">${T('homeHint')}</div>`;
   }
   // 小窓: 本物の景色と輪。テーマを替えると、前の景色が溶けて、目盛りの光が 1 周する
@@ -1436,12 +1442,13 @@
     if (H.frame(dt) || R.ph > 0 || R.insp || M.ph === 3 || race || R.tail || R.sweep || swept || R.lap || lapped) tick();
     R.tail = race;
     // 手順の再生。step は 1 手だけの送り (1) と戻し (-1)、wait は動き出す前に最初の形を見せておく秒数
-    if (P && P.playing && P.wait > 0) { P.wait -= dt; if (P.view) paintPlay(); }
+    const go = dt * pace();
+    if (P && P.playing && P.wait > 0) { P.wait -= go; if (P.view) paintPlay(); }
     else if (P && P.step < 0) { P.t = Math.max(0, P.t - dt / 0.38); if (!P.t) P.step = 0; paintPlay(); }
     // 記録の時計どおりに進む再生 (smartcoach.js)。1 本の時計で動かすので、時刻も傾きも後戻りしない
-    else if (P && P.playing && P.run) { if (P.run(dt * 1000)) paintPlay(); else { P.playing = false; replayed(); } }
+    else if (P && P.playing && P.run) { if (P.run(go * 1000)) paintPlay(); else { P.playing = false; replayed(); } }
     else if (P && (P.playing || P.step)) {
-      P.t += dt / (P.step ? 0.38 : P.dur ? P.dur[P.i] : 0.3);
+      P.t += P.step ? dt / 0.38 : go / (P.dur ? P.dur[P.i] : 0.3);
       if (P.t >= 1) { for (let n = P.size ? P.size(P.i) : 1; n; n--) P.e.turn(P.cur, P.toks[P.i++]); P.t = 0; P.step = 0; if (P.i >= P.toks.length) { P.playing = false; replayed(); } else if (P.playing && P.rest) P.wait = P.rest[P.i]; }
       paintPlay();
     }
@@ -1689,6 +1696,7 @@
     kits() { if (M.ph === 3) return; U.modal = { type: 'kits' }; renderModal(); paintIcons(); },
     near(_, el) { const v = el.dataset.v; ACT.kit(D.kits.findIndex(k => k.ev === D.near[v])); U.near = v; render0(); },
     kit(i) { U.modal = null; U.near = ''; const s = D.kits[i].steps; if (s.includes(U.pstep)) return render0(); if (!s.includes(U.pstep)) ACT.pstep(U.kitAt[i] ?? s[i ? 0 : 1]); },
+    src(i) { U.real = !!+i; render0(); },
     pm(i) { VW.cv = cvHome(); U.pm = i; U.edit = false; M.val = null; setP(); render0(); },
     case(i) { U.pcase[U.pstep] = i; U.edit = false; U.editVal = null; U.algAll = false; M.val = null; U.modal = { type: 'case' }; VW.cv = cvHome(); if (cases()[i].l) VW.cv.yaw = 38; setP(); render0(); $('#modal').scrollTop = 0; },
     dim() { S.dim = S.dim ? 0 : 1; save(); const { i, t, playing, step, wait } = P; setP(); seek(i); Object.assign(P, { t, playing, step, wait }); render0(); },   // 再生の途中でも、その続きから
@@ -1700,7 +1708,9 @@
       const mark = document.createRange(); mark.setStart(el.firstChild, 0); mark.setEnd(el.firstChild, 1); cheer(el, COLORS[U.pstep].slice(4, -1), mark.getBoundingClientRect());
     },
     // 最初から見るときは、始まりの形をひと呼吸見せてから動かす。「もう一度」は形が一気に戻るので長めに
-    play() { if (!P || !P.toks.length) return; const again = P.i >= P.toks.length; if (again) seek(0); P.step = 0; P.playing = !P.playing; P.wait = !P.playing || P.i || P.t ? 0 : again ? 1.1 : 0.4; replayed(); },
+    // 終わったあとに押すと、最初に戻して止めておく。動き出すのは、もう一度押したとき
+    play() { if (!P || !P.toks.length) return; P.step = 0; if (P.i >= P.toks.length) { P.playing = false; P.wait = 0; seek(0); return replayed(); } P.playing = !P.playing; P.wait = !P.playing || P.i || P.t ? 0 : 0.4; replayed(); },
+    pace(_, el) { S.pace = +el.dataset.v; save(); document.querySelectorAll('.paces button').forEach(b => { const on = +b.dataset.v === S.pace; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
     // 1 手ずつ。動いている途中で押したら、同じ向きなら次の手へ、逆向きならその場から引き返す
     stepF() { if (!P) return; const next = () => P.i + (P.size ? P.size(P.i) : 1); if (P.step > 0) seek(next()); P.playing = false; P.wait = 0; P.tau = null; P.step = P.i < P.toks.length ? 1 : 0; if (P.step && calm.matches) { seek(next()); P.step = 0; } replayed(); },
     stepB() { if (!P) return; const on = P.step > 0 || (P.t > 0 && !P.step); P.playing = false; P.wait = 0; P.tau = null; if (!on && P.i) { seek(P.i - 1); P.t = 1; } else if (!on) P.t = 0; P.step = P.t ? -1 : 0; if (calm.matches) P.t = P.step = 0; replayed(); },

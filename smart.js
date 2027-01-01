@@ -642,6 +642,7 @@
     timingCanvas: () => conn && View() ? View().timingCanvas() : '',
     drill: (step, i) => Drill() ? Drill().panel(step, i) : '',
     weak: step => Drill() ? Drill().weak(step) : '',
+    fastest: step => Drill() ? Drill().fastest(step) : null,
     caseLine: (step, i) => Drill() ? Drill().line(step, i) : ''
   };
 })(window);
