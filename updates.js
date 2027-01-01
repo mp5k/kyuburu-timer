@@ -7,6 +7,8 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2027-01-01', ja: ['正月の飾り', ['1 月 7 日まで、題名の下にしめ縄、計測の画面に鏡餅を置きます。どのテーマでも、背景や色はそのままです', '鏡餅を押すと、羊がその日のおみくじを持ってきます。自己ベストが出ると、扇や独楽が降ります。計測と下見の間は何も出ません。設定の「ことば・飾り・集計」で消せます']],
+      en: ['New Year decorations', ['Until January 7, a straw rope hangs under the title and a stack of rice cakes sits on the timer screen. Every theme keeps its own background and colors', 'Press the rice cakes and a sheep brings your fortune for the day. A personal best makes fans and spinning tops fall. Nothing shows while you inspect or time. Turn it off in Settings under Language, decor, usage']] },
     { id: '2026-12-31', ja: ['はじめての方への案内', [
       'スクランブルの読み方、計り方、画面の言葉を 1 枚にまとめました。記号を押すと、キューブが実際に動きます。記録が少ないうちは計測の画面から、あとは設定から開けます',
       '今日の 1 問の一覧を、すっきりさせました',

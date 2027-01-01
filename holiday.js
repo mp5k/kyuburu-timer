@@ -1,5 +1,5 @@
 // クリスマスの飾り: 雪、電飾、降ってくる絵、サンタのそり、スマホを振ると吹雪 (Android だけ)。
-// 12/1〜12/31 に出る (設定でいつも・なしも選べる)。インスペクション中と計測中は何も描かない。絵は飾りを出すときにだけ読み込む。
+// 12/1〜12/25 に出る (設定でいつも・なしも選べる)。1/1〜1/7 は代わりに正月の飾り (しめ縄と鏡餅。押すと羊がおみくじを持ってくる。背景と輪は変えない)。インスペクション中と計測中は何も描かない。絵は飾りを出すときにだけ読み込む。
 (root => {
   'use strict';
   const ITEMS = ['giftred', 'giftgreen', 'giftblue', 'bell', 'santa', 'ornred', 'ornblue', 'ornpurple', 'cane', 'star', 'snowman', 'stocking', 'tree', 'ginger', 'mitten', 'flake', 'holly', 'candy'];
@@ -11,12 +11,13 @@
   // iPhone はセンサーに許可の画面が要るので、振る演出は Android だけ (requestPermission は Chrome にもあるので、見分けには使えない)
   const canShake = 'DeviceMotionEvent' in root && /Android/.test(navigator.userAgent);
 
-  let app = null, on = false, img = null, back = null, front = null, col = {}, drops = [], buried = [];
+  let app = null, on = false, ny = false, nyT = -99, nyW = 0, sheepT = -99, openT = time(), nyImg = null, kuji = null, slip = null, img = null, back = null, front = null, col = {}, drops = [], buried = [];
   let sleighT = time() - 40, blizT = -99, pile = 0, pileFrom = 0, pileT = -99, plow = false, flipT = -1, snowOff = 1000, checkT = 0, slowT = 0, backOn = false, frontOn = false;
 
   // 25 日までの日数 (この端末の日付で)。12/1 は 24、12/25 は 0
   function toXmas() { const d = new Date(), y = d.getFullYear(); return Math.round((Date.UTC(y, 11, 25) - Date.UTC(y, d.getMonth(), d.getDate())) / 86400000); }
-  const active = () => { const k = toXmas(); return app.S.deco === 1 || app.S.deco !== 2 && k >= 0 && k <= 24; };
+  const newYear = () => { const d = new Date(); return app.S.deco !== 2 && d.getMonth() === 0 && d.getDate() < 8; };
+  const active = () => { const k = toXmas(); return !newYear() && (app.S.deco === 1 || app.S.deco !== 2 && k >= 0 && k <= 24); };
   const idle = () => app.view() === 0 && !app.modal() && !app.busy();
 
   function load() {
@@ -35,9 +36,10 @@
 
   // 設定や日付に合わせて出し入れする。render のたびに呼ばれる
   function sync() {
-    on = active();
-    document.body.classList.toggle('xmas', on);
-    if (!on) { drops = []; buried = []; pile = pileFrom = 0; plow = false; flipT = -1; return; }
+    on = active(); const was = ny; ny = newYear(); nyW = 0; if (ny && !was) nyT = time();
+    document.body.classList.toggle('xmas', on); document.body.classList.toggle('shogatsu', ny);
+    const bt = document.querySelector('#xtree'); bt.setAttribute('aria-label', 'Santa'); if (ny) { document.querySelector('#xdays').innerHTML = `${app.T('gasho')}<br>${app.T('kujiL')}`; bt.setAttribute('aria-label', app.T('kujiL')); nyItems(); } else sheepT = -99;
+    if (!on) { if (!ny) drops = []; buried = []; pile = pileFrom = 0; plow = false; flipT = -1; return; }
     load(); const tr = document.querySelector('#xtree img'); if (!tr.src.endsWith('.png')) tr.src = 'holiday/xtree.png';
     const s = getComputedStyle(document.documentElement), light = ['kami', 'sakura'].includes(app.S.theme);
     for (const k of ['muted', 'red', 'green', 'yellow', 'blue']) col[k] = s.getPropertyValue('--' + k).trim();
@@ -49,7 +51,7 @@
 
   // ---- 降らせる ----
   function rain(n, kinds, v, dv, s, ds, h = 340, sw = 8, dsw = 18) {
-    if (!on || calm.matches) return;
+    if (!on && !ny || calm.matches) return;
     const t = time(), W = innerWidth;
     drops = [...Array.from({ length: n }, () => ({ k: kinds[rnd(kinds.length)], x: random() * W, y: -40 - random() * h, v: v + random() * dv, t, r: random() * TAU, vr: (random() * 240 - 120) * PI / 180, s: s + random() * ds, sw: sw + random() * dsw, ph: random() * TAU })), ...drops].slice(0, 90);
   }
@@ -58,15 +60,15 @@
     rain(28, ITEMS.map((_, i) => i), 300, 280, 34, 22);
     if (pile > 0.12 && !plow && flipT < 0) buried = [0, 1].map(() => ({ k: rnd(18), u: 0.12 + random() * 0.76, r: (random() * 50 - 25) * PI / 180, s: 30 + random() * 12 })).concat(buried).slice(0, 10);
   }
-  const best = () => rain(36, [0, 1, 2, 9, 0, 1, 2, 9, 3, 5, 6], 150, 130, 30, 18, 420, 6, 16);
+  const best = () => ny ? rain(22, [0, 1, 2, 3, 4, 0, 2], 130, 110, 26, 14, 420, 6, 16) : rain(36, [0, 1, 2, 9, 0, 1, 2, 9, 3, 5, 6], 150, 130, 30, 18, 420, 6, 16);
   const flying = t => t - sleighT >= 0 && t - sleighT < 10.5;
-  function sleigh() { const t = time(); if (on && !calm.matches && !app.busy() && !flying(t)) { sleighT = t; plow = pile >= 0.55; } }
+  function sleigh() { const t = time(); if (ny) { if (!app.busy() && !(t - sheepT < 8)) { nyT = sheepT = t; fortune(); } return; } if (on && !calm.matches && !app.busy() && !flying(t)) { sleighT = t; plow = pile >= 0.55; } }
 
   // ---- 振る・逆さにする (Android) ----
   let jolts = [], lastG = null;
   function motion(e) {
     const g = e.accelerationIncludingGravity;
-    if (!on || calm.matches || !g || g.x == null) { lastG = null; return; }
+    if (!on && !ny || calm.matches || !g || g.x == null) { lastG = null; return; }
     const t = time(), flip = g.y / 9.8 < -0.55 && Math.abs(g.x) < 7;
     // 激しく振っている間は向きが読めないので、逆さかどうかは加速度が重力に近いときだけ見る
     const calmG = Math.abs(Math.hypot(g.x, g.y, g.z) - 9.8) < 2.5;
@@ -79,8 +81,8 @@
     if (jolts.length >= 3) { jolts = []; shake(); }
   }
   function shake() {
-    if (!on || app.busy() || app.modal()) return;
-    const t = time();
+    if (!on && !ny || app.busy() || app.modal()) return;
+    const t = time(); if (ny) { nyT = t; rain(16, [5], 110, 90, 26, 14, 300, 10, 14); return; }
     if (flipT < 0 && !plow && pile < 1) { pileFrom = pileH(t) / 92; pile = 1; pileT = t; }   // 一度振れば、5 秒かけていっぱいまで積もる
     blizT = t;
     rain(14, [15, 15, 15, 10, 14, 12], 90, 90, 24, 16, 300, 20, 30);
@@ -94,6 +96,8 @@
     const ctx = cv.getContext('2d'); ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, w, h);
     return [ctx, w, h];
   }
+  // 片付ける。clearRect だけだと、そのあと何も描かないとき前の絵が残ることがあるので、大きさを 0 に戻す (次に描くとき fit が戻す)
+  const wipe = cv => { cv.width = cv.height = 0; };
   const dot = (ctx, x, y, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, max(r, 0), 0, TAU); ctx.fill(); };
   const white = a => `rgba(255,255,255,${clamp(a, 0, 1)})`;
 
@@ -128,14 +132,14 @@
     ctx.restore();
   }
 
-  function drawFront(t, g) {
+  function drawFront(t, g, set = img.items) {
     const [ctx, w, h] = fit(front, 2);
     for (const d of drops) {
       const e = t - d.t, y = d.y + d.v * e; if (y < -60 || y > h + 60) continue;
       ctx.save(); ctx.translate(d.x + sin(e * 1.8 + d.ph) * d.sw, y); ctx.rotate(d.r + d.vr * e + sin(e * 2.2 + d.ph) * 0.21);
-      draw(ctx, img.items[d.k], -d.s / 2, -d.s / 2, d.s, d.s); ctx.restore();
+      draw(ctx, set[d.k], -d.s / 2, -d.s / 2, d.s, d.s); ctx.restore();
     }
-    if (flying(t)) drawSleigh(ctx, w, h, t, g);
+    if (ny) drawSheep(ctx, w, h, t); else if (flying(t)) drawSleigh(ctx, w, h, t, g);
   }
 
   // サンタのそり: 左から弧を描いて右へ 7 秒。トナカイは 6 コマで駆け、途中で贈り物をひとつ落とす。雪が積もっていれば地面を走って除雪する
@@ -190,6 +194,78 @@
     ctx.globalAlpha = 1;
   }
 
+  // 正月: 題名の下のしめ縄。色はテーマから取る。出たときと鏡餅を押したときだけ、紙垂が少し揺れて止まる
+  function drawRope(t) {
+    const cv = document.querySelector('#garland'); if (!cv || !cv.clientWidth) return;
+    const [ctx, w] = fit(cv, 3), s = getComputedStyle(document.documentElement), c = k => s.getPropertyValue('--' + k).trim(), light = ['kami', 'sakura'].includes(app.S.theme);
+    const e = t - nyT, sw = calm.matches ? 0 : 0.3 * Math.exp(-e * 1.3), y = x => 3 + 5 * sin(x / w * PI), n = max(4, Math.round(w / 92));
+    const path = () => { ctx.beginPath(); for (let j = 0; j <= 40; j++) ctx.lineTo(j / 40 * w, y(j / 40 * w)); };
+    for (let i = 0; i < n; i++) {   // 紙垂: 稲妻の形に折った紙
+      const x = (i + 0.5) * w / n; ctx.save(); ctx.translate(x, y(x) + 1); ctx.rotate(sw * sin(e * 5 + i * 0.9));
+      ctx.fillStyle = light ? '#ffffff' : c('fg'); ctx.strokeStyle = c('muted'); ctx.lineWidth = 0.7; ctx.lineJoin = 'round';
+      ctx.beginPath(); for (const [a, b] of [[-3, 0], [3, -1], [3, 3.6], [5.4, 3.2], [5.4, 7.8], [7.8, 7.4], [7.8, 12.4], [1.8, 13.4], [1.8, 8.8], [-0.6, 9.2], [-0.6, 4.6], [-3, 5]]) ctx.lineTo(a - 1.5, b);
+      ctx.closePath(); ctx.globalAlpha = light ? 1 : 0.88; ctx.fill(); if (light) { ctx.globalAlpha = 0.6; ctx.stroke(); }
+      ctx.restore();
+    }
+    ctx.lineCap = 'round'; ctx.strokeStyle = c('yellow'); ctx.lineWidth = 3.4; path(); ctx.stroke();
+    ctx.strokeStyle = c('bg'); ctx.globalAlpha = 0.55; ctx.lineWidth = 0.9; ctx.beginPath(); for (let x = 3; x < w - 2; x += 5) { ctx.moveTo(x - 1.4, y(x) + 1.7); ctx.lineTo(x + 1.4, y(x) - 1.7); } ctx.stroke(); ctx.globalAlpha = 1;
+    nyW = w;
+  }
+
+  // 自己ベストで降る絵: 扇、独楽、梅、羽根、ぽち袋。5 は餅 (Android で振ったとき)
+  function nyItems() {
+    if (nyImg) return;
+    const R = '#c8382f', G = '#d9a93a', P = '#fdf8ec', K = '#4a3a2c', mk = f => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.scale(1.92, 1.92); x.translate(25, 25); x.lineJoin = x.lineCap = 'round'; f(x); c.complete = true; c.naturalWidth = 96; return c; };
+    const sh = (x, f, s, l) => { x.beginPath(); l(x); x.closePath(); x.fillStyle = f; x.fill(); if (s) { x.strokeStyle = s; x.lineWidth = 0.8; x.stroke(); } };
+    nyImg = [
+      x => { const a = -PI * 0.86, b = -PI * 0.14, arc = (r, q, f) => sh(x, f, 0, c => { c.arc(0, 14, r, a, b); c.arc(0, 14, q, b, a, true); }); x.strokeStyle = K; x.lineWidth = 1.1; for (let i = 0; i < 8; i++) { const u = lerp(a, b, i / 7); x.beginPath(); x.moveTo(0, 14); x.lineTo(cos(u) * 15, 14 + sin(u) * 15); x.stroke(); } arc(28, 12, R); arc(28, 25, G); x.strokeStyle = 'rgba(0,0,0,.16)'; x.lineWidth = 0.7; for (let i = 1; i < 14; i++) { const u = lerp(a, b, i / 14); x.beginPath(); x.moveTo(cos(u) * 12, 14 + sin(u) * 12); x.lineTo(cos(u) * 28, 14 + sin(u) * 28); x.stroke(); } sh(x, P, 0, c => c.arc(0, -6, 4.4, 0, TAU)); },
+      x => { x.fillStyle = K; x.fillRect(-1.5, -19, 3, 12); sh(x, R, 0, c => { c.moveTo(-18, -6); c.lineTo(18, -6); c.lineTo(3, 17); c.lineTo(-3, 17); }); sh(x, P, 0, c => { c.moveTo(-14.7, -1); c.lineTo(14.7, -1); c.lineTo(11.4, 4); c.lineTo(-11.4, 4); }); sh(x, G, 0, c => c.ellipse(0, -7, 18, 4, 0, 0, TAU)); sh(x, K, 0, c => { c.moveTo(-2, 16); c.lineTo(2, 16); c.lineTo(0, 21); }); },
+      x => { for (let i = 0; i < 5; i++) { const u = i * TAU / 5 - PI / 2; dot(x, cos(u) * 9, sin(u) * 9, 8, '#e0566a'); } dot(x, 0, 0, 7, '#e0566a'); x.strokeStyle = '#f6d98a'; x.lineWidth = 1; for (let i = 0; i < 10; i++) { const u = i * TAU / 10; x.beginPath(); x.moveTo(0, 0); x.lineTo(cos(u) * 7, sin(u) * 7); x.stroke(); dot(x, cos(u) * 7.5, sin(u) * 7.5, 1, '#f6d98a'); } },
+      x => { [['#4f8f7a', -0.5], [P, 0], [R, 0.5]].forEach(([c, r]) => { x.save(); x.translate(0, 8); x.rotate(r); sh(x, c, 'rgba(0,0,0,.2)', k => { k.moveTo(0, 0); k.quadraticCurveTo(-8, -14, 0, -27); k.quadraticCurveTo(8, -14, 0, 0); }); x.restore(); }); dot(x, 0, 11, 5, K); },
+      x => { sh(x, P, 'rgba(0,0,0,.25)', c => c.rect(-12, -18, 24, 36)); sh(x, R, 0, c => c.rect(-12, -3, 24, 4)); sh(x, G, 0, c => c.ellipse(-4, -1, 4.5, 3, 0.5, 0, TAU)); sh(x, G, 0, c => c.ellipse(4, -1, 4.5, 3, -0.5, 0, TAU)); },
+      x => { sh(x, '#fbf7ec', 'rgba(107,93,69,.5)', c => c.ellipse(0, 0, 19, 13, 0, 0, TAU)); sh(x, 'rgba(255,255,255,.9)', 0, c => c.ellipse(-5, -5, 8, 3.5, -0.3, 0, TAU)); }
+    ].map(mk);
+  }
+
+  // おみくじ: その日のうちは同じものが出る
+  const day = () => { const d = new Date(); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
+  function saved() { if (kuji && kuji.d === day()) return kuji; try { const k = JSON.parse(localStorage.getItem('kyuburu-kuji')); if (k && k.d === day()) return kuji = k; } catch { /* 読めなければ引き直す */ } return null; }
+  function fortune() {
+    const l = app.T('kuji'), k = saved() || (kuji = { d: day(), i: rnd(l.length) });
+    try { localStorage.setItem('kyuburu-kuji', JSON.stringify(k)); } catch { /* 保存できなくても出す */ }
+    const r = l[k.i % l.length]; document.querySelector('#xtree').setAttribute('aria-label', `${app.T('kujiL')} ${r[0]} ${r[1]}`); slip = r;
+  }
+
+  // 羊: 左から走ってきて鏡餅を跳び越え、止まっておみくじを広げ、右へ去る (8 秒)
+  function drawSheep(ctx, w, h, t) {
+    const e = t - sheepT; if (!(e >= 0 && e < 8)) return;
+    const k = document.querySelector('#kagami').getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect(); if (!k.width) return;
+    const [rank, text] = slip, still = calm.matches, font = s => `${s}px system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif`;
+    const size = z => { ctx.font = font(13 * z); const a = ctx.measureText(text).width; ctx.font = 'bold ' + font(17 * z); return [ctx.measureText(rank).width, a]; };
+    let z = 1, [rw, tw] = size(1); const room = m.width - 72 - 32; if (rw + tw > room) { z = room / (rw + tw); [rw, tw] = size(z); }   // 小さい画面では、紙が収まるまで文字を縮める
+    const bw = rw + tw + 32, bh = 34;
+    const stop = min(m.right - 34, max((m.left + m.right) / 2 + bw / 2, k.right + bw + 26)), a = clamp(e / 2.2, 0, 1), b = clamp((e - 6.3) / 1.7, 0, 1);
+    const x = still ? stop : lerp(m.left - 50, stop, 1 - (1 - a) ** 2) + b * b * (m.right + bw + 90 - stop), go = !still && (a < 1 || b > 0), base = min(k.bottom - 3, h - 12);
+    const u = (x - k.left - k.width / 2) / 58, hop = Math.abs(u) < 1 && !still ? 62 * (1 - u * u) : 0, y = base - hop - (go && !hop ? Math.abs(sin(e * 11)) * 3 : 0), open = still ? 1 : clamp((e - 1.9) / 0.45, 0, 1);
+    ctx.save(); ctx.beginPath(); ctx.rect(m.left, 0, m.width, h); ctx.clip();
+    if (open) {   // おみくじの紙
+      const W = bw * (1 - (1 - open) ** 3), X = x - 30 - W, Y = y - 46 + (go ? sin(e * 9) * 2 : 0);
+      ctx.strokeStyle = '#8a5a34'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x - 30, Y + bh / 2); ctx.lineTo(x - 12, y - 24); ctx.stroke();
+      ctx.save(); ctx.beginPath(); ctx.rect(X, Y - 1, W, bh + 2); ctx.clip(); ctx.fillStyle = '#fffdf6'; ctx.fillRect(X, Y, W, bh); ctx.fillStyle = '#c8382f'; ctx.fillRect(X, Y, W, 2.5); ctx.fillRect(X, Y + bh - 2.5, W, 2.5);
+      ctx.textBaseline = 'middle'; size(z); ctx.fillText(rank, X + 11, Y + bh / 2 + 0.5); ctx.font = font(13 * z); ctx.fillStyle = '#2b2a27'; ctx.fillText(text, X + 21 + rw, Y + bh / 2 + 0.5); ctx.restore();
+    }
+    ctx.translate(x, y); if (hop) ctx.rotate(u * 0.28);
+    ctx.strokeStyle = '#3d3430'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    [-10, -5, 6, 11].forEach((lx, i) => { const s = hop ? (i < 2 ? -6 : 6) : go ? sin(e * 16 + i * 2.1) * 5 : 0; ctx.beginPath(); ctx.moveTo(lx, -12); ctx.lineTo(lx + s, hop ? -3 : -1.7); ctx.stroke(); });
+    const wool = [[-13, -20, 7], [-9, -27, 7.5], [0, -30, 8], [8, -27, 7], [12, -20, 6.5], [7, -14, 7], [-2, -13, 7.5], [-10, -14, 6.5]];
+    for (const [X, Y, r] of wool) dot(ctx, X, Y, r + 0.8, '#b9ab92'); for (const [X, Y, r] of wool) dot(ctx, X, Y, r, '#fbf6ea'); ctx.fillStyle = '#fbf6ea'; ctx.fillRect(-11, -27, 21, 14);
+    ctx.fillStyle = '#4b403a'; ctx.beginPath(); ctx.ellipse(18, -25, 6.5, 8, -0.45, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(11.5, -27, 5, 2.3, 0.5, 0, TAU); ctx.fill();
+    dot(ctx, 13, -33, 4.6, '#fbf6ea'); dot(ctx, 17.5, -33.5, 4, '#fbf6ea');
+    ctx.strokeStyle = '#d9a93a'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(11.5, -27.5, 3.6, -2.6, 2.1); ctx.stroke();   // 巻いた角
+    const blink = e % 2.6 > 2.45; if (blink) { ctx.fillStyle = '#fff'; ctx.fillRect(18.4, -26.6, 3, 0.8); } else { dot(ctx, 20, -26.5, 1.7, '#fff'); dot(ctx, 20.5, -26.3, 0.9, '#1c1715'); }
+    ctx.restore();
+  }
+
   // 待っている間、輪の目盛りは赤・緑・金の電球になる。[色, 明るさ]
   const bulb = i => { const t = calm.matches ? 0 : time(); return [[col.red, col.green, col.yellow][i % 3], clamp(0.45 + 0.75 * sin(t * (0.9 + hash(12, i) * 0.8) + hash(13, i) * TAU), 0.2, 1)]; };
 
@@ -204,10 +280,19 @@
   // 毎コマ呼ばれる。待ちの輪を描き直すときに true を返す
   function frame(dt) {
     const t = time();
-    if (t - checkT > 30) { checkT = t; if (active() !== on && !app.busy()) app.render(); else if (on) sync(); }   // 日付が変わったとき
+    if (t - checkT > 30) { checkT = t; if ((active() !== on || newYear() !== ny) && !app.busy()) app.render(); else if (on) sync(); }   // 日付が変わったとき
+    if (ny) {
+      const g = document.querySelector('#garland'), quiet = app.busy() || app.modal();
+      if (g && !app.busy() && (t - nyT < 4 || g.clientWidth !== nyW)) drawRope(t);
+      if (idle() && t - openT > 2 && !saved() && !document.querySelector('.pen > *')) sleigh();   // その日はじめて開いたときは、押さなくても来る (ボタンが並んでいるときは、重なるので来ない)
+      if (quiet || app.view() !== 0) sheepT = -99;
+      drops = quiet ? [] : drops.filter(d => d.y + d.v * (t - d.t) < innerHeight + 80);
+      if (drops.length || t - sheepT < 8) { drawFront(t, null, nyImg); frontOn = true; } else if (frontOn) { wipe(front); frontOn = false; }
+      return false;
+    }
     const busy = app.busy(), show = on && !busy;
-    if (!show && backOn) { fit(back, 2); backOn = false; }
-    if ((!show || app.modal()) && frontOn) { fit(front, 2); frontOn = false; }
+    if (!show && backOn) { wipe(back); backOn = false; }
+    if ((!show || app.modal()) && frontOn) { wipe(front); frontOn = false; }
     if (!show || app.modal()) return false;
     const still = calm.matches;
     if (!still) {
@@ -223,10 +308,10 @@
     const plowX = plow ? -340 + (innerWidth + 380) * clamp((t - sleighT) / 7, 0, 1) + 25 : -999;
     // 静かに降っているだけなら 1 秒 20 コマで足りる
     if (slow || pile || t - blizT < 6) { drawSnow(still ? 0 : t, g || { y: 0, x0: 0, x1: 0 }, plowX); backOn = true; }
-    if (drops.length || flying(t)) { drawFront(t, g || ground()); frontOn = true; } else if (frontOn) { fit(front, 2); frontOn = false; }
+    if (drops.length || flying(t)) { drawFront(t, g || ground()); frontOn = true; } else if (frontOn) { wipe(front); frontOn = false; }
     if (slow) { slowT = t; drawGarland(still ? 0 : t); }
     return slow && app.view() === 0;
   }
 
-  root.Holiday = { init, sync, frame, tab, best, sleigh, shake, bulb, capNet, canShake, get on() { return on; }, get state() { return { pile, plow, drops: drops.length, flying: flying(time()) }; } };
+  root.Holiday = { init, sync, frame, tab, best, sleigh, shake, bulb, capNet, canShake, get on() { return on; }, get state() { return { pile, plow, drops: drops.length, flying: flying(time()), sheep: time() - sheepT < 8 }; } };
 })(window);
