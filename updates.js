@@ -7,6 +7,10 @@ window.UPDATES = {
     { ja: ['友だちと比べる', '今日の 1 問を、友だちどうしだけの順位でも見られるようにします'], en: ['Friends', 'See the daily scramble ranked among just your friends'] }
   ],
   done: [
+    { id: '2027-01-02b', ja: ['クロスの「自分」を、ジャイロつきで再生', [
+      '分析でクロスの「自分」を開くと、下の再生と同じように、手の傾きと実際の時計がついて動きます。傾きの記録があるソルブ（新しい 20 本）だけです']],
+      en: ['Your cross, replayed with the gyro', [
+      'In the analysis, opening Yours under Cross now replays it with the tilt of your hands and the real clock, just like the full replay. Tilt is kept for your latest 20 solves']] },
     { id: '2027-01-02', ja: ['OLL・PLL の形ごとの、実戦での最速', [
       'スマートキューブで計った人は、練習の OLL と PLL の一覧で、マスの数字を「練習」と「実戦」で切り替えられます。形を開くと、実戦の行にも最速が出ます',
       '手順や分析の再生は、再生を押すまで動かないようにしました。速さも 0.25 倍から 2 倍まで選べます',

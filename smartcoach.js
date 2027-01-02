@@ -913,24 +913,26 @@
   const replayCard = pl => hidden(pl) ? '' : pl.st().alt != null ? '<div class="card sm-rep" data-k="replay" hidden></div>' : `<div class="card sm-rep" data-k="replay">${replayBody(pl)}</div>`;
   function replayBody(pl) {
     const v = pl.view, alt = pl.st().alt ?? null, key = `${v.key}|${alt}`, mine = K.playerOf(v.rec, v.a);
-    const toks = alt === null ? mine.toks : crossLists(pl)[alt];
+    // クロスの「自分」(0) は、全部の再生と同じもの (時計・ジャイロつき) を、クロスの終わりまで
+    const real = alt === null || alt === 0, toks = alt === null ? mine.toks : real ? v.cross.own : crossLists(pl)[alt], to = toks.length;
     // 同じ 1 本の同じ手順なら、続きから (描き直しや、上に画面を重ねても、位置を失わない)
     if (pl.player && pl.player.key === key) A.resume(pl.player.p);
     else {
-      const real = alt === null, p = A.player(real ? { ...mine, rest: v.a.moves.map((mv, i) => i ? Math.max(0, (v.rec.t[mv.to] - v.rec.t[v.a.moves[i - 1].to]) / 1000 - mine.dur[i]) : 0) } : { base: v.cross.base, toks });
-      pl.player = { key, p }; if (real) alive(pl, p);
+      const p = A.player(real ? { ...mine, toks, dur: mine.dur.slice(0, to), rest: v.a.moves.slice(0, to).map((mv, i) => i ? Math.max(0, (v.rec.t[mv.to] - v.rec.t[v.a.moves[i - 1].to]) / 1000 - mine.dur[i]) : 0) } : { base: v.cross.base, toks });
+      pl.player = { key, p }; if (real) alive(pl, p, mine.toks);
     }
-    const tilt = alt === null && !!pl.player.p.tilt, on = tilt && root.SmartView.replayTilt();
-    return `<div id="rvplay">${alt === null ? `<div class="rp-h"><span class="rp-s"></span><b class="rp-c"></b>${tilt ? `<button class="pill${on ? ' on' : ''}" data-a="smTiltPlay" aria-pressed="${on}">${w('gyro')}</button>` : '<span></span>'}</div>` : ''}<canvas id="cv" class="cube${on ? '' : ' drag'}" data-v="cv"></canvas>${alt === null ? '<div class="rp-m"></div>' : `<div class="alg" id="algline" style="font-size:13px;margin-bottom:10px">${A.algHtml(toks)}</div>`}${A.playRow()}</div>`;
+    const tilt = real && !!pl.player.p.tilt, on = tilt && root.SmartView.replayTilt();
+    return `<div id="rvplay">${real ? `<div class="rp-h"><span class="rp-s"></span><b class="rp-c"></b>${tilt ? `<button class="pill${on ? ' on' : ''}" data-a="smTiltPlay" aria-pressed="${on}">${w('gyro')}</button>` : '<span></span>'}</div>` : ''}<canvas id="cv" class="cube${on ? '' : ' drag'}" data-v="cv"></canvas>${real ? '<div class="rp-m"></div>' : `<div class="alg" id="algline" style="font-size:13px;margin-bottom:10px">${A.algHtml(toks)}</div>`}${A.playRow()}</div>`;
   }
   // 自分の手順の再生に、実際の時計・段階の名前・手順の流れと、手の傾きを付ける
-  function alive(pl, p) {
-    const v = pl.view, { rec, a, m } = v, hold = root.SmartHold && root.SmartHold.read(rec), T = i => i < 0 ? 0 : rec.t[a.moves[i].to], n = a.moves.length;
+  // all はソルブ全部の手。p.toks はその先頭から n 手 (全部か、クロスだけ)
+  function alive(pl, p, all) {
+    const v = pl.view, { rec, a, m } = v, hold = root.SmartHold && root.SmartHold.read(rec), T = i => i < 0 ? 0 : rec.t[a.moves[i].to], n = p.toks.length;
     const spans = []; a.res.at.forEach((end, k) => { const from = k ? a.res.at[k - 1] : 0, to = Math.min(end, rec.t.length); if (!isFinite(from) || to <= from) return; if (k === 1 && isFinite(end)) m.list.forEach(q => { if (!q.with) spans.push({ k, from: q.from, to: q.to, name: w('pairN')(q.n === undefined ? m.list.indexOf(q) + 1 : q.n + 1) }); }); else spans.push({ k, from, to, name: A.STEPS()[k] }); });
     // 芯の回転を分けた傾きと、まとめて見せる手 (M などの 2 手)。u は { i, n, from, to }: 見せ始めと終わりの時刻 (ミリ秒)。
     // 速い手が続くときは QUICK まで広げて見せ、次の間で追いつく
-    const V = root.SmartView, H = root.SmartHold, S = hold && hold.split(p.toks), core = S ? p.toks.map((_, i) => S.core(i)).concat([S.core(n)]) : null, QUICK = 70, units = [], unitAt = [];
-    for (let i = 0; i < n;) { const slice = S && S.list.find(e => e.i === i) || null, k = slice ? slice.n : 1, prev = units.length ? units[units.length - 1].to : -300, to = Math.max(T(i + k - 1), prev + QUICK), u = { i, n: k, slice, from: Math.max(prev, Math.min(to - QUICK, T(i) - 300)), to }; for (let j = 0; j < k; j++) unitAt[i + j] = u; units.push(u); i += k; }
+    const V = root.SmartView, H = root.SmartHold, S = hold && hold.split(all), core = S ? p.toks.map((_, i) => S.core(i)).concat([S.core(n)]) : null, QUICK = 70, units = [], unitAt = [];
+    for (let i = 0; i < n;) { const slice = S && S.list.find(e => e.i === i && i + e.n <= n) || null, k = slice ? slice.n : 1, prev = units.length ? units[units.length - 1].to : -300, to = Math.max(T(i + k - 1), prev + QUICK), u = { i, n: k, slice, from: Math.max(prev, Math.min(to - QUICK, T(i) - 300)), to }; for (let j = 0; j < k; j++) unitAt[i + j] = u; units.push(u); i += k; }
     const end = units.length ? units[units.length - 1].to : 0, posOf = () => p.i >= n ? end : p.t > 0 ? unitAt[p.i].from + p.t * (unitAt[p.i].to - unitAt[p.i].from) : p.i ? unitAt[p.i - 1].to : unitAt[0].from;
     // いまの時刻 (ミリ秒)
     const now = () => Math.max(0, Math.min(T(n - 1), p.tau ?? posOf()));
@@ -942,12 +944,14 @@
       const u = unitAt[p.i]; p.t = Math.max(0, (p.tau - u.from) / (u.to - u.from)); return true;
     };
     let last = null, box = null;
+    // クロスだけの再生でジャイロを使わない間は、並べた手順と同じ書き方 (緑が手前) にする
+    const plain = () => n < a.moves.length && !(p.tilt && V.replayTilt());
     p.tilt = hold && hold.tilt;
     p.view = (look, k) => {
       const root0 = document.querySelector('#rvplay'), t = now(), at = Math.min(p.i, n - 1), s = spans.find(q => a.moves[at].from >= q.from && a.moves[at].from < q.to) || spans[spans.length - 1], el = root0 && root0.querySelector('.rp-m');
       if (el && s) {
         root0.querySelector('.rp-c').textContent = A.fmtT(t / 1000);
-        if (last !== s || box !== el) { last = s; box = el; const h = root0.querySelector('.rp-s'); h.textContent = s.name; h.style.color = A.COLORS[s.k]; el.innerHTML = algText(movesOf({ view: v }).filter(q => q.from >= s.from && q.from < s.to)); }
+        const way = plain() ? 'plain' : ''; if (last !== s || box !== el || el.dataset.way !== way) { last = s; box = el; el.dataset.way = way; el.dataset.at = ''; const h = root0.querySelector('.rp-s'); h.textContent = s.name; h.style.color = A.COLORS[s.k]; el.innerHTML = way ? p.toks.map((q, i) => `<span data-m="${i}">${esc(q.t)}</span>`).join(' ') : algText(movesOf({ view: v }).filter(q => q.from >= s.from && q.from < s.to)); }
         const far = p.i + (p.size(p.i) - 1), key = `${p.i}|${p.playing || p.t > 0}`; if (el.dataset.at !== key || !el.dataset.at) { el.dataset.at = key; el.querySelectorAll('span').forEach(e => { const i = +e.dataset.m; e.className = i < p.i ? 'past' : i <= far && (p.playing || p.t > 0) ? 'on' : ''; }); }
       }
       // ジャイロの間は、回している人の目の位置から見る。芯が回る手は、手で持っている側を止めたまま、回る段だけを動かす
